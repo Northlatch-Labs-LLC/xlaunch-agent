@@ -1,0 +1,13 @@
+# Filesystem-scenario overlay: the sandboxed filesystem stack already lives in
+# `xlaunch-base`, so this patch changes only the local tool-result spill
+# storage those scenarios exercise.
+
+- id: spill-local
+  name: '@xlaunch/spill-local'
+  config:
+    root: !!js process.env.XLAUNCH_SNAPSHOT_SPILL_ROOT ?? './.spill'
+
+- id: spill-policy
+  name: '@xlaunch/spill-policy'
+  config:
+    maxInlineBytes: !!js process.env.XLAUNCH_SNAPSHOT && 800 || 50000

@@ -1,0 +1,42 @@
+{
+  "name": "@xlaunch/cordis-plugin-logger-console",
+  "description": "Console logger exporter for cordis",
+  "version": "1.0.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "vendor/logger-console"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/shared.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/shared.d.ts",
+      "node": "./lib/index.js",
+      "default": "./lib/browser.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/browser.js",
+    "lib/types/**/*.d.ts",
+    "lib/types/**/*.d.ts.map",
+    "src"
+  ],
+  "author": "Shigma <shigma10826@gmail.com>",
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "dependencies": {
+    "@xlaunch/cosmokit": "workspace:^",
+    "@xlaunch/schemastery": "workspace:^",
+    "supports-color": "^9.4.0"
+  }
+}

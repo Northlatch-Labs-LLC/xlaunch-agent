@@ -1,0 +1,53 @@
+# Keyless replay counterpart to fs-diff-bound.cordis.yml. The ACP and
+# persistence rows keep the recorded flash model and raw JSONL harvest.
+- id: llm-gateway
+  name: '@xlaunch/llm-gateway'
+  disabled: true
+
+- id: agent-default-model
+  name: '@xlaunch/agent-default-model'
+  config:
+    provider: xlaunch
+    model: auto
+
+- id: session-persistence-jsonl
+  name: '@xlaunch/session-persistence-jsonl'
+  config:
+    root: !!js xlaunchHomePath('sessions')
+    compression: none
+
+- id: agent-instructions
+  name: '@xlaunch/agent-instructions'
+  config:
+    maxBytes: 65536
+
+- id: system-prompt
+  name: '@xlaunch/system-prompt'
+  config:
+    personaPrefix: |
+      You are a coding assistant powered by the {{model}} model. Your working directory is {{cwd}}. Your bash tool runs under a file sandbox — a `[sandbox: file access denied …]` result is policy, not a command bug.
+
+      Verify your work by running the code or tests. Keep answers brief and factual.
+
+- id: fs-sandbox
+  name: '@xlaunch/fs-sandbox'
+  config:
+    cwd: !!js process.cwd()
+    diffBasisMaxBytes: 64
+
+- insert:
+    - id: llm-replay
+      name: '@xlaunch/llm-replay'
+      config:
+        providers:
+          - id: xlaunch
+            name: Xlaunch Gateway
+            models:
+              # Capability parity with the live adapter so replay
+              # reconstructs the freshly recorded request header.
+              - id: auto
+                contextWindow: 1000000
+                defaultMaxTokens: 256000
+                reasoningEfforts: ['off', 'low', 'high', 'max']
+                defaultReasoningEffort: max
+              - id: auto

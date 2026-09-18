@@ -1,0 +1,49 @@
+{
+  "name": "@xlaunch/code-runtime-worker-thread",
+  "description": "Worker-thread implementation of the Xlaunch code-execution seam",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/code-runtime/code-runtime-worker-thread"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./worker": {
+      "types": "./lib/types/worker.d.ts",
+      "default": "./lib/worker.cjs"
+    },
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/worker.cjs",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/code-runtime": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/timeout": "workspace:^"
+  },
+  "dependencies": {
+    "@xlaunch/util-values": "workspace:^",
+    "@xlaunch/schemastery": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/code-runtime": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/timeout": "workspace:^"
+  }
+}

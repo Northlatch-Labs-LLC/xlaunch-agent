@@ -1,0 +1,49 @@
+{
+  "name": "@xlaunch/host-directory-picker-auto",
+  "description": "Adaptive chooser of the directory-picker seam: resolves the host situation at boot and mounts the native or browse backend for the Xlaunch web GUI host",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/host/directory-picker-auto"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/cordis-plugin-loader": "workspace:^",
+    "@xlaunch/client-ui-directory-picker-browse": "workspace:^",
+    "@xlaunch/client-ui-directory-picker-native": "workspace:^",
+    "@xlaunch/host-directory-picker-browse": "workspace:^",
+    "@xlaunch/host-directory-picker-native": "workspace:^",
+    "@xlaunch/host-webserver": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/cordis-plugin-include": "workspace:^",
+    "@xlaunch/cordis-plugin-loader": "workspace:^",
+    "@xlaunch/client-ui-directory-picker-browse": "workspace:^",
+    "@xlaunch/client-ui-directory-picker-native": "workspace:^",
+    "@xlaunch/host-directory-picker": "workspace:^",
+    "@xlaunch/host-directory-picker-browse": "workspace:^",
+    "@xlaunch/host-directory-picker-native": "workspace:^",
+    "@xlaunch/host-webserver": "workspace:^"
+  }
+}

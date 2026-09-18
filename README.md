@@ -1,0 +1,63 @@
+# Xlaunch
+
+Xlaunch (`xlaunch`) is an open-source, plugin-based coding agent harness. It ships a Web UI, a TypeScript SDK, and an ACP server, all assembled from the same `@xlaunch/*` plugin packages.
+
+It is built on an **everything-is-a-plugin** architecture and powered by the third-party [Cordis](https://github.com/cordiverse/cordis) framework, whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
+
+## Developer preview
+
+Xlaunch is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
+
+Review the [safety notice](SAFETY.md) before running the project.
+
+## Run
+
+Run from a repository checkout:
+
+```sh
+git clone <your-fork-or-mirror-of-this-repository> xlaunch
+cd xlaunch
+pnpm install
+pnpm run build
+pnpm xlaunch web
+```
+
+`pnpm run build` prepares the repository artifacts. `pnpm xlaunch web` uses those built artifacts without rebuilding, starts the Web UI at `http://127.0.0.1:3080` by default, and opens it in the default browser for a local launch. Pass `--no-open` to run the server without opening a browser. See the [Web UI guide](docs/user/guide/index.md).
+
+## Model access through the Xlaunch Gateway
+
+Xlaunch talks to models through the Xlaunch Gateway sidecar. The default model route is named `xlaunch` and points at `http://127.0.0.1:3001/v1`, authenticating with `XLAUNCH_API_KEY`. Set `XLAUNCH_GATEWAY_URL` to point the route at a gateway running elsewhere. The route is served by the `llm-gateway` adapter; see the [providers guide](docs/user/guide/providers.md) for other routes and the `auto` model selection.
+
+## Profiles
+
+Every product is a `xlaunch --profile <name>` composition of the same plugin packages:
+
+| Profile | Purpose |
+| --- | --- |
+| `web` | The Web UI and its host server (`pnpm xlaunch web`). |
+| `sdk` | The JSON-RPC runtime the TypeScript SDK client drives. |
+| `sdk-minimal` | A standalone, reduced SDK composition without the shared base bundle. |
+| `acp` | The automation-only Agent Client Protocol server. |
+
+## Settings and credentials
+
+- `~/.xlaunch/settings.yaml` — user settings, including model routes and per-plugin configuration.
+- `~/.xlaunch/.credentials.yaml` — credentials such as `XLAUNCH_API_KEY`; never commit this file.
+
+Environment variables use the `XLAUNCH_` prefix and override file values.
+
+## Contributing
+
+See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## Development
+
+Start with the [development guide](docs/development.md) and [architecture documentation](docs/architecture.md).
+
+For agents, follow [AGENTS.md](AGENTS.md).
+
+## License
+
+[MIT](LICENSE)
+
+Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

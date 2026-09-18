@@ -1,0 +1,33 @@
+# Keyless replay counterpart: the failed search remains real; only the
+# conversation model adapter is replaced by replay.
+- id: llm-gateway
+  name: '@xlaunch/llm-gateway'
+  disabled: true
+
+- id: plugin-package-inventory-deepseek
+  disabled: true
+
+- insert:
+    - id: llm-replay
+      name: '@xlaunch/llm-replay'
+      config:
+        providers:
+          - id: xlaunch
+            name: Xlaunch Gateway
+            models:
+              - id: auto
+                contextWindow: 1000000
+                defaultMaxTokens: 256000
+                reasoningEfforts: ['off', 'low', 'high', 'max']
+                defaultReasoningEffort: max
+              - id: auto
+
+    - id: web-search-error-fixture
+      name: './web-search-error-fixture.mjs'
+
+- id: web-search-deepseek
+  name: '@xlaunch/web-search-deepseek'
+  config:
+    apiKey: snapshot-key
+    # The fixture maps this recorded authority to its OS-assigned listener.
+    baseURL: http://127.0.0.1:43118/anthropic/v1

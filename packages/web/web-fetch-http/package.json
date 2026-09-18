@@ -1,0 +1,46 @@
+{
+  "name": "@xlaunch/web-fetch-http",
+  "description": "Anonymous public HTTP(S) fetch provider for the Xlaunch web capability seam (ctx.web)",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/web/web-fetch-http"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/timeout": "workspace:^",
+    "@xlaunch/web": "workspace:^",
+    "@xlaunch/http-proxy": "workspace:^"
+  },
+  "dependencies": {
+    "@xlaunch/schemastery": "workspace:^",
+    "ipaddr.js": "^2.5.0",
+    "undici": "^8.10.0"
+  },
+  "devDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/timeout": "workspace:^",
+    "@xlaunch/web": "workspace:^",
+    "@xlaunch/http-proxy": "workspace:^"
+  }
+}

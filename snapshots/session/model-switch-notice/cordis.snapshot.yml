@@ -1,0 +1,30 @@
+# Keyless replay keeps both recorded model routes in the replay catalog and
+# applies the same second-assembly selection change as the live composition.
+- id: llm-gateway
+  name: '@xlaunch/llm-gateway'
+  disabled: true
+
+- id: plugin-package-inventory-deepseek
+  disabled: true
+
+- insert:
+    - id: llm-replay
+      name: '@xlaunch/llm-replay'
+      config:
+        providers:
+          - id: xlaunch
+            name: Xlaunch Gateway
+            models:
+              - id: auto
+                contextWindow: 1000000
+                defaultMaxTokens: 256000
+                reasoningEfforts: ['off', 'low', 'high', 'max']
+                defaultReasoningEffort: max
+              - id: auto
+                contextWindow: 1000000
+                defaultMaxTokens: 256000
+                reasoningEfforts: ['off', 'low', 'high', 'max']
+                defaultReasoningEffort: max
+
+    - id: model-switch-driver
+      name: './model-switch-driver.mjs'

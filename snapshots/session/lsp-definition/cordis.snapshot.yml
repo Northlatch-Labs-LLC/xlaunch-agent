@@ -1,0 +1,33 @@
+# Keyless replay keeps the LSP composition intact and replaces only the model adapter.
+- id: llm-gateway
+  name: '@xlaunch/llm-gateway'
+  disabled: true
+
+- insert:
+    - id: lsp
+      name: '@xlaunch/lsp'
+    - id: lsp-stdio
+      name: '@xlaunch/lsp-stdio'
+      config:
+        servers:
+          fixture:
+            command: !!js process.execPath
+            args: ['./lsp-server.mjs']
+            extensionToLanguage:
+              '.ts': typescript
+    - id: tool-lsp
+      name: '@xlaunch/tool-lsp'
+      config:
+        maxLocations: 1
+    - id: llm-replay
+      name: '@xlaunch/llm-replay'
+      config:
+        providers:
+          - id: xlaunch
+            name: Xlaunch Gateway
+            models:
+              - id: auto
+              - id: auto
+
+- id: timeout-policy
+  name: '@xlaunch/tool-call-timeout-policy'

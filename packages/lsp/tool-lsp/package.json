@@ -1,0 +1,55 @@
+{
+  "name": "@xlaunch/tool-lsp",
+  "description": "Model-facing lsp tool over the Xlaunch LSP capability seam (ctx.lsp) — one read-only tool with goToDefinition/findReferences/goToImplementation/hover operations, one-based UTF-16 cursor coordinates, bounded location rendering, and hover normalization",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/lsp/tool-lsp"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/lsp": "workspace:^",
+    "@xlaunch/system-prompt": "workspace:^",
+    "@xlaunch/timeout": "workspace:^",
+    "@xlaunch/tools": "workspace:^"
+  },
+  "dependencies": {
+    "@xlaunch/util-values": "workspace:^",
+    "@xlaunch/schemastery": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/fs-local": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/lsp": "workspace:^",
+    "@xlaunch/lsp-stdio": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/subprocess-local": "workspace:^",
+    "@xlaunch/system-prompt": "workspace:^",
+    "@xlaunch/timeout": "workspace:^",
+    "@xlaunch/tool-call-timeout-policy": "workspace:^",
+    "@xlaunch/tools": "workspace:^"
+  }
+}

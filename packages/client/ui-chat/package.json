@@ -1,0 +1,94 @@
+{
+  "name": "@xlaunch/client-ui-chat",
+  "description": "Chat Conversation target, node definitions, renderers, and details surface",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/client/ui-chat"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "xlaunch": {
+    "client": {
+      "inject": [
+        "@xlaunch/api-session-controller",
+        "@xlaunch/api-workspace-controller",
+        "@xlaunch/client-locale",
+        "@xlaunch/client-ui-conversation",
+        "@xlaunch/client-ui-layout",
+        "@xlaunch/client-ui-renderer",
+        "@xlaunch/client-ui-session",
+        "@xlaunch/client-ui-settings",
+        "@xlaunch/client-ui-workspace"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/api-remotes": "workspace:^",
+    "@xlaunch/api-session-controller": "workspace:^",
+    "@xlaunch/api-workspace-controller": "workspace:^",
+    "@xlaunch/attachment": "workspace:^",
+    "@xlaunch/client-locale": "workspace:^",
+    "@xlaunch/client-store": "workspace:^",
+    "@xlaunch/client-ui-approval": "workspace:^",
+    "@xlaunch/client-ui-conversation": "workspace:^",
+    "@xlaunch/client-ui-layout": "workspace:^",
+    "@xlaunch/client-ui-primitives": "workspace:^",
+    "@xlaunch/client-ui-renderer": "workspace:^",
+    "@xlaunch/client-ui-session": "workspace:^",
+    "@xlaunch/client-ui-settings": "workspace:^",
+    "@xlaunch/client-ui-slots": "workspace:^",
+    "@xlaunch/client-ui-workspace": "workspace:^",
+    "@xlaunch/commands": "workspace:^",
+    "@xlaunch/compaction": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/llm-retry": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/session-stats": "workspace:^",
+    "@xlaunch/session-turn-outline": "workspace:^",
+    "@xlaunch/token-meter": "workspace:^",
+    "@xlaunch/tools": "workspace:^",
+    "@xlaunch/util-workspace-path": "workspace:^",
+    "@types/react": "~18.3.1",
+    "@types/react-dom": "~18.3.0",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "@xlaunch/settings": "workspace:^"
+  },
+  "dependencies": {
+    "@xlaunch/schemastery": "workspace:^"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts"
+  ]
+}

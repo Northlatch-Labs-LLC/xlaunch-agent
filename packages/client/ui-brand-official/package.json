@@ -1,0 +1,60 @@
+{
+  "name": "@xlaunch/client-ui-brand-official",
+  "description": "Official Xlaunch brand occupants for the Web client's sidebar slots",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/client/ui-brand-official"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "xlaunch": {
+    "client": {
+      "inject": [
+        "@xlaunch/client-ui-renderer",
+        "@xlaunch/client-ui-sidebar"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/client-ui-primitives": "workspace:^",
+    "@xlaunch/client-ui-renderer": "workspace:^",
+    "@xlaunch/client-ui-sidebar": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
+    "@testing-library/react": "^16.1.0",
+    "@types/react": "~18.3.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts"
+  ]
+}

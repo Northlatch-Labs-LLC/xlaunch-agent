@@ -1,0 +1,58 @@
+# Test-only SDK provider patch over the shipped acp profile bundles. The
+# profile's own ACP server is disabled so the driver owns the single turn; the
+# child is a complete sdk profile; the parent omits `cwd` to exercise inheritance.
+- id: acp-app-startup
+  disabled: true
+
+- id: acp
+  disabled: true
+
+- id: agent-loop
+  config:
+    agents:
+      - id: main
+        provider: mock
+        model: mock-delegate
+        cwd: !!js process.cwd()
+
+- id: session-persistence-jsonl
+  config:
+    root: './.sessions'
+    compression: none
+
+- id: tool-subagent
+  disabled: true
+
+- insert:
+    - id: mock-llm
+      name: './mock-delegating-llm.ts'
+
+    - id: subagent-model-selection-settings
+      name: '@xlaunch/tool-subagent/model-selection-settings'
+      config:
+        enabled: true
+        allowedModels:
+          - provider: mock
+            model: mock-routed
+
+    - id: test-tool-subagent
+      name: './scoped-tool-subagent.ts'
+      config:
+        provider: xlaunch-sdk
+        toolName: subagent
+        agentOptions:
+          maxTokens: 777
+        maxDepth: 'provider-managed'
+
+    # providerName is omitted to exercise the shipped `xlaunch-sdk` default.
+    - id: subagent-xlaunch-sdk
+      name: '@xlaunch/subagent-xlaunch-sdk'
+      config:
+        profile: sdk
+        patches: !!js JSON.parse(process.env.XLAUNCH_TEST_CHILD_PATCHES ?? '[]')
+        xlaunchHome: !!js process.env.XLAUNCH_TEST_CHILD_HOME
+        provider: mock
+        model: mock-routed
+        env:
+          XLAUNCH_TELEMETRY_DISABLED: '1'
+          XLAUNCH_TEST_CHILD_FAILURE: !!js String(process.env.XLAUNCH_TEST_CHILD_FAILURE ?? '')

@@ -1,0 +1,8 @@
+version: 1
+scenario: subagent-xlaunch-sdk-diagnostic
+profile: sdk
+composition: sdk-xlaunch-sdk-diagnostic
+recording: live
+header:
+  class: sdk-xlaunch-sdk-diagnostic
+  pin: true

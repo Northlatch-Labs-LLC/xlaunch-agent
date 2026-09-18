@@ -1,0 +1,44 @@
+# Replay-only patch layered after `cordis.yml`: replace the network adapter
+# with recorded JSONL, pin the recorded top-level model, and keep persistence
+# raw for fixture harvesting.
+
+- id: llm-gateway
+  name: '@xlaunch/llm-gateway'
+  disabled: true
+
+- id: acp
+  name: '@xlaunch/acp'
+  config:
+    provider: xlaunch
+    model: auto
+
+- id: session-persistence-jsonl
+  name: '@xlaunch/session-persistence-jsonl'
+  config:
+    root: !!js process.env.XLAUNCH_SNAPSHOT_SESSIONS_ROOT ?? xlaunchHomePath('sessions')
+    compression: none
+
+- id: sandbox
+  name: '@xlaunch/sandbox-local'
+  config:
+    runnerCommand:
+      - bash
+      - -c
+      - while [ "$1" != "--" ]; do shift; done; shift; exec "$@"
+      - passthrough-runner
+    runnerFailureSignatures:
+      - 'passthrough-runner: profile rejected'
+
+- insert:
+    - id: llm-replay
+      name: '@xlaunch/llm-replay'
+      config:
+        providers:
+          - id: xlaunch
+            name: Xlaunch Gateway
+            models:
+              - id: auto
+              - id: auto
+
+    - id: subagent-settlement-marker
+      name: './subagent-settlement-marker.ts'

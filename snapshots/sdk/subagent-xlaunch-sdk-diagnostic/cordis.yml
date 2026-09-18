@@ -1,0 +1,68 @@
+# TypeScript SDK snapshot patch for foreground and background XLAUNCH SDK failures.
+
+- id: skill-filesystem
+  name: '@xlaunch/skill-filesystem'
+  config:
+    includeDefaultRoots: false
+
+- id: llm-gateway
+  name: '@xlaunch/llm-gateway'
+  config:
+    thinking: enabled
+    reasoningEffort: max
+
+- id: session-persistence-jsonl
+  name: '@xlaunch/session-persistence-jsonl'
+  config:
+    root: !!js xlaunchHomePath('sessions')
+    compression: !!js "process.env.XLAUNCH_SNAPSHOT === undefined ? 'zstd' : 'none'"
+
+- id: session-log-deepseek
+  name: '@xlaunch/session-log-deepseek'
+  config:
+    enabled: true
+
+- insert:
+    - id: subagent-xlaunch-sdk-diagnostic
+      name: '@xlaunch/subagent-xlaunch-sdk'
+      config:
+        providerName: xlaunch-sdk-diagnostic
+        profile: sdk
+        patches:
+          - !!js process.env.XLAUNCH_TEST_CHILD_PATCH
+        xlaunchHome: !!js xlaunchHomePath('children/foreground')
+        provider: mock
+        model: mock-echo
+        env:
+          XLAUNCH_TELEMETRY_DISABLED: '1'
+          XLAUNCH_TEST_CHILD_FAILURE: '1'
+    - id: tool-subagent-xlaunch-sdk-diagnostic
+      name: '@xlaunch/tool-subagent'
+      config:
+        provider: xlaunch-sdk-diagnostic
+        toolName: subagent_xlaunch_sdk
+        backgroundMode: one-shot
+        maxDepth: provider-managed
+    - id: subagent-xlaunch-sdk-diagnostic-background
+      name: '@xlaunch/subagent-xlaunch-sdk'
+      config:
+        providerName: xlaunch-sdk-diagnostic-background
+        profile: sdk
+        patches:
+          - !!js process.env.XLAUNCH_TEST_CHILD_PATCH
+        xlaunchHome: !!js xlaunchHomePath('children/background')
+        provider: mock
+        model: mock-echo
+        env:
+          XLAUNCH_TELEMETRY_DISABLED: '1'
+          XLAUNCH_TEST_CHILD_FAILURE: '1'
+          FAKE_INIT_GO: .xlaunch-sdk-background-release
+    - id: tool-subagent-xlaunch-sdk-diagnostic-background
+      name: '@xlaunch/tool-subagent'
+      config:
+        provider: xlaunch-sdk-diagnostic-background
+        toolName: subagent_xlaunch_sdk_background
+        backgroundMode: one-shot
+        maxDepth: provider-managed
+    - id: release-xlaunch-sdk-background-on-job-output
+      name: '../../../apps/cli/tests/profiles/sdk/fixtures/subagent-xlaunch-sdk-release-on-job-output.ts'

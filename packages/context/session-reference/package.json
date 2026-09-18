@@ -1,0 +1,97 @@
+{
+  "name": "@xlaunch/session-reference",
+  "description": "Cross-session snapshot references and durable untrusted model context (ctx.sessionReferenceResolver)",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/context/session-reference"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@xlaunch/brand": "workspace:^",
+    "@xlaunch/util-values": "workspace:^",
+    "@xlaunch/schemastery": "workspace:^",
+    "zod": "^4.4.3"
+  },
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/compaction": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/output-retention": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/session-projection": "workspace:^",
+    "@xlaunch/session-projection-cache": "workspace:^",
+    "@xlaunch/session-query": "workspace:^",
+    "@xlaunch/session-title": "workspace:^",
+    "@xlaunch/spill": "workspace:^",
+    "@xlaunch/system-prompt": "workspace:^",
+    "@xlaunch/typert-protocol": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@xlaunch/spill": {
+      "optional": true
+    },
+    "@xlaunch/session-projection-cache": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/cordis-plugin-include": "workspace:^",
+    "@xlaunch/cordis-plugin-loader": "workspace:^",
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/compaction": "workspace:^",
+    "@xlaunch/fs-local": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/output-retention": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/session-projection": "workspace:^",
+    "@xlaunch/session-projection-cache": "workspace:^",
+    "@xlaunch/session-query": "workspace:^",
+    "@xlaunch/session-query-sqlite": "workspace:^",
+    "@xlaunch/session-title": "workspace:^",
+    "@xlaunch/spill": "workspace:^",
+    "@xlaunch/spill-local": "workspace:^",
+    "@xlaunch/system-prompt": "workspace:^",
+    "@xlaunch/tool-fs": "workspace:^",
+    "@xlaunch/tools": "workspace:^",
+    "@xlaunch/typert-protocol": "workspace:^"
+  }
+}

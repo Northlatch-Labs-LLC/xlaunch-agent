@@ -1,0 +1,34 @@
+# Keyless twin of subagent-acp-diagnostic.cordis.yml: keep the real ACP child
+# permission-denial path and replace only the external parent model adapter.
+- id: llm-gateway
+  name: '@xlaunch/llm-gateway'
+  disabled: true
+
+- insert:
+    - id: llm-replay
+      name: '@xlaunch/llm-replay'
+      config:
+        providers:
+          - id: xlaunch
+            name: Xlaunch Gateway
+            models:
+              - id: auto
+              - id: auto
+    - id: subagent-acp-diagnostic
+      name: '@xlaunch/subagent-acp'
+      config:
+        providerName: acp-diagnostic
+        command: !!js process.execPath
+        args:
+          - !!js "decodeURIComponent(new URL('../../../packages/subagent/subagent-acp/tests/mock-acp-server.ts', 'file://' + process.env.XLAUNCH_SNAPSHOT_FILE).pathname)"
+        permission: reject
+        env:
+          MOCK_PERMISSION: '1'
+          MOCK_TOOL_KIND: execute
+    - id: tool-subagent-acp-diagnostic
+      name: '@xlaunch/tool-subagent'
+      config:
+        provider: acp-diagnostic
+        toolName: subagent_acp
+        backgroundMode: one-shot
+        maxDepth: provider-managed

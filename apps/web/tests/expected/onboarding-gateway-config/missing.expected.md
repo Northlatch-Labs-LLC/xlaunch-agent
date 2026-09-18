@@ -1,0 +1,11 @@
+- dialog "连接 Xlaunch Gateway":
+  - heading "连接 Xlaunch Gateway" [level=2]
+  - paragraph: 输入 Xlaunch Gateway 的 API 密钥即可开始使用。网关地址为可选项，留空则使用默认地址。
+  - text: API 密钥
+  - textbox "API 密钥":
+    - /placeholder: 输入 API 密钥
+  - text: 网关地址（可选）
+  - textbox "网关地址（可选）":
+    - /placeholder: http://127.0.0.1:3001/v1
+  - button "稍后配置"
+  - button "保存并继续" [disabled]

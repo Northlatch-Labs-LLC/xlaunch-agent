@@ -1,0 +1,27 @@
+# Minimal tool-pwsh composition: real app boot path, real pwsh executor, real
+# foreground + background tool calls; driven by the package's loader.spec.ts.
+- id: system-prompt
+  name: '@xlaunch/system-prompt'
+
+- id: tools
+  name: '@xlaunch/tools'
+
+- id: subprocess
+  name: '@xlaunch/subprocess-local'
+
+- id: bash
+  name: '@xlaunch/pwsh-local'
+  config:
+    graceMs: 200
+
+- id: shell-env
+  name: '@xlaunch/shell-env'
+
+- id: tasks
+  name: '@xlaunch/jobs-local'
+
+- id: tool-jobs
+  name: '@xlaunch/tool-jobs'
+
+- id: tool-pwsh
+  name: '@xlaunch/tool-pwsh'

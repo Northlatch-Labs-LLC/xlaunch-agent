@@ -1,0 +1,47 @@
+{
+  "name": "@xlaunch/pwsh-local",
+  "description": "Local PowerShell implementation of the Xlaunch bash executor seam",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/shell/pwsh-local"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/shell": "workspace:^",
+    "@xlaunch/subprocess": "workspace:^",
+    "@xlaunch/timeout": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/settings": "workspace:^"
+  },
+  "dependencies": {
+    "@xlaunch/schemastery": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/shell": "workspace:^",
+    "@xlaunch/subprocess": "workspace:^",
+    "@xlaunch/subprocess-local": "workspace:^",
+    "@xlaunch/timeout": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/settings": "workspace:^"
+  }
+}

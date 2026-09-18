@@ -1,0 +1,17 @@
+- name: '@xlaunch/session'
+- name: '@xlaunch/system-prompt'
+- name: '@xlaunch/tools'
+- name: '@xlaunch/fs-local'
+- name: '@xlaunch/tool-fs'
+- name: '@xlaunch/session-query-sqlite'
+  config:
+    path: ':memory:'
+    openAt: never
+- name: '@xlaunch/session-reference'
+  config:
+    maxReferenceBytes: 360
+- name: './source-session.ts'
+- name: '@xlaunch/spill-local'
+  config:
+    root: '{{spillRoot}}'
+    cleanupPeriodDays: 0

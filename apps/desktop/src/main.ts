@@ -1,0 +1,150 @@
+/**
+ * The Xlaunch desktop shell. Electron boots the harness Web application as a
+ * child process, reads the authenticated local URL it prints, and shows that
+ * one page in a window. The child owns the whole plugin tree, so the shell
+ * stays a launcher: it never imports harness packages and never speaks the
+ * harness protocol itself.
+ *
+ * @module xlaunch-desktop/main
+ */
+
+import { spawn, type ChildProcess } from 'node:child_process'
+import { existsSync } from 'node:fs'
+import { dirname, join, resolve } from 'node:path'
+import { fileURLToPath } from 'node:url'
+import { app, BrowserWindow, dialog, shell } from 'electron'
+
+const here = dirname(fileURLToPath(import.meta.url))
+
+/** How long to wait for the child to publish its URL before giving up. */
+const BOOT_TIMEOUT_MS = 120_000
+
+/** The authenticated local URL the harness prints once its server listens. */
+const URL_PATTERN = /http:\/\/127\.0\.0\.1:\d+\/\?token=[A-Za-z0-9_-]+/u
+
+let child: ChildProcess | undefined
+let window: BrowserWindow | undefined
+
+/**
+ * Locate the built harness CLI entry. A packaged app carries the harness under
+ * its resources directory; a development run reaches the repository copy.
+ * @returns absolute path to `bin.js`.
+ * @throws when neither location holds a built entry, which means the harness
+ *   has not been built yet.
+ */
+function resolveHarnessEntry(): string {
+  const candidates = [
+    join(process.resourcesPath ?? '', 'harness', 'apps', 'cli', 'lib', 'bin.js'),
+    resolve(here, '..', '..', 'cli', 'lib', 'bin.js'),
+  ]
+  const found = candidates.find(path => path.length > 0 && existsSync(path))
+  if (found === undefined) {
+    throw new Error(`no built harness entry found; looked in:\n${candidates.join('\n')}`)
+  }
+  return found
+}
+
+/**
+ * Start the harness Web application and resolve once it publishes its URL.
+ * Electron's bundled Node runs the child, so no separate Node install is
+ * required on the user's machine.
+ * @returns the authenticated local URL to load.
+ */
+function startHarness(): Promise<string> {
+  const entry = resolveHarnessEntry()
+  return new Promise<string>((resolvePromise, reject) => {
+    const proc = spawn(process.execPath, [entry, 'web', '--no-open'], {
+      cwd: dirname(dirname(dirname(entry))),
+      env: {
+        ...process.env,
+        ELECTRON_RUN_AS_NODE: '1',
+        XLAUNCH_GATEWAY_URL: process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:3001/v1',
+      },
+      stdio: ['ignore', 'pipe', 'pipe'],
+    })
+    child = proc
+    const timer = setTimeout(() => {
+      reject(new Error('the harness did not publish a URL within two minutes'))
+    }, BOOT_TIMEOUT_MS)
+    let settled = false
+    /**
+     * Scan child output for the published URL and settle once.
+     * @param chunk - raw output bytes from the child.
+     */
+    const scan = (chunk: Buffer): void => {
+      const text = chunk.toString('utf8')
+      process.stdout.write(text)
+      if (settled) return
+      const match = URL_PATTERN.exec(text)
+      if (match === null) return
+      settled = true
+      clearTimeout(timer)
+      resolvePromise(match[0])
+    }
+    proc.stdout?.on('data', scan)
+    proc.stderr?.on('data', scan)
+    proc.on('exit', (code) => {
+      child = undefined
+      if (settled) return
+      settled = true
+      clearTimeout(timer)
+      reject(new Error(`the harness exited with code ${String(code)} before publishing a URL`))
+    })
+  })
+}
+
+/**
+ * Show the harness page in a window. External links open in the user's own
+ * browser so the shell never becomes a general-purpose browser.
+ * @param url - the authenticated local URL.
+ */
+function createWindow(url: string): void {
+  window = new BrowserWindow({
+    width: 1280,
+    height: 860,
+    minWidth: 900,
+    minHeight: 600,
+    title: 'Xlaunch',
+    backgroundColor: '#f5f5f4',
+    titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
+    webPreferences: { contextIsolation: true, nodeIntegration: false },
+  })
+  window.webContents.setWindowOpenHandler(({ url: target }) => {
+    void shell.openExternal(target)
+    return { action: 'deny' }
+  })
+  void window.loadURL(url)
+  window.on('closed', () => {
+    window = undefined
+  })
+}
+
+/** Stop the harness child, if one is still running. */
+function stopHarness(): void {
+  child?.kill()
+  child = undefined
+}
+
+app.on('window-all-closed', () => {
+  app.quit()
+})
+
+app.on('before-quit', stopHarness)
+app.on('will-quit', stopHarness)
+
+app.on('activate', () => {
+  if (window === undefined && BrowserWindow.getAllWindows().length === 0) app.relaunch()
+})
+
+app.whenReady().then(async () => {
+  try {
+    createWindow(await startHarness())
+  } catch (error) {
+    const detail = error instanceof Error ? error.message : String(error)
+    dialog.showErrorBox('Xlaunch could not start', detail)
+    app.quit()
+  }
+}, (error: unknown) => {
+  dialog.showErrorBox('Xlaunch could not start', String(error))
+  app.quit()
+})

@@ -1,0 +1,55 @@
+{
+  "name": "@xlaunch/subprocess-local",
+  "description": "Local-subprocess implementation of the Xlaunch subprocess seam",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/subprocess/subprocess-local"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./runner": {
+      "types": "./lib/types/bin.d.ts",
+      "default": "./lib/runner.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/runner.js",
+    "lib/runner-*.js",
+    "scripts/ensure-spawn-helper.mjs",
+    "lib/types/**/*.d.ts"
+  ],
+  "scripts": {
+    "postinstall": "node scripts/ensure-spawn-helper.mjs"
+  },
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/subprocess": "workspace:^",
+    "@xlaunch/timeout": "workspace:^",
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "dependencies": {
+    "@xlaunch/win32-process": "workspace:^",
+    "koffi": "^3.1.0",
+    "node-pty": "1.2.0-beta.15"
+  },
+  "devDependencies": {
+    "@xlaunch/loader-smoke": "workspace:^",
+    "@xlaunch/subprocess": "workspace:^",
+    "@xlaunch/timeout": "workspace:^",
+    "@xlaunch/cordis": "workspace:^"
+  }
+}

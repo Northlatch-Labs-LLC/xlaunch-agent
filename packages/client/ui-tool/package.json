@@ -1,0 +1,83 @@
+{
+  "name": "@xlaunch/client-ui-tool",
+  "description": "Client Tool call-tree renderer and keyed per-tool presentation slot",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/client/ui-tool"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "xlaunch": {
+    "client": {
+      "inject": [
+        "@xlaunch/api-workspace-controller",
+        "@xlaunch/client-connection",
+        "@xlaunch/client-locale",
+        "@xlaunch/client-ui-conversation"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "clsx": "^2.0.0"
+  },
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/spill-policy": "workspace:^",
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/system-prompt": "workspace:^",
+    "@xlaunch/tools": "workspace:^",
+    "@xlaunch/spill": "workspace:^",
+    "@xlaunch/code-runtime-worker-thread": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/api-remotes": "workspace:^",
+    "@xlaunch/client-connection": "workspace:^",
+    "@xlaunch/client-locale": "workspace:^",
+    "@xlaunch/client-test-runtime": "workspace:^",
+    "@xlaunch/client-ui-conversation": "workspace:^",
+    "@xlaunch/client-ui-primitives": "workspace:^",
+    "@xlaunch/client-ui-slots": "workspace:^",
+    "@testing-library/react": "^16.1.0",
+    "@types/react": "~18.3.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "@xlaunch/api-workspace-controller": "workspace:^",
+    "@xlaunch/client-ui-chat": "workspace:^",
+    "@xlaunch/client-ui-renderer": "workspace:^",
+    "@xlaunch/client-ui-session": "workspace:^",
+    "@xlaunch/util-workspace-path": "workspace:^",
+    "@xlaunch/attachment": "workspace:^"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts"
+  ]
+}

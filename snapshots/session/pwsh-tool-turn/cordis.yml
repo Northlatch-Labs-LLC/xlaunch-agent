@@ -1,0 +1,77 @@
+# Minimal live counterpart for the pwsh-tool-turn snapshot composition.
+- id: llm-gateway
+  name: '@xlaunch/llm-gateway'
+  config:
+    models:
+      - id: auto
+
+- id: subprocess
+  name: '@xlaunch/subprocess-local'
+
+- id: bash-sandbox
+  name: '@xlaunch/bash-sandbox'
+  disabled: true
+
+- id: pwsh-sandbox
+  name: '@xlaunch/pwsh-sandbox'
+  disabled: false
+
+- id: shell-env
+  name: '@xlaunch/shell-env'
+
+- id: agent-default-model
+  name: '@xlaunch/agent-default-model'
+  config:
+    provider: xlaunch
+    model: auto
+
+- id: session-persistence-jsonl
+  name: '@xlaunch/session-persistence-jsonl'
+  config:
+    root: !!js xlaunchHomePath('sessions')
+    compression: !!js 'process.env.XLAUNCH_SNAPSHOT === undefined ? ''zstd'' : ''none'''
+
+- id: agent-instructions
+  name: '@xlaunch/agent-instructions'
+  disabled: true
+
+- id: system-prompt
+  name: '@xlaunch/system-prompt'
+  config:
+    personaPrefix: You are a concise snapshot agent working in {{cwd}}.
+
+- id: goal
+  name: '@xlaunch/goal'
+  disabled: true
+
+- id: goal-round-driver
+  name: '@xlaunch/goal-round-driver'
+  disabled: true
+
+- id: command-goal
+  name: '@xlaunch/command-goal'
+  disabled: true
+
+- id: tool-goal
+  name: '@xlaunch/tool-goal'
+  disabled: true
+
+- id: skill
+  name: '@xlaunch/skill'
+  disabled: true
+
+- id: skill-filesystem
+  name: '@xlaunch/skill-filesystem'
+  disabled: true
+
+- id: tool-skill
+  name: '@xlaunch/tool-skill'
+  disabled: true
+
+- id: tool-bash
+  name: '@xlaunch/tool-bash'
+  disabled: true
+
+- id: tool-pwsh
+  name: '@xlaunch/tool-pwsh'
+  disabled: false

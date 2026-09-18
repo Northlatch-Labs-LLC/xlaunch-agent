@@ -1,0 +1,39 @@
+{
+  "name": "@xlaunch/session-telemetry",
+  "description": "SessionTelemetryBackend seam for the Xlaunch: session-event capture, projection, redaction, and handoff to a reporting backend",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/session/session-telemetry"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/cordis": "workspace:^"
+  }
+}

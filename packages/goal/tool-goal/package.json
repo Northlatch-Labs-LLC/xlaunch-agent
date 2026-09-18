@@ -1,0 +1,55 @@
+{
+  "name": "@xlaunch/tool-goal",
+  "description": "Model-facing same-session goal tools with execution-time authority checks",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/goal/tool-goal"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/goal": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/system-prompt": "workspace:^",
+    "@xlaunch/tools": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/session-projection": "workspace:^"
+  },
+  "dependencies": {
+    "@xlaunch/schemastery": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/cordis-plugin-loader": "workspace:^",
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/agent-loop-testkit": "workspace:^",
+    "@xlaunch/agent-loop": "workspace:^",
+    "@xlaunch/goal": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/system-prompt": "workspace:^",
+    "@xlaunch/tools": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/session-projection": "workspace:^"
+  }
+}

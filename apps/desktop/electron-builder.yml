@@ -1,0 +1,36 @@
+appId: com.xlaunch.app
+productName: Xlaunch
+directories:
+  output: dist-electron
+files:
+  - build/**/*
+  - package.json
+# The harness ships beside the shell: its built entry, its runtime closure, and
+# the web client the server serves. electron-builder copies it verbatim, so the
+# packaged app needs no Node install and no repository checkout.
+extraResources:
+  - from: ../../
+    to: harness
+    filter:
+      - apps/cli/lib/**/*
+      - apps/cli/package.json
+      - apps/web/dist/**/*
+      - apps/web/package.json
+      - packages/*/*/lib/**/*
+      - packages/*/*/package.json
+      - vendor/*/lib/**/*
+      - vendor/*/package.json
+      - node_modules/**/*
+      - package.json
+      - pnpm-workspace.yaml
+mac:
+  category: public.app-category.developer-tools
+  target:
+    - dmg
+    - zip
+  hardenedRuntime: false
+  gatekeeperAssess: false
+win:
+  target: nsis
+linux:
+  target: AppImage

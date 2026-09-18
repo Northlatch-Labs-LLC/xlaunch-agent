@@ -1,0 +1,47 @@
+# Keyless counterpart to background-job-admission.cordis.yml: replace the
+# Xlaunch Gateway adapter with replay while preserving the app's one-task admission
+# config and the recorded flash route.
+- id: llm-gateway
+  name: '@xlaunch/llm-gateway'
+  disabled: true
+
+- id: agent-default-model
+  name: '@xlaunch/agent-default-model'
+  config:
+    provider: xlaunch
+    model: auto
+
+- id: session-persistence-jsonl
+  name: '@xlaunch/session-persistence-jsonl'
+  config:
+    root: !!js xlaunchHomePath('sessions')
+    compression: none
+
+- id: agent-instructions
+  name: '@xlaunch/agent-instructions'
+  config:
+    maxBytes: 65536
+
+- id: system-prompt
+  name: '@xlaunch/system-prompt'
+  config:
+    personaPrefix: |
+      You are a coding assistant powered by the {{model}} model. Your working directory is {{cwd}}. Your bash tool runs under a file sandbox — a `[sandbox: file access denied …]` result is policy, not a command bug.
+
+      Verify your work by running the code or tests. Keep answers brief and factual.
+
+- id: jobs
+  name: '@xlaunch/jobs-local'
+  config:
+    maxConcurrentJobsPerOwner: 1
+
+- insert:
+    - id: llm-replay
+      name: '@xlaunch/llm-replay'
+      config:
+        providers:
+          - id: xlaunch
+            name: Xlaunch Gateway
+            models:
+              - id: auto
+              - id: auto

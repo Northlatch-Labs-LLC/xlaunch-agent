@@ -1,0 +1,32 @@
+# PTC mode adds `ctx.codeRuntime` and changes the registry to one wire tool,
+# `run_code`, plus its generated TypeScript SDK prompt. The demo and snapshot
+# recorder apply this profile patch; replay applies its sibling patch.
+- id: agent-default-model
+  name: '@xlaunch/agent-default-model'
+  config:
+    provider: xlaunch
+    model: auto
+
+- id: session-persistence-jsonl
+  name: '@xlaunch/session-persistence-jsonl'
+  config:
+    root: !!js xlaunchHomePath('sessions')
+    compression: !!js 'process.env.XLAUNCH_SNAPSHOT === undefined ? ''zstd'' : ''none'''
+
+- id: agent-instructions
+  name: '@xlaunch/agent-instructions'
+  config:
+    maxBytes: 65536
+
+- id: tools
+  name: '@xlaunch/tools'
+  config:
+    mode: ptc
+
+- id: system-prompt
+  name: '@xlaunch/system-prompt'
+  config:
+    personaPrefix: |
+      You are a coding assistant powered by the {{model}} model. Your working directory is {{cwd}}.
+
+      Verify your work by running the code or tests. Keep answers brief and factual.

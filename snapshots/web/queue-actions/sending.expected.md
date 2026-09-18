@@ -1,0 +1,44 @@
+- banner:
+  - navigation "Session hierarchy":
+    - button "Reply with a one-sentence description" [disabled]
+  - img
+  - text: Standard mode
+  - button "Session log":
+    - text: Session log
+    - img
+  - tablist:
+    - tab "Chat" [selected]
+    - tab "Trajectory"
+- button "System prompt":
+  - img
+  - img
+  - text: System prompt
+- text: Reply with a one-sentence description of event sourcing, then stop. {{clock}}
+- button "Copy":
+  - img
+- button "Context injection @xlaunch/system-prompt":
+  - img
+  - img
+  - text: Context injection @xlaunch/system-prompt
+- paragraph: partial
+- status: Deep diving...
+- list:
+  - listitem:
+    - text: Queue item to remove
+    - status: Sending…
+    - button "Edit queued message" [disabled]:
+      - img
+    - button "Remove queued message" [disabled]:
+      - img
+    - button "Steer queued message" [disabled]:
+      - img
+- textbox "Message or run a task... / commands, @ files or sessions"
+- button "Commands":
+  - img
+- button "Add attachment":
+  - img
+- 'button "Access mode, current: Workspace Write"': Workspace Write
+- button "Select model, current auto":
+  - text: auto
+  - img
+- button "Stop generating"

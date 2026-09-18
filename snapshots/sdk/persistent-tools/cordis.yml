@@ -1,0 +1,164 @@
+# Per-launch SDK customization: retain only persistent Bash and the string
+# editor as model-facing tools, with process-local providers and an explicit
+# danger-full-access / never-ask policy.
+
+- insert:
+    - id: tool-str-replace-editor
+      name: '@xlaunch/tool-str-replace-editor'
+      config:
+        maxOutputChars: 16000
+
+- id: llm-gateway
+  name: '@xlaunch/llm-gateway'
+  config:
+    apiKeyEnv: XLAUNCH_API_KEY
+    streamIdleTimeoutMs: 172800000
+    models:
+      - id: !!js process.env.XLAUNCH_MODEL ?? 'auto'
+        contextWindow: !!js Number(process.env.XLAUNCH_CONTEXT_WINDOW ?? 1000000)
+
+- id: sandbox-policy
+  name: '@xlaunch/sandbox-policy'
+  config:
+    mode: danger-full-access
+    workspaceRoot: !!js process.cwd()
+
+- id: approval
+  name: '@xlaunch/user-approval'
+  config:
+    policy: never
+
+- id: permission
+  name: '@xlaunch/permission-presets'
+  disabled: true
+
+- id: bash-sandbox
+  name: '@xlaunch/bash-sandbox'
+  disabled: true
+
+- id: pwsh-sandbox
+  name: '@xlaunch/pwsh-sandbox'
+  disabled: true
+
+- id: fs-sandbox
+  name: '@xlaunch/fs-sandbox'
+  disabled: true
+
+- id: tool-bash
+  name: '@xlaunch/tool-bash'
+  disabled: true
+
+- id: tool-pwsh
+  name: '@xlaunch/tool-pwsh'
+  disabled: true
+
+- id: agent-instructions
+  name: '@xlaunch/agent-instructions'
+  disabled: true
+
+- id: skill
+  name: '@xlaunch/skill'
+  disabled: true
+
+- id: skill-filesystem
+  name: '@xlaunch/skill-filesystem'
+  disabled: true
+
+- id: tool-skill
+  name: '@xlaunch/tool-skill'
+  disabled: true
+
+- id: tool-jobs
+  name: '@xlaunch/tool-jobs'
+  disabled: true
+
+- id: tool-fs
+  name: '@xlaunch/tool-fs'
+  disabled: true
+
+- id: tool-fs-search
+  name: '@xlaunch/tool-fs-search'
+  disabled: true
+
+- id: tool-subagent-control
+  name: '@xlaunch/tool-subagent-control'
+  disabled: true
+
+- id: tool-subagent-list-agents
+  name: '@xlaunch/tool-subagent-control/list-agents'
+  disabled: true
+
+- id: tool-subagent
+  name: '@xlaunch/tool-subagent'
+  disabled: true
+
+- id: tool-subagent-fork
+  name: '@xlaunch/tool-subagent'
+  disabled: true
+
+- id: tool-workflow
+  name: '@xlaunch/tool-workflow'
+  disabled: true
+
+- id: tool-todo
+  name: '@xlaunch/tool-todo'
+  disabled: true
+
+- id: tool-goal
+  name: '@xlaunch/tool-goal'
+  disabled: true
+
+- id: tool-ralph
+  name: '@xlaunch/tool-ralph'
+  disabled: true
+
+- id: tool-web
+  name: '@xlaunch/tool-web'
+  disabled: true
+
+- id: plan-mode
+  name: '@xlaunch/plan-mode'
+  disabled: true
+
+- id: system-prompt
+  name: '@xlaunch/system-prompt'
+  config:
+    includeHarnessIdentity: false
+    personaPrefix: !!js process.env.XLAUNCH_SYSTEM_PROMPT ?? 'You are a helpful software engineer assistant.'
+
+- id: session-persistence-jsonl
+  name: '@xlaunch/session-persistence-jsonl'
+  config:
+    root: !!js xlaunchHomePath('sessions')
+    compression: none
+
+- insert:
+    - id: bash-local
+      name: '@xlaunch/bash-local'
+
+    - id: fs-local
+      name: '@xlaunch/fs-local'
+      config:
+        cwd: !!js process.cwd()
+
+    - id: terminal
+      name: '@xlaunch/terminal'
+
+    - id: terminal-bash
+      name: '@xlaunch/terminal-bash'
+      config:
+        timeoutMs: 300000
+
+    - id: persistent-bash
+      name: '@xlaunch/tool-bash-persistent'
+      config:
+        timeoutMs: 300000
+        description: |-
+          Run commands in a bash shell
+          * When invoking this tool, the contents of the "command" parameter does NOT need to be XML-escaped.
+          * You don't have access to the internet via this tool.
+          * You do have access to a mirror of common linux and python packages via apt and pip.
+          * State is persistent across command calls and discussions with the user.
+          * To inspect a particular line range of a file, e.g. lines 10-25, try 'sed -n 10,25p /path/to/the/file'.
+          * Please avoid commands that may produce a very large amount of output.
+          * Please run long lived commands in the background, e.g. 'sleep 10 &' or start a server in the background.

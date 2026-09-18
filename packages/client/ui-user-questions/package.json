@@ -1,0 +1,78 @@
+{
+  "name": "@xlaunch/client-ui-user-questions",
+  "description": "Web ask_user_question composer takeover and plan-review presentation UI",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/client/ui-user-questions"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "xlaunch": {
+    "client": {
+      "inject": [
+        "@xlaunch/api-remotes",
+        "@xlaunch/api-session-controller",
+        "@xlaunch/client-locale",
+        "@xlaunch/client-ui-conversation",
+        "@xlaunch/client-ui-renderer",
+        "@xlaunch/client-ui-session"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "clsx": "^2.0.0"
+  },
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/api-remotes": "workspace:^",
+    "@xlaunch/api-session-controller": "workspace:^",
+    "@xlaunch/client-locale": "workspace:^",
+    "@xlaunch/client-store": "workspace:^",
+    "@xlaunch/system-prompt": "workspace:^",
+    "@xlaunch/tools": "workspace:^",
+    "@xlaunch/user-questions": "workspace:^",
+    "@types/react": "~18.3.1",
+    "@xlaunch/client-ui-primitives": "workspace:^",
+    "@xlaunch/client-ui-slots": "workspace:^",
+    "@xlaunch/client-ui-renderer": "workspace:^",
+    "@xlaunch/client-ui-session": "workspace:^",
+    "@xlaunch/typert-protocol": "workspace:^",
+    "react": "^18.2.0",
+    "@xlaunch/client-ui-conversation": "workspace:^",
+    "@xlaunch/client-connection": "workspace:^",
+    "@xlaunch/session": "workspace:^"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts"
+  ]
+}

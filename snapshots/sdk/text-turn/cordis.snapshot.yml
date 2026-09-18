@@ -1,0 +1,20 @@
+# Keyless TypeScript SDK replay patch over the live profile patch.
+
+- id: llm-gateway
+  name: '@xlaunch/llm-gateway'
+  disabled: true
+
+- insert:
+    - id: llm-replay
+      name: '@xlaunch/llm-replay'
+      config:
+        providers:
+          - id: xlaunch
+            name: Xlaunch Gateway
+            models:
+              - id: auto
+
+- id: session-log-deepseek
+  name: '@xlaunch/session-log-deepseek'
+  config:
+    enabled: true

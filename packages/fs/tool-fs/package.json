@@ -1,0 +1,64 @@
+{
+  "name": "@xlaunch/tool-fs",
+  "description": "Model-facing filesystem tools (read, write, edit) over the Xlaunch filesystem seam (ctx.fs)",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/fs/tool-fs"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "diff": "^9.0.0",
+    "@xlaunch/schemastery": "workspace:^"
+  },
+  "peerDependencies": {
+    "@xlaunch/attachment": "workspace:^",
+    "@xlaunch/fs": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/sandbox": "workspace:^",
+    "@xlaunch/sandbox-policy": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/system-prompt": "workspace:^",
+    "@xlaunch/tools": "workspace:^",
+    "@xlaunch/user-approval": "workspace:^",
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/agent-loop": "workspace:^",
+    "@xlaunch/agent-loop-testkit": "workspace:^",
+    "@xlaunch/attachment": "workspace:^",
+    "@xlaunch/fs": "workspace:^",
+    "@xlaunch/fs-local": "workspace:^",
+    "@xlaunch/fs-observation-policy": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/llm-gateway": "workspace:^",
+    "@xlaunch/sandbox": "workspace:^",
+    "@xlaunch/sandbox-policy": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/system-prompt": "workspace:^",
+    "@xlaunch/tools": "workspace:^",
+    "@xlaunch/user-approval": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/session-projection": "workspace:^"
+  }
+}

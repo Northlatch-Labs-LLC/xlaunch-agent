@@ -1,0 +1,95 @@
+# Keyless replay counterpart to persistent-pwsh.cordis.yml.
+- id: llm-gateway
+  name: '@xlaunch/llm-gateway'
+  disabled: true
+
+- insert:
+    - id: llm-replay
+      name: '@xlaunch/llm-replay'
+      config:
+        providers:
+          - id: xlaunch
+            name: Xlaunch Gateway
+            models:
+              - id: auto
+
+- insert:
+    - id: terminal
+      name: '@xlaunch/terminal'
+
+- id: sandbox-policy
+  name: '@xlaunch/sandbox-policy'
+  config:
+    mode: danger-full-access
+    workspaceRoot: !!js process.cwd()
+
+- id: subprocess
+  name: '@xlaunch/subprocess-local'
+
+- insert:
+    - id: terminal-pwsh
+      name: '@xlaunch/terminal-bash'
+      config:
+        shellDialect: pwsh
+        timeoutMs: 30000
+
+- id: agent-default-model
+  name: '@xlaunch/agent-default-model'
+  config:
+    provider: xlaunch
+    model: auto
+
+- id: session-persistence-jsonl
+  name: '@xlaunch/session-persistence-jsonl'
+  config:
+    root: !!js xlaunchHomePath('sessions')
+    compression: none
+
+- id: agent-instructions
+  name: '@xlaunch/agent-instructions'
+  disabled: true
+
+- id: system-prompt
+  name: '@xlaunch/system-prompt'
+  config:
+    personaPrefix: You are a concise snapshot agent working in {{cwd}}.
+
+- id: tool-jobs
+  name: '@xlaunch/tool-jobs'
+  disabled: true
+
+- id: goal
+  name: '@xlaunch/goal'
+  disabled: true
+
+- id: goal-round-driver
+  name: '@xlaunch/goal-round-driver'
+  disabled: true
+
+- id: command-goal
+  name: '@xlaunch/command-goal'
+  disabled: true
+
+- id: tool-goal
+  name: '@xlaunch/tool-goal'
+  disabled: true
+
+- id: skill
+  name: '@xlaunch/skill'
+  disabled: true
+
+- id: skill-filesystem
+  name: '@xlaunch/skill-filesystem'
+  disabled: true
+
+- id: tool-skill
+  name: '@xlaunch/tool-skill'
+  disabled: true
+
+- id: tool-bash
+  name: '@xlaunch/tool-bash'
+  disabled: true
+
+- insert:
+    - id: tool-pwsh-persistent
+      name: '@xlaunch/tool-pwsh-persistent'

@@ -1,0 +1,62 @@
+{
+  "name": "@xlaunch/app-boot",
+  "description": "Shared boot glue for the app bins: .env loading, fail-loud Loader guards, snapshot-aware config resolution, and the Loader boot sequence",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/boot/app-boot"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@xlaunch/atomic-write": "workspace:^",
+    "@xlaunch/package-manifest": "workspace:^",
+    "js-yaml": "^4.2.0",
+    "resolve.exports": "^2.0.3"
+  },
+  "peerDependencies": {
+    "@xlaunch/cordis-plugin-group": "workspace:^",
+    "@xlaunch/cordis-plugin-hmr": "workspace:^",
+    "@xlaunch/cordis-plugin-include": "workspace:^",
+    "@xlaunch/cordis-plugin-loader": "workspace:^",
+    "@xlaunch/launch-environment": "workspace:^",
+    "@xlaunch/home-paths": "workspace:^",
+    "@xlaunch/system-prompt": "workspace:^",
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "peerDependenciesMeta": {
+    "@xlaunch/cordis-plugin-hmr": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@xlaunch/cordis-plugin-group": "workspace:^",
+    "@xlaunch/cordis-plugin-hmr": "workspace:^",
+    "@xlaunch/cordis-plugin-include": "workspace:^",
+    "@xlaunch/cordis-plugin-loader": "workspace:^",
+    "@xlaunch/cordis-plugin-timer": "workspace:^",
+    "@xlaunch/launch-environment": "workspace:^",
+    "@xlaunch/home-paths": "workspace:^",
+    "@xlaunch/system-prompt": "workspace:^",
+    "@types/js-yaml": "^4.0.9",
+    "@xlaunch/cordis": "workspace:^"
+  }
+}

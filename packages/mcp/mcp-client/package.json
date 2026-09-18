@@ -1,0 +1,56 @@
+{
+  "name": "@xlaunch/mcp-client",
+  "description": "MCP client bridge: connects to MCP servers and registers their tools on ctx.tools",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/mcp/mcp-client"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/attachment": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/scope": "workspace:^",
+    "@xlaunch/subprocess": "workspace:^",
+    "@xlaunch/timeout": "workspace:^",
+    "@xlaunch/tools": "workspace:^",
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "dependencies": {
+    "@modelcontextprotocol/sdk": "^1.12.0",
+    "@xlaunch/schemastery": "workspace:^",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@xlaunch/attachment": "workspace:^",
+    "@xlaunch/attachment-local": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/scope": "workspace:^",
+    "@xlaunch/subprocess": "workspace:^",
+    "@xlaunch/timeout": "workspace:^",
+    "@xlaunch/tools": "workspace:^",
+    "@modelcontextprotocol/server-everything": "^2026.7.4",
+    "@modelcontextprotocol/server-filesystem": "^2026.7.4",
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/http-proxy": "workspace:^"
+  }
+}

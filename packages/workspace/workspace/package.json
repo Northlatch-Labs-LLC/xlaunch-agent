@@ -1,0 +1,61 @@
+{
+  "name": "@xlaunch/workspace",
+  "description": "Workspace entity registry (ctx.workspaceRegistry): durable workspace records with validated session attachment over the domain data form for Xlaunch",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/workspace/workspace"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./invariant": {
+      "types": "./lib/types/invariant.d.ts",
+      "default": "./lib/invariant.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/invariant.js",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/invariants": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/session-persistence": "workspace:^",
+    "@xlaunch/storage": "workspace:^",
+    "@xlaunch/storage-domain": "workspace:^",
+    "@xlaunch/typert-protocol": "workspace:^"
+  },
+  "dependencies": {
+    "@xlaunch/brand": "workspace:^",
+    "zod": "^4.4.3"
+  },
+  "devDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/invariants": "workspace:^",
+    "@xlaunch/session": "workspace:^",
+    "@xlaunch/session-persistence": "workspace:^",
+    "@xlaunch/storage": "workspace:^",
+    "@xlaunch/storage-domain": "workspace:^",
+    "@xlaunch/typert-protocol": "workspace:^"
+  }
+}

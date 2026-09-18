@@ -1,0 +1,55 @@
+{
+  "name": "@xlaunch/lsp-stdio",
+  "description": "Generic stdio language-server provider for the Xlaunch LSP capability seam (ctx.lsp) — spawns configured servers, translates JSON-RPC, and serves transient-open goToDefinition/findReferences/goToImplementation/hover queries in the host filesystem namespace",
+  "version": "0.1.3-alpha.2",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "directory": "packages/lsp/lsp-stdio"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/brand": "workspace:^",
+    "@xlaunch/fs": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/lsp": "workspace:^",
+    "@xlaunch/subprocess": "workspace:^",
+    "@xlaunch/timeout": "workspace:^"
+  },
+  "dependencies": {
+    "@xlaunch/util-values": "workspace:^",
+    "@xlaunch/schemastery": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/brand": "workspace:^",
+    "@xlaunch/fs": "workspace:^",
+    "@xlaunch/fs-local": "workspace:^",
+    "@xlaunch/llm": "workspace:^",
+    "@xlaunch/lsp": "workspace:^",
+    "@xlaunch/subprocess": "workspace:^",
+    "@xlaunch/subprocess-local": "workspace:^",
+    "@xlaunch/timeout": "workspace:^",
+    "typescript": "^6.0.3",
+    "typescript-language-server": "^5.0.0"
+  }
+}
