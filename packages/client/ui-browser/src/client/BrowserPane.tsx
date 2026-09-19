@@ -14,7 +14,7 @@
  */
 
 import { useCallback, useEffect, useRef, useState } from 'react'
-import type { BrowserFrameValue, BrowserPageValue } from '@xlaunch/api-browser-controller/client'
+import type { BrowserFrameValue, BrowserPageValue } from '@xlaunch/api-browser-controller/types'
 import { Button, Input } from '@xlaunch/client-ui-primitives'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@xlaunch/client-ui-slots'
 import css from './BrowserPane.module.css'
