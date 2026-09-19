@@ -225,6 +225,7 @@ export function apply(ctx: Context, config: Config = Config({})): void {
       'conversation.hero.brand.mark': { kind: 'single', scope: 'root' },
       'conversation.hero.workspace': { kind: 'single', scope: 'root' },
       'conversation.hero.agentPreset': { kind: 'single', scope: 'root' },
+      'conversation.hero.start': { kind: 'list', scope: 'root' },
     },
     inject: (sessionId: SessionId | undefined): ConversationInjected => ({
       hooks: {
@@ -251,6 +252,16 @@ export function apply(ctx: Context, config: Config = Config({})): void {
             }
           }
         }
+        sessions.open(nextId)
+      },
+      startWith: async (workspaceId, text) => {
+        const nextId = await workspaceNavigation.connectWorkspace(workspaceId)
+        if (sessions.binding(nextId) === undefined) {
+          throw new Error(`ui-conversation: session "${nextId}" resolved no binding`)
+        }
+        // The draft is written, never submitted: the user reads and edits the
+        // request before anything runs.
+        if (text !== '') inputHub.shell(nextId).setDraft(text)
         sessions.open(nextId)
       },
     }),
@@ -396,6 +407,20 @@ export function apply(ctx: Context, config: Config = Config({})): void {
     input: inputHub,
     blocks: composerBlocks,
     maxConcurrentFileUploads,
+    // Connect-and-seed for surfaces outside the Conversation. The Workspace is
+    // resolved by the navigation service, which already inherits the current or
+    // most recent one — a caller in the sidebar knows what it wants run, not
+    // where the user keeps their folders.
+    startWith: async (text, workspaceId) => {
+      const nextId = workspaceId === undefined
+        ? await sessions.create()
+        : await workspaceNavigation.connectWorkspace(workspaceId)
+      if (sessions.binding(nextId) === undefined) {
+        throw new Error(`ui-conversation: session "${nextId}" resolved no binding`)
+      }
+      if (text !== '') inputHub.shell(nextId).setDraft(text)
+      sessions.open(nextId)
+    },
   })
   ctx.plugin(todoDockEntry)
   ctx.plugin(queueDockEntry)

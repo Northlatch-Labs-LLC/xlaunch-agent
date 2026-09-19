@@ -1,0 +1,65 @@
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  height: 100%;
+  padding: 12px 16px 20px;
+}
+
+.bar {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+  flex: none;
+}
+
+.address {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.error {
+  margin: 0;
+  font-size: 12px;
+  line-height: 1.5;
+  color: var(--xl-alias-state-error-primary);
+  word-break: break-word;
+}
+
+.empty {
+  margin: 0;
+  padding: 24px 0;
+  font-size: 13px;
+  color: var(--xl-alias-label-tertiary);
+}
+
+.stage {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  border: 1px solid var(--xl-alias-border-l2);
+  border-radius: 8px;
+  background: var(--xl-alias-bg-layer-2);
+}
+
+.stage:focus-visible {
+  outline: 2px solid var(--xl-static-brand-500, #26e585);
+  outline-offset: 1px;
+}
+
+.frame {
+  display: block;
+  width: 100%;
+  height: auto;
+  cursor: crosshair;
+}
+
+.status {
+  flex: none;
+  margin: 0;
+  font-size: 12px;
+  color: var(--xl-alias-label-tertiary);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}

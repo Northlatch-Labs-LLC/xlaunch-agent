@@ -149,6 +149,12 @@ declare module '@xlaunch/client-ui-slots' {
     'conversation.hero.brand.mark': { kind: 'single'; scope: 'root'; owner: HeroBrandMarkOwnerProps }
     /** Agent-preset control staged for a New Session. */
     'conversation.hero.agentPreset': { kind: 'single'; scope: 'root'; owner: HeroAgentPresetOwnerProps }
+    /**
+     * Starting points offered on the blank-session Hero, in ascending order.
+     * A seat nobody fills renders nothing, so the Hero is unchanged when no
+     * plugin is mounted.
+     */
+    'conversation.hero.start': { kind: 'list'; scope: 'root'; owner: HeroStartOwnerProps }
     /** Full-width entries above the composer card. */
     'conversation.input.dock': { kind: 'list'; scope: 'session'; owner: InputZone }
     /** Floating entries rendered inside the resident composer card. */
@@ -197,6 +203,22 @@ declare module '@xlaunch/client-ui-slots' {
   }
 }
 
+/**
+ * Owner share of one Hero starting point.
+ *
+ * The Hero renders before a Session exists, so it can hand an occupant no
+ * composer to write into. An entry reaches the Session lifecycle through its
+ * own injected services instead, and this seat carries no values.
+ */
+export interface HeroStartOwnerProps {
+  /**
+   * Open a Session in the current Workspace with `text` waiting in the
+   * composer, unsent. Absent until a Workspace is selected, because there is
+   * nowhere to open a Session until then.
+   */
+  start: ((text: string) => void) | undefined
+}
+
 /** Owner share of the Hero agent-preset control. */
 export interface HeroAgentPresetOwnerProps {
   /** Marker field: the occupant owns its roster and staged selection. */
@@ -242,6 +264,13 @@ export type ConvViewProps = PropsRuntime<'conversation.view'>
 export interface ConversationInjected {
   /** Connect and open a blank Session in the selected Workspace. */
   selectWorkspace: (workspaceId: WorkspaceId) => Promise<void>
+  /**
+   * Open a Session in the given Workspace and place `text` in its composer,
+   * unsent. A starting point on the blank Hero has no Session to write into,
+   * so the shell performs the connect and the draft write as one step and
+   * leaves the request for the user to read, edit and send.
+   */
+  startWith: (workspaceId: WorkspaceId, text: string) => Promise<void>
   /** Session-addressed composer block source, or the stable absent source. */
   hooks: { composerBlock: ObservableSnapshot<ComposerBlock | undefined> }
 }
@@ -354,6 +383,7 @@ export type ConversationSlotProps =
     | 'conversation.hero.brand.mark'
     | 'conversation.hero.workspace'
     | 'conversation.hero.agentPreset'
+    | 'conversation.hero.start'
   >
   & InjectFace<ConversationInjected>
   & PropsLocale<'conversation'>

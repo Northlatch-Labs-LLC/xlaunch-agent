@@ -82,6 +82,7 @@
     "@xlaunch/typert-protocol": "workspace:^",
     "@xlaunch/scope": "workspace:^",
     "@xlaunch/api-session-controller": "workspace:^",
-    "zod": "^4.4.3"
+    "zod": "^4.4.3",
+    "@xlaunch/api-browser-controller": "workspace:^"
   }
 }

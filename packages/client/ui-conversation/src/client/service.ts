@@ -18,6 +18,7 @@ import type {
 } from '@xlaunch/api-session-controller/client'
 import type {} from '@xlaunch/client-file-upload/client'
 import type { SessionId } from '@xlaunch/session/types'
+import type { WorkspaceId } from '@xlaunch/workspace/types'
 import type { ImageMediaType } from '@xlaunch/attachment'
 import { createSnapshotStore } from '@xlaunch/client-store'
 import type { SnapshotStore } from '@xlaunch/client-store'
@@ -37,6 +38,20 @@ import type { InputSubmitMode } from './contract/composer-submission.ts'
  * test fake must supply.
  */
 export interface IConversation {
+  /**
+   * Open a Session and place `text` in its composer, unsent.
+   *
+   * A surface outside the Conversation — the sidebar, a starting point on the
+   * blank Hero — has no Session to write into and no reach into the input
+   * registry. This performs the connect and the draft write as one step, so a
+   * capability can be offered anywhere in the app while the user still reads
+   * and edits the request before it runs.
+   *
+   * Without a Workspace the Host adopts the current or most recent one, which
+   * is what a rail entry wants: it knows the request, not the folder. Rejects
+   * when no Session binding results, rather than failing silently.
+   */
+  startWith(text: string, workspaceId?: WorkspaceId): Promise<void>
   /** The per-session input machine registry (SessionInputResolver face). */
   readonly input: SessionInputResolver
   /**
@@ -168,6 +183,12 @@ export class ConversationController extends Service implements IConversation {
   }> = []
   private activeFileUploads = 0
   private readonly maxConcurrentFileUploads: number
+  /**
+   * Connect-and-seed, supplied by the plugin apply which owns the workspace
+   * navigation and the input hub. A `#` private field: assignment through the
+   * Service tracker proxy would bypass scope rebinding.
+   */
+  readonly #startWith: (text: string, workspaceId?: WorkspaceId) => Promise<void>
 
   /**
    * @param ctx - owning root context (the plugin apply context; the service
@@ -180,11 +201,13 @@ export class ConversationController extends Service implements IConversation {
     input: SessionInputResolver
     blocks: ComposerBlocks
     maxConcurrentFileUploads: number
+    startWith: (text: string, workspaceId?: WorkspaceId) => Promise<void>
   }) {
     super(ctx, 'conversation')
     this.input = config.input
     this.blocks = config.blocks
     this.maxConcurrentFileUploads = config.maxConcurrentFileUploads
+    this.#startWith = config.startWith
     ctx.effect(() => async () => {
       const operations = [...this.fileUploadOperations.values()]
       for (const operation of operations) operation.controller.abort()
@@ -197,6 +220,15 @@ export class ConversationController extends Service implements IConversation {
       this.draftAttachments.clear()
       this.fileUploads.set({})
     }, 'conversation draft attachments')
+  }
+
+  /**
+   * Open a Session and place `text` in its composer, unsent.
+   * @param text - the request to seed the composer with.
+   * @returns once the Session is open and the draft is written.
+   */
+  startWith(text: string, workspaceId?: WorkspaceId): Promise<void> {
+    return this.#startWith(text, workspaceId)
   }
 
   /**

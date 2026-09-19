@@ -15,8 +15,8 @@
     "dist:linux": "npm run build:main && electron-builder --linux --x64 --publish never"
   },
   "devDependencies": {
-    "electron": "^38.8.6",
-    "electron-builder": "^25.1.8",
+    "electron": "^44.4.2",
+    "electron-builder": "^26.15.3",
     "esbuild": "^0.25.0"
   }
 }

@@ -301,6 +301,7 @@ function mount(
     renderSlot,
     renderSlotChain,
     selectWorkspace: retargetWorkspace,
+    startWith: async () => { /* no starting point is exercised here */ },
     t,
   }
   const view = render(<ConversationRoot {...props} />)

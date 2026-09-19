@@ -1,4 +1,4 @@
-// src/main.ts
+// ../../xlaunch-agent-prod/apps/desktop/src/main.ts
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";

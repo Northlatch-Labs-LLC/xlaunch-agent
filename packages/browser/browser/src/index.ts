@@ -1,0 +1,345 @@
+/**
+ * Browser capability seam (`ctx.browser`): a real Chromium driven on the host,
+ * addressed by page id, with input forwarded from either the model or the
+ * harness UI.
+ *
+ * The browser lives on the HOST rather than in the harness page because the
+ * harness is served as an ordinary web page: an iframe cannot load a site that
+ * sends `X-Frame-Options`, which is most of the web. Driving Chromium here and
+ * shipping frames to the pane works in the web profile and the desktop shell
+ * alike, and it is the same page the model sees — one browser, two drivers,
+ * never a screenshot of one thing and a click on another.
+ *
+ * Chromium starts lazily on first use, so composing this plugin costs nothing
+ * until something actually browses.
+ *
+ * @module @xlaunch/browser
+ */
+
+import { Context, Service } from '@xlaunch/cordis'
+import z from '@xlaunch/schemastery'
+import type { Browser, BrowserContext, Page } from 'playwright'
+import {
+  BrowserError, PageId,
+  type BrowserService, type ElementRef, type PageFrame, type PageRead, type PageState,
+} from './types.ts'
+
+export {
+  BrowserError, PageId,
+} from './types.ts'
+export type {
+  BrowserErrorCode, BrowserService, ElementRef, PageFrame, PageRead, PageState,
+} from './types.ts'
+
+declare module '@xlaunch/cordis' {
+  interface Context {
+    /** Host-driven browser seam. */
+    browser: BrowserRuntime
+  }
+}
+
+/** What a composition may write. Every field has a default, so a bare row mounts. */
+export interface BrowserRuntimeConfigInput {
+  /** Run without a visible window. */
+  readonly headless?: boolean
+  /** Viewport width in CSS pixels. */
+  readonly width?: number
+  /** Viewport height in CSS pixels. */
+  readonly height?: number
+  /** Deadline for a navigation to commit a document. */
+  readonly navigationTimeoutMs?: number
+  /** Deadline for any single interaction. */
+  readonly actionTimeoutMs?: number
+  /** URL schemes the browser will open. */
+  readonly allowedSchemes?: string[]
+}
+
+/** Runtime configuration after defaults are applied. */
+export interface BrowserRuntimeConfig {
+  /** Run without a visible window. A visible window is useful while debugging a flow. */
+  readonly headless: boolean
+  /** Viewport width in CSS pixels. */
+  readonly width: number
+  /** Viewport height in CSS pixels. */
+  readonly height: number
+  /** Deadline for a navigation to commit a document. */
+  readonly navigationTimeoutMs: number
+  /** Deadline for any single interaction. */
+  readonly actionTimeoutMs: number
+  /**
+   * URL schemes the browser will open. `file:` is absent on purpose: the agent
+   * already reads the filesystem through its own policy-checked tools, and a
+   * browser that opens `file:` would route around it.
+   */
+  readonly allowedSchemes: string[]
+}
+
+const DEFAULTS = {
+  headless: true,
+  width: 1280,
+  height: 800,
+  navigationTimeoutMs: 30_000,
+  actionTimeoutMs: 15_000,
+  allowedSchemes: ['http:', 'https:', 'about:'],
+} as const
+
+/** One open page plus the element map its last read handed out. */
+interface OpenPage {
+  readonly id: PageId
+  readonly owner: string
+  readonly page: Page
+  /** ref → Playwright selector, rebuilt on every read. */
+  refs: Map<string, string>
+}
+
+/**
+ * The browser service. Registered as `ctx.browser`.
+ *
+ * Chromium is started on first use and shut down with the plugin. Pages are
+ * keyed by owner so one session's browsing never lands in another's window.
+ */
+export class BrowserRuntime extends Service implements BrowserService {
+  static Config: z<BrowserRuntimeConfigInput, BrowserRuntimeConfig> = z.object({
+    headless: z.boolean().default(DEFAULTS.headless),
+    width: z.number().step(1).min(320).default(DEFAULTS.width),
+    height: z.number().step(1).min(240).default(DEFAULTS.height),
+    navigationTimeoutMs: z.number().step(1).min(1).default(DEFAULTS.navigationTimeoutMs),
+    actionTimeoutMs: z.number().step(1).min(1).default(DEFAULTS.actionTimeoutMs),
+    allowedSchemes: z.array(z.string()).default([...DEFAULTS.allowedSchemes]),
+  })
+
+  // TypeScript `private`, never `#private`: cordis invokes service methods
+  // through a tracker proxy, and a hard-private access on a proxy receiver
+  // throws. Ordinary writes fall through the proxy to this one instance, so the
+  // Playwright handles stay identical for the life of the runtime.
+  private engine: Browser | undefined
+  private browserContext: BrowserContext | undefined
+  private launching: Promise<BrowserContext> | undefined
+  private readonly openPages = new Map<PageId, OpenPage>()
+  private nextPage = 1
+  private readonly settings: BrowserRuntimeConfig
+
+  /** @param ctx - host context. @param config - resolved runtime configuration. */
+  constructor(ctx: Context, config: BrowserRuntimeConfig) {
+    super(ctx, 'browser')
+    this.settings = config
+    // The house teardown idiom: the effect's disposer runs when the plugin's
+    // fiber is disposed, which is where Chromium must be closed.
+    ctx.effect(() => () => void this.shutdown(), 'browser teardown')
+  }
+
+  /** Start Chromium once, and hand every later caller the same context. */
+  private async ensure(): Promise<BrowserContext> {
+    if (this.browserContext !== undefined) return this.browserContext
+    this.launching ??= (async () => {
+      try {
+        // Imported here rather than at module load: a deployment that composes
+        // this plugin but never browses should not pay the module cost, and a
+        // missing browser binary must surface as BROWSER_LAUNCH_FAILED rather
+        // than as a plugin that refuses to mount.
+        const { chromium } = await import('playwright')
+        const browser = await chromium.launch({ headless: this.settings.headless })
+        const context = await browser.newContext({
+          viewport: { width: this.settings.width, height: this.settings.height },
+        })
+        context.setDefaultNavigationTimeout(this.settings.navigationTimeoutMs)
+        context.setDefaultTimeout(this.settings.actionTimeoutMs)
+        this.engine = browser
+        this.browserContext = context
+        return context
+      } catch (error: unknown) {
+        this.launching = undefined
+        throw new BrowserError(
+          `could not start Chromium: ${String(error)}`,
+          'BROWSER_LAUNCH_FAILED',
+        )
+      }
+    })()
+    return this.launching
+  }
+
+  private async shutdown(): Promise<void> {
+    const browser = this.engine
+    this.openPages.clear()
+    this.browserContext = undefined
+    this.engine = undefined
+    this.launching = undefined
+    if (browser !== undefined) await browser.close().catch(() => {})
+  }
+
+  /** Reject a URL the policy does not allow before Chromium ever sees it. */
+  private checkUrl(url: string): void {
+    let parsed: URL
+    try {
+      parsed = new URL(url)
+    } catch {
+      throw new BrowserError(`"${url}" is not an absolute URL`, 'BROWSER_URL_BLOCKED')
+    }
+    if (!this.settings.allowedSchemes.includes(parsed.protocol)) {
+      throw new BrowserError(
+        `scheme "${parsed.protocol}" is not allowed; permitted: ${this.settings.allowedSchemes.join(', ')}`,
+        'BROWSER_URL_BLOCKED',
+      )
+    }
+  }
+
+  private entryOf(pageId: PageId): OpenPage {
+    const entry = this.openPages.get(pageId)
+    if (entry === undefined || entry.page.isClosed()) {
+      this.openPages.delete(pageId)
+      throw new BrowserError(`page "${pageId}" is not open`, 'BROWSER_PAGE_NOT_FOUND')
+    }
+    return entry
+  }
+
+  private async stateOf(entry: OpenPage): Promise<PageState> {
+    return { pageId: entry.id, url: entry.page.url(), title: await entry.page.title() }
+  }
+
+  /** Resolve a ref to a live locator, or say the read is stale. */
+  private locatorOf(entry: OpenPage, ref: string) {
+    const selector = entry.refs.get(ref)
+    if (selector === undefined) {
+      throw new BrowserError(
+        `element "${ref}" is not from this page's latest read; read the page again`,
+        'BROWSER_REF_STALE',
+      )
+    }
+    return entry.page.locator(selector)
+  }
+
+  async open(owner: string, url: string): Promise<PageState> {
+    this.checkUrl(url)
+    const context = await this.ensure()
+    const page = await context.newPage()
+    const id = PageId(`page-${this.nextPage++}`)
+    const entry: OpenPage = { id, owner, page, refs: new Map() }
+    this.openPages.set(id, entry)
+    await this.goto(entry, url)
+    return this.stateOf(entry)
+  }
+
+  async navigate(pageId: PageId, url: string): Promise<PageState> {
+    this.checkUrl(url)
+    const entry = this.entryOf(pageId)
+    await this.goto(entry, url)
+    return this.stateOf(entry)
+  }
+
+  private async goto(entry: OpenPage, url: string): Promise<void> {
+    try {
+      await entry.page.goto(url, { waitUntil: 'domcontentloaded' })
+    } catch (error: unknown) {
+      throw new BrowserError(
+        `navigation to "${url}" did not commit: ${String(error)}`,
+        'BROWSER_NAVIGATION_TIMEOUT',
+      )
+    }
+    entry.refs.clear()
+  }
+
+  async read(pageId: PageId, maxChars: number): Promise<PageRead> {
+    const entry = this.entryOf(pageId)
+    const harvested = await entry.page.evaluate((cap: number) => {
+      const SELECTOR = 'a,button,input,textarea,select,summary,[role],[onclick],[contenteditable="true"]'
+      const nodes = [...document.querySelectorAll(SELECTOR)]
+      const out: { ref: string; role: string; name: string; value?: string }[] = []
+      nodes.forEach((node, index) => {
+        const el = node as HTMLElement
+        const rect = el.getBoundingClientRect()
+        if (rect.width === 0 && rect.height === 0) return
+        const ref = `ref_${index}`
+        el.setAttribute('data-xlaunch-ref', ref)
+        const value = (el as HTMLInputElement).value
+        const name = (
+          el.getAttribute('aria-label')
+          ?? el.getAttribute('placeholder')
+          ?? el.getAttribute('title')
+          ?? el.innerText
+          ?? ''
+        ).trim().slice(0, 120)
+        out.push({
+          ref,
+          role: el.getAttribute('role') ?? el.tagName.toLowerCase(),
+          name,
+          ...typeof value === 'string' && value.length > 0 ? { value: value.slice(0, 120) } : {},
+        })
+      })
+      const raw = document.body.innerText ?? ''
+      return { elements: out, text: raw.slice(0, cap), truncated: raw.length > cap }
+    }, maxChars)
+
+    entry.refs = new Map(harvested.elements.map(
+      (element: ElementRef) => [element.ref, `[data-xlaunch-ref="${element.ref}"]`],
+    ))
+    return {
+      ...await this.stateOf(entry),
+      text: harvested.text,
+      elements: harvested.elements,
+      truncated: harvested.truncated,
+    }
+  }
+
+  async click(pageId: PageId, ref: string): Promise<PageState> {
+    const entry = this.entryOf(pageId)
+    await this.locatorOf(entry, ref).click()
+    // A click routinely navigates or rewrites the DOM, so the refs the last
+    // read handed out are no longer trustworthy.
+    entry.refs.clear()
+    return this.stateOf(entry)
+  }
+
+  async type(pageId: PageId, ref: string, text: string): Promise<PageState> {
+    const entry = this.entryOf(pageId)
+    await this.locatorOf(entry, ref).fill(text)
+    return this.stateOf(entry)
+  }
+
+  async press(pageId: PageId, key: string): Promise<PageState> {
+    const entry = this.entryOf(pageId)
+    await entry.page.keyboard.press(key)
+    entry.refs.clear()
+    return this.stateOf(entry)
+  }
+
+  async clickAt(pageId: PageId, x: number, y: number): Promise<PageState> {
+    const entry = this.entryOf(pageId)
+    await entry.page.mouse.click(x, y)
+    // A click routinely navigates or rewrites the DOM, so the refs the last
+    // read handed out are no longer trustworthy.
+    entry.refs.clear()
+    return this.stateOf(entry)
+  }
+
+  async typeText(pageId: PageId, text: string): Promise<PageState> {
+    const entry = this.entryOf(pageId)
+    await entry.page.keyboard.type(text)
+    return this.stateOf(entry)
+  }
+
+  async frame(pageId: PageId): Promise<PageFrame> {
+    const entry = this.entryOf(pageId)
+    const png = await entry.page.screenshot({ type: 'png' })
+    return {
+      ...await this.stateOf(entry),
+      pngBase64: png.toString('base64'),
+      width: this.settings.width,
+      height: this.settings.height,
+    }
+  }
+
+  async close(pageId: PageId): Promise<void> {
+    const entry = this.openPages.get(pageId)
+    this.openPages.delete(pageId)
+    if (entry !== undefined && !entry.page.isClosed()) await entry.page.close()
+  }
+
+  async pages(owner: string): Promise<readonly PageState[]> {
+    const live = [...this.openPages.values()].filter(
+      entry => entry.owner === owner && !entry.page.isClosed(),
+    )
+    return Promise.all(live.map(entry => this.stateOf(entry)))
+  }
+}
+
+export default BrowserRuntime

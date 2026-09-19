@@ -357,3 +357,15 @@
     animation: none;
   }
 }
+
+/* Navigation rows between New Session and the browser. The column closes up
+   when no feature has registered a row. */
+.sectionsArea {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.sectionsArea:empty {
+  display: none;
+}

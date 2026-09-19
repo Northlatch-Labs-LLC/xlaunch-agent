@@ -86,6 +86,28 @@
     - id: session-stats
       name: '@xlaunch/session-stats'
 
+    # A real Chromium driven on the host. It starts lazily on first use, so the
+    # row costs nothing until something browses. The pane and the model drive
+    # the SAME page — never a screenshot of one thing and a click on another.
+    - id: browser
+      name: '@xlaunch/browser'
+
+    # Durable reminders: a Session can schedule a prompt back to itself at an
+    # absolute time, after a delay, or on a fixed interval. Host-plane, so it
+    # costs nothing in the system prompt; the model-facing surface and the
+    # read-only catalog UI are separate rows.
+    - id: schedule
+      name: '@xlaunch/schedule'
+
+    # The clock a schedule is expressed against. `timeZone` and
+    # `refreshIntervalMs` carry no defaults — an invalid value fails plugin
+    # load rather than silently drifting the reminder targets.
+    - id: time-context
+      name: '@xlaunch/time-context'
+      config:
+        timeZone: America/Los_Angeles
+        refreshIntervalMs: 60000
+
     # Whole-log turn outline for the chat turn rail (the turnOutline
     # projection key): every turn stays navigable before its events page in.
     - id: session-turn-outline
@@ -113,6 +135,11 @@
     # Workspace commands and reconnect-safe projection over Typert Remote.
     - id: workspace-controller
       name: '@xlaunch/api-workspace-controller'
+
+    # Operator-facing browser commands over Typert Remote; resolves the host
+    # `browser` service at call time, so it mounts whether or not Chromium runs.
+    - id: browser-controller
+      name: '@xlaunch/api-browser-controller'
 
     - id: cordis-host-runner
       name: '@xlaunch/cordis-host-runner'
@@ -277,12 +304,22 @@
     - id: ui-reference
       name: '@xlaunch/client-ui-reference'
 
+    # Starting points on the blank Hero: one card per capability, each opening
+    # a Session with its request waiting in the composer, unsent.
+    - id: ui-start
+      name: '@xlaunch/client-ui-start'
+
+
     # Read-only active Schedule catalog. The shipped Web graph resolves the
     # client package but leaves it disabled; the explicit Schedule overlay
     # enables this same row together with the host Schedule services.
     - id: ui-schedule
       name: '@xlaunch/client-ui-schedule'
-      disabled: true
+
+    # Browser View tab beside Chat and Trajectory: the operator drives the same
+    # host page the agent does. A panel, so it adds nothing to the prompt.
+    - id: ui-browser
+      name: '@xlaunch/client-ui-browser'
 
     # Background jobs: the session-header list over the jobsBySession mirror.
     - id: ui-jobs
