@@ -14,8 +14,13 @@ import type { ArchiveRow } from './RailPanels.tsx'
 import type { AutomationRow, PluginRow, TaskRow, WorkReading } from './WorkPanels.tsx'
 import type { SessionSummary } from '@xlaunch/api-session-controller/client'
 import type { SessionId } from '@xlaunch/session/types'
+// Type-only: these packages DECLARE the `tokenUsage` and `sessionStats` keys
+// of SessionProjectionMap through module augmentation.
+import type {} from '@xlaunch/token-meter/client'
+import type {} from '@xlaunch/session-stats/types'
 import { SessionInspector, type SessionInspectorInjected } from './SessionInspector.tsx'
 import { StartPoints } from './StartPoints.tsx'
+import { UsageSection, type UsageReading, type UsageRow, type UsageSectionInjected } from './UsageSection.tsx'
 import { XLAUNCH_PORTAL_URL } from './portal.ts'
 import { en, NS, zh, type StartPointsKey } from './locales.ts'
 
@@ -109,6 +114,42 @@ export function apply(ctx: ClientContext): void {
       scheduledAt: record.scheduledAt,
     }))
   })
+  // Usage rides the same list. The host seeds every row with the projection
+  // values its cache holds, so a session never opened here is still measured;
+  // one the host holds no usage for is counted apart, never summed as zero.
+  const readUsage = (): UsageReading => {
+    const reading = readAcross<UsageRow>((summary, id) => {
+      const usage = summary.projectionValues?.tokenUsage
+      if (usage === undefined || usage === null) return undefined
+      const stats = summary.projectionValues?.sessionStats
+      return [{
+        sessionId: id,
+        title: summary.displayTitle,
+        uncachedInputTokens: usage.uncachedInputTokens,
+        outputTokens: usage.outputTokens,
+        cacheReadTokens: usage.cacheReadTokens,
+        cacheWriteTokens: usage.cacheWriteTokens,
+        ...(stats === undefined || stats === null ? {} : { stats }),
+      }]
+    })
+    return { rows: reading.rows, unmeasured: reading.unread, sessions: reading.sessions }
+  }
+  // uSES contract: the same reading is returned until the list publishes a
+  // new snapshot, so the section re-renders on list changes and never between.
+  let usageSource: unknown
+  let usageReading: UsageReading | undefined
+  const usage: UsageSectionInjected['hooks']['usage'] = {
+    getSnapshot: () => {
+      const source = ctx.sessions.list.getSnapshot()
+      if (usageReading === undefined || source !== usageSource) {
+        usageSource = source
+        usageReading = readUsage()
+      }
+      return usageReading
+    },
+    subscribe: listener => ctx.sessions.list.subscribe(listener),
+  }
+
   const loadPlugins = async (): Promise<readonly PluginRow[]> => {
     const result = await ctx.remote.pluginInventory.list()
     if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
@@ -146,6 +187,18 @@ export function apply(ctx: ClientContext): void {
       }),
     }, SidebarSections),
   )
+
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'usage',
+    order: 90,
+    label: () => t('usage.nav'),
+    locale: NS,
+    inject: (): UsageSectionInjected => ({
+      openSession: (id) => { ctx.sessions.open(id as SessionId) },
+      hooks: { usage },
+    }),
+  }, UsageSection))
 
   // Adding funds happens in the customer portal; the harness takes no payment.
   ctx.slots.inject(

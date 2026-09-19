@@ -1,0 +1,136 @@
+/* Usage section: two rows of totals, then sessions ranked by tokens with a
+ * proportional bar. Neutral borders are hairlines; nothing here is full-round. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  max-width: 760px;
+  color: var(--xl-alias-label-primary);
+}
+
+.heading {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.subheading {
+  margin: 8px 0 0;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--xl-alias-label-secondary);
+}
+
+.intro,
+.coverage,
+.empty {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--xl-alias-label-tertiary);
+}
+
+.coverage {
+  color: var(--xl-alias-label-secondary);
+}
+
+.totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
+  gap: 8px;
+  margin: 0;
+}
+
+.total {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 12px;
+  background: var(--xl-alias-bg-layer-3);
+}
+
+.total dt {
+  font-size: 12px;
+  color: var(--xl-alias-label-tertiary);
+}
+
+.total dd {
+  margin: 0;
+  font-size: 17px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.rows {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.row {
+  width: 100%;
+  appearance: none;
+  border: 0;
+  background: none;
+  font: inherit;
+  color: inherit;
+  text-align: left;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 8px 10px;
+  border-radius: 8px;
+}
+
+.row:hover {
+  background: var(--xl-alias-bg-layer-3);
+}
+
+.row:focus-visible {
+  outline: 2px solid var(--xl-alias-brand-primary);
+  outline-offset: -2px;
+}
+
+.rowHead {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+}
+
+.rowTitle {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+}
+
+.rowValue {
+  flex: none;
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
+  color: var(--xl-alias-label-secondary);
+}
+
+.track {
+  display: block;
+  height: 4px;
+  border-radius: 2px;
+  background: var(--xl-alias-border-l2);
+  overflow: hidden;
+}
+
+.bar {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--xl-alias-brand-primary);
+}
