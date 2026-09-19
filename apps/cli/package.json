@@ -38,6 +38,7 @@
     "@xlaunch/client-ui-agent-preset": "workspace:^",
     "@xlaunch/client-ui-browser": "workspace:^",
     "@xlaunch/client-ui-cordis": "workspace:^",
+    "@xlaunch/client-ui-workbench": "workspace:^",
     "@xlaunch/cmdline": "workspace:^",
     "@xlaunch/command-compact": "workspace:^",
     "@xlaunch/command-goal": "workspace:^",

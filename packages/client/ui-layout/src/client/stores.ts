@@ -11,6 +11,7 @@ import { defineStore, type EngineStoreHandle } from '@xlaunch/client-store'
 import {
   clampWidth, DETAILS_DEFAULT, DETAILS_MAX, DETAILS_MIN,
   SIDEBAR_DEFAULT, SIDEBAR_MAX, SIDEBAR_MIN,
+  WORKBENCH_DEFAULT, WORKBENCH_MAX, WORKBENCH_MIN,
 } from './columns.ts'
 
 /**
@@ -19,8 +20,19 @@ import {
  * (viewport < SIDEBAR_AUTO_COLLAPSE) so toggleSidebar can pick semantics, and
  * `narrowExpanded` is the manual override that re-expands the auto-collapsed
  * sidebar over the squeezed center without rewriting the width preference.
+ *
+ * The right column has two occupants that share it: tool details, opened by a
+ * click in the transcript and tied to one session, and the workbench, opened
+ * by the operator and kept across sessions. Each keeps its own width; when both
+ * are open, details shows on top and closing it returns to the workbench.
  */
-type LayoutState = { sidebar: number; details: number; narrow: boolean; narrowExpanded: boolean }
+type LayoutState = {
+  sidebar: number
+  details: number
+  workbench: number
+  narrow: boolean
+  narrowExpanded: boolean
+}
 
 /**
  * Annotation twin of the actions literal below (the export needs a declared
@@ -33,6 +45,10 @@ type LayoutActions = {
   setNarrow: (draft: LayoutState, narrow: boolean) => void
   openDetails: (draft: LayoutState) => void
   closeDetails: (draft: LayoutState) => void
+  setWorkbench: (draft: LayoutState, px: number) => void
+  openWorkbench: (draft: LayoutState) => void
+  closeWorkbench: (draft: LayoutState) => void
+  toggleWorkbench: (draft: LayoutState) => void
 }
 
 /**
@@ -47,7 +63,7 @@ type LayoutActions = {
  */
 export function createLayoutStore(): EngineStoreHandle<LayoutState, LayoutActions>  {
   const handle = defineStore({
-    init: (): LayoutState => ({ sidebar: SIDEBAR_DEFAULT, details: 0, narrow: false, narrowExpanded: false }),
+    init: (): LayoutState => ({ sidebar: SIDEBAR_DEFAULT, details: 0, workbench: 0, narrow: false, narrowExpanded: false }),
     actions: {
       setSidebar: (d, px: number) => { d.sidebar = clampWidth(px, SIDEBAR_MIN, SIDEBAR_MAX) },
       setDetails: (d, px: number) => { d.details = clampWidth(px, DETAILS_MIN, DETAILS_MAX) },
@@ -66,6 +82,15 @@ export function createLayoutStore(): EngineStoreHandle<LayoutState, LayoutAction
       },
       openDetails: (d) => { if (d.details === 0) d.details = DETAILS_DEFAULT },
       closeDetails: (d) => { d.details = 0 },
+      setWorkbench: (d, px: number) => { d.workbench = clampWidth(px, WORKBENCH_MIN, WORKBENCH_MAX) },
+      openWorkbench: (d) => { if (d.workbench === 0) d.workbench = WORKBENCH_DEFAULT },
+      closeWorkbench: (d) => { d.workbench = 0 },
+      // Toggling while details covers the workbench brings the workbench
+      // forward rather than closing a panel the operator cannot see.
+      toggleWorkbench: (d) => {
+        if (d.details !== 0) { d.details = 0; if (d.workbench === 0) d.workbench = WORKBENCH_DEFAULT; return }
+        d.workbench = d.workbench === 0 ? WORKBENCH_DEFAULT : 0
+      },
     },
   })
   return handle

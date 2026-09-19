@@ -37,6 +37,12 @@ export const DETAILS_MIN = 300
 export const DETAILS_MAX = 520
 /** Details width before any user drag. */
 export const DETAILS_DEFAULT = 360
+/** Workbench drag clamp floor: below this a browser viewport is unreadable. */
+export const WORKBENCH_MIN = 360
+/** Workbench drag clamp ceiling; the center column's minimum still wins. */
+export const WORKBENCH_MAX = 1100
+/** Workbench width before any user drag. */
+export const WORKBENCH_DEFAULT = 560
 
 /**
  * Clamp a panel width into its contract range.
@@ -56,13 +62,14 @@ export function clampWidth(px: number, min: number, max: number): number {
  * store boundary and callers may still supply stale ranges.
  * @param viewport - available frame width in px.
  * @param sidebar - sidebar width preference in px (0 = closed).
- * @param details - details width preference in px (0 = closed).
+ * @param details - right-column width preference in px (0 = closed).
+ * @param max - the right column's clamp ceiling; the workbench allows more than details.
  * @returns resolved widths; details 0 means visually closed (never unmounted), while a closed sidebar keeps its compact rail.
  */
-export function computeColumns(viewport: number, sidebar: number, details: number): Columns {
+export function computeColumns(viewport: number, sidebar: number, details: number, max = DETAILS_MAX): Columns {
   // The sidebar is fixed at its preference (or the rail) — it never concedes.
   const s = sidebar === 0 ? SIDEBAR_COLLAPSED : clampWidth(sidebar, SIDEBAR_MIN, SIDEBAR_MAX)
-  const d0 = details === 0 ? 0 : clampWidth(details, DETAILS_MIN, DETAILS_MAX)
+  const d0 = details === 0 ? 0 : clampWidth(details, DETAILS_MIN, max)
 
   // Step 1: everything fits at preferred widths.
   if (s + d0 + CENTER_MIN <= viewport) return { sidebar: s, center: viewport - s - d0, details: d0 }

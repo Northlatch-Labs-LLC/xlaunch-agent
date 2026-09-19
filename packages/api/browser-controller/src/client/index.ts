@@ -18,6 +18,7 @@ export type {
   BrowserClosedValue,
   BrowserElementValue,
   BrowserFrameValue,
+  BrowserLiveFrameValue,
   BrowserListRequest,
   BrowserNavigateRequest,
   BrowserOpenRequest,

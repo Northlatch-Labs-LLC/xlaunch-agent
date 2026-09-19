@@ -10,6 +10,10 @@ function fakePanels(): PanelActions {
     setNarrow: vi.fn(),
     openDetails: vi.fn(),
     closeDetails: vi.fn(),
+    setWorkbench: vi.fn(),
+    openWorkbench: vi.fn(),
+    closeWorkbench: vi.fn(),
+    toggleWorkbench: vi.fn(),
   }
 }
 
@@ -28,6 +32,21 @@ describe('LayoutController', () => {
     expect(panels.closeDetails).toHaveBeenCalledTimes(1)
     expect(panels.setSidebar).not.toHaveBeenCalled()
     expect(panels.setDetails).not.toHaveBeenCalled()
+  })
+
+  it('forwards the workbench actions to the attached set', () => {
+    const service = new LayoutController()
+    const panels = fakePanels()
+    service.attachPanels(panels)
+
+    service.openWorkbench()
+    service.toggleWorkbench()
+    service.closeWorkbench()
+
+    expect(panels.openWorkbench).toHaveBeenCalledTimes(1)
+    expect(panels.toggleWorkbench).toHaveBeenCalledTimes(1)
+    expect(panels.closeWorkbench).toHaveBeenCalledTimes(1)
+    expect(panels.setWorkbench).not.toHaveBeenCalled()
   })
 
   it('fails loud before the root entry wired its actions', () => {

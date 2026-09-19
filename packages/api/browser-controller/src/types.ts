@@ -102,6 +102,13 @@ export interface BrowserFrameValue extends BrowserPageValue {
   readonly height: number
 }
 
+/** One live-view capture of a page's viewport. */
+export interface BrowserLiveFrameValue extends BrowserPageValue {
+  readonly jpegBase64: string
+  readonly width: number
+  readonly height: number
+}
+
 /** Acknowledgement that a page was closed. */
 export interface BrowserClosedValue {
   readonly closed: true

@@ -84,6 +84,16 @@ export interface PageFrame extends PageState {
   readonly height: number
 }
 
+/** One lossy viewport capture for a live view; smaller than a {@link PageFrame}. */
+export interface PageLiveFrame extends PageState {
+  /** JPEG bytes, base64 — a view refreshed several times a second cannot afford PNG. */
+  readonly jpegBase64: string
+  /** Captured viewport width in CSS pixels. */
+  readonly width: number
+  /** Captured viewport height in CSS pixels. */
+  readonly height: number
+}
+
 /** The host-side browser seam published as `ctx.browser`. */
 export interface BrowserService {
   /**
@@ -154,6 +164,12 @@ export interface BrowserService {
    * @returns the frame.
    */
   frame(pageId: PageId): Promise<PageFrame>
+  /**
+   * Capture the viewport for a live view.
+   * @param pageId - the page to capture.
+   * @returns the page state plus a JPEG of the viewport.
+   */
+  liveFrame(pageId: PageId): Promise<PageLiveFrame>
   /**
    * Close a page.
    * @param pageId - the page to close.

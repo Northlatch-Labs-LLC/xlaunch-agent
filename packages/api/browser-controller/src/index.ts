@@ -23,6 +23,7 @@ import type {
   BrowserClickRequest,
   BrowserClosedValue,
   BrowserFrameValue,
+  BrowserLiveFrameValue,
   BrowserListRequest,
   BrowserNavigateRequest,
   BrowserOpenRequest,
@@ -246,6 +247,25 @@ export class BrowserController extends TypertRemoteService {
       url: frame.url,
       title: frame.title,
       pngBase64: frame.pngBase64,
+      width: frame.width,
+      height: frame.height,
+    }
+  }
+
+  /**
+   * Capture the viewport for a live view: lossy and small, for a pane that
+   * refreshes while it is on screen.
+   * @param request - the page to capture.
+   * @returns the page state and a JPEG of its viewport.
+   */
+  @Remote('liveFrame')
+  async liveFrame(request: BrowserPageRequest): Promise<BrowserLiveFrameValue> {
+    const frame = await this.run(() => this.seam().liveFrame(request.pageId as PageId))
+    return {
+      pageId: String(frame.pageId),
+      url: frame.url,
+      title: frame.title,
+      jpegBase64: frame.jpegBase64,
       width: frame.width,
       height: frame.height,
     }

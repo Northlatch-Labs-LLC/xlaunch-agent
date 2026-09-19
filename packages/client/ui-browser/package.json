@@ -1,6 +1,6 @@
 {
   "name": "@xlaunch/client-ui-browser",
-  "description": "Browser pane: a View tab showing the host browser, with the operator's clicks and keys forwarded to the same page the agent drives",
+  "description": "Browser tool: a live workbench view of the host browser, showing the page the session's agent is on, with the operator's clicks and keys forwarded to it",
   "version": "0.1.3-alpha.2",
   "type": "module",
   "main": "lib/index.js",
@@ -21,7 +21,7 @@
     "client": {
       "inject": [
         "@xlaunch/client-locale",
-        "@xlaunch/client-ui-conversation",
+        "@xlaunch/client-ui-workbench",
         "@xlaunch/api-browser-controller"
       ],
       "platform": "web"
@@ -44,15 +44,15 @@
     "@xlaunch/cordis": "workspace:^"
   },
   "devDependencies": {
+    "@types/react": "~18.3.1",
     "@xlaunch/api-browser-controller": "workspace:^",
     "@xlaunch/client-locale": "workspace:^",
-    "@xlaunch/client-ui-conversation": "workspace:^",
     "@xlaunch/client-ui-primitives": "workspace:^",
     "@xlaunch/client-ui-renderer": "workspace:^",
     "@xlaunch/client-ui-session": "workspace:^",
     "@xlaunch/client-ui-slots": "workspace:^",
+    "@xlaunch/client-ui-workbench": "workspace:^",
     "@xlaunch/cordis": "workspace:^",
-    "@types/react": "~18.3.1",
     "react": "^18.2.0"
   },
   "files": [

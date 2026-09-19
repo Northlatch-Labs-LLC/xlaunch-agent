@@ -316,8 +316,13 @@
     - id: ui-schedule
       name: '@xlaunch/client-ui-schedule'
 
-    # Browser View tab beside Chat and Trajectory: the operator drives the same
-    # host page the agent does. A panel, so it adds nothing to the prompt.
+    # The operator's right-hand panel: a toggled column of tools beside the
+    # conversation. UI only, so it adds nothing to the prompt.
+    - id: ui-workbench
+      name: '@xlaunch/client-ui-workbench'
+
+    # Browser workbench tool: a live view of the page the session's agent is
+    # on, with the operator's clicks and keys forwarded to it.
     - id: ui-browser
       name: '@xlaunch/client-ui-browser'
 

@@ -163,6 +163,9 @@ importers:
       '@xlaunch/client-ui-cordis':
         specifier: workspace:^
         version: link:../../packages/extensions/ui-cordis
+      '@xlaunch/client-ui-workbench':
+        specifier: workspace:^
+        version: link:../../packages/client/ui-workbench
       '@xlaunch/cmdline':
         specifier: workspace:^
         version: link:../../packages/boot/cmdline
@@ -2074,9 +2077,6 @@ importers:
       '@xlaunch/client-locale':
         specifier: workspace:^
         version: link:../locale
-      '@xlaunch/client-ui-conversation':
-        specifier: workspace:^
-        version: link:../ui-conversation
       '@xlaunch/client-ui-primitives':
         specifier: workspace:^
         version: link:../ui-primitives
@@ -2089,6 +2089,9 @@ importers:
       '@xlaunch/client-ui-slots':
         specifier: workspace:^
         version: link:../ui-slots
+      '@xlaunch/client-ui-workbench':
+        specifier: workspace:^
+        version: link:../ui-workbench
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
@@ -3859,6 +3862,42 @@ importers:
       '@xlaunch/user-questions':
         specifier: workspace:^
         version: link:../../interaction/user-questions
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+
+  packages/client/ui-workbench:
+    devDependencies:
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      '@xlaunch/client-locale':
+        specifier: workspace:^
+        version: link:../locale
+      '@xlaunch/client-store':
+        specifier: workspace:^
+        version: link:../store
+      '@xlaunch/client-ui-conversation':
+        specifier: workspace:^
+        version: link:../ui-conversation
+      '@xlaunch/client-ui-layout':
+        specifier: workspace:^
+        version: link:../ui-layout
+      '@xlaunch/client-ui-primitives':
+        specifier: workspace:^
+        version: link:../ui-primitives
+      '@xlaunch/client-ui-renderer':
+        specifier: workspace:^
+        version: link:../ui-renderer
+      '@xlaunch/client-ui-session':
+        specifier: workspace:^
+        version: link:../ui-session
+      '@xlaunch/client-ui-slots':
+        specifier: workspace:^
+        version: link:../ui-slots
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
       react:
         specifier: ^18.2.0
         version: 18.3.1

@@ -162,6 +162,20 @@ The real gap. Each of these runs right now and only the model can drive it.
 
 ---
 
+## 6b. Right-hand workbench — shipped 2026-09-19
+
+| Piece | Evidence (fresh browser, port 3088) |
+|---|---|
+| Toggled right column | Conversation 1320px closed, 760px open, 1320px after close; width and open state persist in localStorage; drag handle resizes 360–1100px |
+| `workbench.tool` slot | Any plugin adds a tool; the strip draws its button from the entry's id and label |
+| Browser moved into it | No longer a View tab; first tool on the strip |
+| Live view | 14 capture calls in 4s while open, 0 while closed; 14 KB JPEG frames |
+| Follows the agent | Pane owner is the session id, the same owner `tool-browser` uses, so a page the agent opens appears with no operator input |
+
+Not yet in the panel: Terminal, Files, VS Code, Diff, Session log, and opening
+chat-clicked files there. The toggle lives in the session header, so the start
+screen (no header) has no toggle yet.
+
 ## 7. Requested 2026-09-19 — not started
 
 **Layout.** Conversation is centred with two empty side rails. Wanted: a right

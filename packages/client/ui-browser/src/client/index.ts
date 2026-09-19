@@ -1,11 +1,10 @@
 /**
- * Browser pane plugin, browser half: one View tab beside Chat and Trajectory
+ * Browser tool plugin, browser half: one workbench tool beside the conversation,
  * showing the host browser, with the operator's clicks and keys forwarded to
  * the same page the agent drives.
  *
- * The pane owns no page state. Every action returns the page as it now stands
- * and the pane pulls a fresh frame, so there is never a rendered screenshot of
- * one moment paired with a click resolved against another.
+ * The tool owns no page state. The host holds the page; the tool streams its
+ * viewport while on screen and forwards input, so there is no mirror to drift.
  *
  * @module @xlaunch/client-ui-browser
  */
@@ -13,8 +12,8 @@
 import type { Context as ClientContext } from '@xlaunch/cordis'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@xlaunch/client-locale/client'
-// Type-only: the 'conversation.view' SlotMap row, declared by its owning package.
-import type {} from '@xlaunch/client-ui-conversation/client'
+// Type-only: the 'workbench.tool' SlotMap row, declared by its owning package.
+import type {} from '@xlaunch/client-ui-workbench/client'
 import type {} from '@xlaunch/client-ui-renderer/client'
 import type {} from '@xlaunch/client-ui-session/client'
 import { BrowserPane, type BrowserPaneInjected } from './BrowserPane.tsx'
@@ -27,20 +26,11 @@ declare module '@xlaunch/client-ui-slots' {
   }
 }
 
-/**
- * The surface every pane page belongs to.
- *
- * One owner for the whole harness UI rather than one per session: an operator
- * who opens a site, switches session, and comes back expects their page to
- * still be there.
- */
-const PANE_OWNER = 'harness-pane'
-
 /** Required services: the slot registry, the locale service, and the browser Remote. */
 export const inject = ['slots', 'locale', 'remote', 'remote.browser']
 
 /**
- * Register the dictionaries and the Browser View tab.
+ * Register the dictionaries and the Browser workbench tool.
  * @param ctx - client root context.
  */
 export function apply(ctx: ClientContext): void {
@@ -58,20 +48,20 @@ export function apply(ctx: ClientContext): void {
   // the tab label follows the active locale without re-registration.
   const t = ctx.locale.bind(NS)
 
-  ctx.slots.inject('conversation.view', () => ctx.slots.register({
-    name: 'conversation.view',
+  ctx.slots.inject('workbench.tool', () => ctx.slots.register({
+    name: 'workbench.tool',
     id: 'browser',
-    order: 30,
+    order: 10,
     locale: NS,
     label: () => t('view'),
     inject: (): BrowserPaneInjected => ({
-      pages: async () => unwrap(await browser.list({ owner: PANE_OWNER })).pages,
-      open: async url => unwrap(await browser.open({ owner: PANE_OWNER, url })),
+      pages: async owner => unwrap(await browser.list({ owner })).pages,
+      open: async (owner, url) => unwrap(await browser.open({ owner, url })),
       navigate: async (pageId, url) => unwrap(await browser.navigate({ pageId, url })),
       clickAt: async (pageId, x, y) => unwrap(await browser.clickAt({ pageId, x, y })),
       typeText: async (pageId, text) => unwrap(await browser.typeText({ pageId, text })),
       press: async (pageId, key) => unwrap(await browser.press({ pageId, key })),
-      frame: async pageId => unwrap(await browser.frame({ pageId })),
+      liveFrame: async pageId => unwrap(await browser.liveFrame({ pageId })),
       close: async (pageId) => { unwrap(await browser.close({ pageId })) },
     }),
   }, BrowserPane))

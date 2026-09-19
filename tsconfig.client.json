@@ -78,6 +78,9 @@
       "path": "./packages/client/ui-browser"
     },
     {
+      "path": "./packages/client/ui-workbench"
+    },
+    {
       "path": "./packages/client/ui-chat"
     },
     {

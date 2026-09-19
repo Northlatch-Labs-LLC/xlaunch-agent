@@ -10,7 +10,7 @@
   "references": [
     { "path": "../../../vendor/cordis" },
     { "path": "../locale" },
-    { "path": "../ui-conversation" },
+    { "path": "../ui-workbench" },
     { "path": "../ui-primitives" },
     { "path": "../ui-renderer" },
     { "path": "../ui-session" },

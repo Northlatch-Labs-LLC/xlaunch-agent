@@ -21,14 +21,14 @@ import z from '@xlaunch/schemastery'
 import type { Browser, BrowserContext, Page } from 'playwright'
 import {
   BrowserError, PageId,
-  type BrowserService, type ElementRef, type PageFrame, type PageRead, type PageState,
+  type BrowserService, type ElementRef, type PageFrame, type PageLiveFrame, type PageRead, type PageState,
 } from './types.ts'
 
 export {
   BrowserError, PageId,
 } from './types.ts'
 export type {
-  BrowserErrorCode, BrowserService, ElementRef, PageFrame, PageRead, PageState,
+  BrowserErrorCode, BrowserService, ElementRef, PageFrame, PageLiveFrame, PageRead, PageState,
 } from './types.ts'
 
 declare module '@xlaunch/cordis' {
@@ -73,6 +73,12 @@ export interface BrowserRuntimeConfig {
    */
   readonly allowedSchemes: string[]
 }
+
+/**
+ * JPEG quality for live frames. Text stays legible at 60 and a 1280×800 frame
+ * lands near a tenth of its PNG size, which is what makes a refresh loop cheap.
+ */
+const LIVE_FRAME_QUALITY = 60
 
 const DEFAULTS = {
   headless: true,
@@ -323,6 +329,17 @@ export class BrowserRuntime extends Service implements BrowserService {
     return {
       ...await this.stateOf(entry),
       pngBase64: png.toString('base64'),
+      width: this.settings.width,
+      height: this.settings.height,
+    }
+  }
+
+  async liveFrame(pageId: PageId): Promise<PageLiveFrame> {
+    const entry = this.entryOf(pageId)
+    const jpeg = await entry.page.screenshot({ type: 'jpeg', quality: LIVE_FRAME_QUALITY })
+    return {
+      ...await this.stateOf(entry),
+      jpegBase64: jpeg.toString('base64'),
       width: this.settings.width,
       height: this.settings.height,
     }
