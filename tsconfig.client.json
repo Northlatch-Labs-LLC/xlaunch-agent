@@ -27,43 +27,19 @@
   ],
   "references": [
     {
-      "path": "./packages/code-runtime/code-runtime-worker-thread"
+      "path": "./apps/web"
     },
     {
-      "path": "./packages/host/webserver"
+      "path": "./packages/api/browser-controller/tsconfig.client.json"
     },
     {
-      "path": "./packages/compaction/compaction"
-    },
-    {
-      "path": "./packages/client/store"
-    },
-    {
-      "path": "./packages/client/ui-slots"
-    },
-    {
-      "path": "./packages/client/ui-attachment"
-    },
-    {
-      "path": "./packages/client/ui-primitives"
-    },
-    {
-      "path": "./packages/client/modules"
-    },
-    {
-      "path": "./packages/client/hmr"
-    },
-    {
-      "path": "./packages/client/connection/tsconfig.client.json"
-    },
-    {
-      "path": "./packages/client/file-upload/tsconfig.client.json"
-    },
-    {
-      "path": "./packages/typert/registry"
+      "path": "./packages/api/files-controller/tsconfig.client.json"
     },
     {
       "path": "./packages/api/gateway/tsconfig.client.json"
+    },
+    {
+      "path": "./packages/api/remotes/tsconfig.client.json"
     },
     {
       "path": "./packages/api/session-controller/tsconfig.client.json"
@@ -72,67 +48,55 @@
       "path": "./packages/api/workspace-controller/tsconfig.client.json"
     },
     {
-      "path": "./packages/api/remotes/tsconfig.client.json"
+      "path": "./packages/client/connection/tsconfig.client.json"
     },
     {
-      "path": "./packages/extensions/cordis-client-runner"
+      "path": "./packages/client/file-upload/tsconfig.client.json"
     },
     {
-      "path": "./packages/extensions/ui-cordis"
+      "path": "./packages/client/hmr"
     },
     {
-      "path": "./packages/test-support/client-runtime"
+      "path": "./packages/client/locale"
     },
     {
-      "path": "./packages/client/ui-layout"
+      "path": "./packages/client/modules"
     },
     {
-      "path": "./packages/client/ui-sidebar"
+      "path": "./packages/client/store"
     },
     {
-      "path": "./packages/client/ui-brand-official"
+      "path": "./packages/client/ui-agent-preset"
     },
     {
       "path": "./packages/client/ui-approval"
     },
     {
+      "path": "./packages/client/ui-attachment"
+    },
+    {
+      "path": "./packages/client/ui-brand-official"
+    },
+    {
+      "path": "./packages/client/ui-browser"
+    },
+    {
+      "path": "./packages/client/ui-workbench"
+    },
+    {
+      "path": "./packages/client/ui-workbench-files"
+    },
+    {
       "path": "./packages/client/ui-chat"
-    },
-    {
-      "path": "./packages/client/ui-conversation"
-    },
-    {
-      "path": "./packages/client/ui-tool"
-    },
-    {
-      "path": "./packages/client/ui-deliverables"
-    },
-    {
-      "path": "./packages/client/ui-workflow-run"
-    },
-    {
-      "path": "./packages/client/ui-workspace"
-    },
-    {
-      "path": "./packages/client/ui-input-trigger"
     },
     {
       "path": "./packages/client/ui-commands"
     },
     {
-      "path": "./packages/client/ui-skill"
+      "path": "./packages/client/ui-conversation"
     },
     {
-      "path": "./packages/client/ui-reference"
-    },
-    {
-      "path": "./packages/client/ui-subagent"
-    },
-    {
-      "path": "./packages/client/ui-jobs"
-    },
-    {
-      "path": "./packages/client/ui-schedule"
+      "path": "./packages/client/ui-deliverables"
     },
     {
       "path": "./packages/client/ui-directory-picker-browse"
@@ -144,13 +108,22 @@
       "path": "./packages/client/ui-goal"
     },
     {
+      "path": "./packages/client/ui-input-trigger"
+    },
+    {
+      "path": "./packages/client/ui-jobs"
+    },
+    {
+      "path": "./packages/client/ui-layout"
+    },
+    {
       "path": "./packages/client/ui-message-feedback"
     },
     {
       "path": "./packages/client/ui-model-selection"
     },
     {
-      "path": "./packages/client/ui-agent-preset"
+      "path": "./packages/client/ui-open-in-app"
     },
     {
       "path": "./packages/client/ui-permission-presets"
@@ -159,22 +132,19 @@
       "path": "./packages/client/ui-plan"
     },
     {
-      "path": "./packages/client/ui-settings-plugins"
+      "path": "./packages/client/ui-primitives"
     },
     {
-      "path": "./packages/client/ui-user-questions"
+      "path": "./packages/client/ui-reference"
     },
     {
-      "path": "./packages/client/ui-trajectory"
+      "path": "./packages/client/ui-renderer"
     },
     {
-      "path": "./packages/session-query/session-log-export/tsconfig.client.json"
+      "path": "./packages/client/ui-schedule"
     },
     {
-      "path": "./packages/client/ui-open-in-app"
-    },
-    {
-      "path": "./packages/client/ui-theme"
+      "path": "./packages/client/ui-session"
     },
     {
       "path": "./packages/client/ui-settings"
@@ -189,22 +159,70 @@
       "path": "./packages/client/ui-settings-plugin-inventory"
     },
     {
-      "path": "./packages/client/locale"
+      "path": "./packages/client/ui-settings-plugins"
     },
     {
-      "path": "./packages/client/ui-renderer"
+      "path": "./packages/client/ui-sidebar"
     },
     {
-      "path": "./packages/client/ui-session"
+      "path": "./packages/client/ui-skill"
+    },
+    {
+      "path": "./packages/client/ui-slots"
+    },
+    {
+      "path": "./packages/client/ui-start"
+    },
+    {
+      "path": "./packages/client/ui-subagent"
+    },
+    {
+      "path": "./packages/client/ui-theme"
+    },
+    {
+      "path": "./packages/client/ui-tool"
+    },
+    {
+      "path": "./packages/client/ui-trajectory"
+    },
+    {
+      "path": "./packages/client/ui-user-questions"
+    },
+    {
+      "path": "./packages/client/ui-workflow-run"
+    },
+    {
+      "path": "./packages/client/ui-workspace"
     },
     {
       "path": "./packages/client/web"
     },
     {
+      "path": "./packages/code-runtime/code-runtime-worker-thread"
+    },
+    {
+      "path": "./packages/compaction/compaction"
+    },
+    {
       "path": "./packages/context/file-reference"
     },
     {
-      "path": "./apps/web"
+      "path": "./packages/extensions/cordis-client-runner"
+    },
+    {
+      "path": "./packages/extensions/ui-cordis"
+    },
+    {
+      "path": "./packages/host/webserver"
+    },
+    {
+      "path": "./packages/session-query/session-log-export/tsconfig.client.json"
+    },
+    {
+      "path": "./packages/test-support/client-runtime"
+    },
+    {
+      "path": "./packages/typert/registry"
     }
   ]
 }

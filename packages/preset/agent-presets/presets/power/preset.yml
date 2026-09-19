@@ -1,0 +1,3 @@
+name: Power mode
+description: Everything in Standard mode plus str_replace_editor for targeted file edits, instead of rewriting a whole file to change one line. The larger tool catalog makes every request's prompt longer.
+order: 3

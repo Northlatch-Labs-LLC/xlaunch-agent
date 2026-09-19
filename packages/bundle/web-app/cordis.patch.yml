@@ -86,6 +86,28 @@
     - id: session-stats
       name: '@xlaunch/session-stats'
 
+    # A real Chromium driven on the host. It starts lazily on first use, so the
+    # row costs nothing until something browses. The pane and the model drive
+    # the SAME page — never a screenshot of one thing and a click on another.
+    - id: browser
+      name: '@xlaunch/browser'
+
+    # Durable reminders: a Session can schedule a prompt back to itself at an
+    # absolute time, after a delay, or on a fixed interval. Host-plane, so it
+    # costs nothing in the system prompt; the model-facing surface and the
+    # read-only catalog UI are separate rows.
+    - id: schedule
+      name: '@xlaunch/schedule'
+
+    # The clock a schedule is expressed against. `timeZone` and
+    # `refreshIntervalMs` carry no defaults — an invalid value fails plugin
+    # load rather than silently drifting the reminder targets.
+    - id: time-context
+      name: '@xlaunch/time-context'
+      config:
+        timeZone: America/Los_Angeles
+        refreshIntervalMs: 60000
+
     # Whole-log turn outline for the chat turn rail (the turnOutline
     # projection key): every turn stays navigable before its events page in.
     - id: session-turn-outline
@@ -113,6 +135,16 @@
     # Workspace commands and reconnect-safe projection over Typert Remote.
     - id: workspace-controller
       name: '@xlaunch/api-workspace-controller'
+
+    # Operator-facing browser commands over Typert Remote; resolves the host
+    # `browser` service at call time, so it mounts whether or not Chromium runs.
+    - id: browser-controller
+      name: '@xlaunch/api-browser-controller'
+
+    # Read-only listing and reading of files inside a registered workspace,
+    # for the workbench's Files tool. Confined by realpath to the workspace.
+    - id: files-controller
+      name: '@xlaunch/api-files-controller'
 
     - id: cordis-host-runner
       name: '@xlaunch/cordis-host-runner'
@@ -277,12 +309,32 @@
     - id: ui-reference
       name: '@xlaunch/client-ui-reference'
 
+    # Starting points on the blank Hero: one card per capability, each opening
+    # a Session with its request waiting in the composer, unsent.
+    - id: ui-start
+      name: '@xlaunch/client-ui-start'
+
+
     # Read-only active Schedule catalog. The shipped Web graph resolves the
     # client package but leaves it disabled; the explicit Schedule overlay
     # enables this same row together with the host Schedule services.
     - id: ui-schedule
       name: '@xlaunch/client-ui-schedule'
-      disabled: true
+
+    # The operator's right-hand panel: a toggled column of tools beside the
+    # conversation. UI only, so it adds nothing to the prompt.
+    - id: ui-workbench
+      name: '@xlaunch/client-ui-workbench'
+
+    # Browser workbench tool: a live view of the page the session's agent is
+    # on, with the operator's clicks and keys forwarded to it.
+    - id: ui-browser
+      name: '@xlaunch/client-ui-browser'
+
+    # Files workbench tool: the session's workspace as a tree plus a file
+    # viewer; a file clicked in the transcript opens here.
+    - id: ui-workbench-files
+      name: '@xlaunch/client-ui-workbench-files'
 
     # Background jobs: the session-header list over the jobsBySession mirror.
     - id: ui-jobs

@@ -199,6 +199,13 @@ export function SidebarRoot({
         </button>
       </Tooltip>
 
+      {/* Navigation rows sit between New Session and the browser, so a feature
+          is reachable without first opening a session. An unfilled seat
+          renders nothing and the column closes up. */}
+      <div className={css.sectionsArea}>
+        {renderSlot('sidebar.sections', { wide })}
+      </div>
+
       {/* The browsing region fills the column between the controls and the
           foot in both states; its rail icon column rides the same slot. */}
       <div className={css.regionArea}>

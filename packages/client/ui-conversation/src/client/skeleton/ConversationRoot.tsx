@@ -131,7 +131,7 @@ function WidthHandle(props: {
 export function ConversationRoot({
   sessionId, useSession, useSessions, useSessionPendingInteraction,
   useWorkspaces, useConversation, useInput, useComposerBlock,
-  renderSlot, renderSlotChain, selectWorkspace, t,
+  renderSlot, renderSlotChain, selectWorkspace, startWith, t,
 }: ConversationRootProps) {
   const session = useSession(s => s)
   const pendingInteraction = useSessionPendingInteraction(snapshot =>
@@ -251,6 +251,14 @@ export function ConversationRoot({
     }
   }, [pendingWorkspaceId, sessionWorkspace?.workspaceId, workspaces.phase, pendingWorkspace])
 
+  // Where a Hero starting point would open its Session: the Workspace the user
+  // already picked, otherwise the only one there is. With several to choose
+  // from and none chosen, there is no unambiguous answer, so starting points
+  // stay inert until the user picks.
+  const heroStartWorkspaceId = pendingWorkspaceId
+    ?? sessionWorkspace?.workspaceId
+    ?? (workspaces.items.length === 1 ? workspaces.items[0]?.workspaceId : undefined)
+
   // While a session is still replaying (loading + blank) the hero/docked
   // choice is unknowable — render the composer hidden instead of flashing
   // the centered hero and snapping to the docked bar (or vice versa).
@@ -345,7 +353,20 @@ export function ConversationRoot({
 
   const composerBar = (
     <div className={clsx(css.composerStack, hero && css.composerHero)}>
-      {hero && <HeroShell t={t} renderSlot={renderSlot} />}
+      {hero && (
+        <HeroShell
+          t={t}
+          renderSlot={renderSlot}
+          start={heroStartWorkspaceId === undefined
+            ? undefined
+            : (text) => {
+              void startWith(heroStartWorkspaceId, text).catch(() => {
+                // The shell surfaces connection failures through the workspace
+                // row; a refused start leaves the Hero as it was.
+              })
+            }}
+        />
+      )}
       {hero && heroWorkspaceRow}
       {zone !== undefined && renderSlot('conversation.input.dock', zone)}
       {inputBar}

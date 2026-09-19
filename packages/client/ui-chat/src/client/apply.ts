@@ -10,6 +10,8 @@ import { resolveWorkspacePath } from '@xlaunch/util-workspace-path'
 import type {} from '@xlaunch/client-locale/client'
 import type {} from '@xlaunch/client-ui-conversation/client'
 import type {} from '@xlaunch/client-ui-layout/client'
+// Type-only: the optional ctx.workbench face a file click prefers.
+import type {} from '@xlaunch/client-ui-workbench/client'
 import type {} from '@xlaunch/client-ui-renderer/client'
 import type {} from '@xlaunch/client-ui-session/client'
 import type {} from '@xlaunch/client-ui-settings/client'
@@ -120,6 +122,13 @@ export function apply(ctx: Context): void {
           },
           fileMentions: (owner: TurnTailOwnerProps) => ctx.get('chatFileMentions')?.forClosing(owner),
           openFile: async (path) => {
+            // With a workbench mounted, a clicked file opens beside the
+            // conversation; without one, it goes to the operator's desktop.
+            const workbench = ctx.get('workbench')
+            if (workbench !== undefined) {
+              workbench.openFile(String(sessionId), path)
+              return
+            }
             const cwd = ctx.sessions.list.getSnapshot().byId[sessionId]?.cwd
             const result = await ctx.remote.session.openWorkspacePath({
               path: resolveWorkspacePath(cwd, path),

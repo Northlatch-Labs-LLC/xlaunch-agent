@@ -8,7 +8,7 @@ const src = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url)
 const STANDALONE_ERROR = 'apps/web is not a standalone application: bare Vite cannot inject window.__XLAUNCH_BOOT__. '
   + 'From a repository checkout, run `pnpm xlaunch web`; an installed package uses `xlaunch web`. '
   + 'For client-plugin HMR, run `pnpm xlaunch web` together with `pnpm run dev:web`.'
-const DEFAULT_CLIENT_TITLE = 'XLAUNCH Local Build'
+const DEFAULT_CLIENT_TITLE = 'Xlaunch Agent'
 
 /** Escape build-time text before placing it in the HTML title element. */
 function escapeHtmlText(value: string): string {
@@ -21,7 +21,7 @@ function clientDocumentTitle(): Plugin {
   return {
     name: 'xlaunch-client-document-title',
     transformIndexHtml(html) {
-      return html.replace('<title>XLAUNCH Local Build</title>', `<title>${title}</title>`)
+      return html.replace('<title>Xlaunch Agent</title>', `<title>${title}</title>`)
     },
   }
 }

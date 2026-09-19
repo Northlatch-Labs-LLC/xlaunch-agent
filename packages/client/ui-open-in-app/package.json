@@ -50,7 +50,7 @@
     "@xlaunch/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@xlaunch/cordis": "workspace:^",
+    "@types/react": "~18.3.1",
     "@xlaunch/api-session-controller": "workspace:^",
     "@xlaunch/client-locale": "workspace:^",
     "@xlaunch/client-store": "workspace:^",
@@ -60,9 +60,10 @@
     "@xlaunch/client-ui-renderer": "workspace:^",
     "@xlaunch/client-ui-session": "workspace:^",
     "@xlaunch/client-ui-slots": "workspace:^",
+    "@xlaunch/client-ui-workbench": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
     "@xlaunch/host-open-in-app": "workspace:^",
     "@xlaunch/session": "workspace:^",
-    "@types/react": "~18.3.1",
     "react": "^18.2.0"
   }
 }

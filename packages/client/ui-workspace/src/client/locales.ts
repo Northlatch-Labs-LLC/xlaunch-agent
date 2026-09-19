@@ -7,8 +7,8 @@
 /** Simplified Chinese dictionary (the key-set source of truth). */
 export const zh = {
   'group.ungrouped': '未分组',
-  'session.new': '新会话',
-  'section.workspaces': '工作区',
+  'session.new': '新任务',
+  'section.workspaces': '项目',
   'section.sessions': '会话',
   'viewOptions.label': '视图选项',
   'groupBy.label': '分组方式',
@@ -77,8 +77,8 @@ export type WorkspaceKey = keyof typeof zh
 /** English dictionary, checked complete against the zh key set. */
 export const en = {
   'group.ungrouped': 'Ungrouped',
-  'session.new': 'New Session',
-  'section.workspaces': 'Workspaces',
+  'session.new': 'New task',
+  'section.workspaces': 'Projects',
   'section.sessions': 'Sessions',
   'viewOptions.label': 'View options',
   'groupBy.label': 'Group by',

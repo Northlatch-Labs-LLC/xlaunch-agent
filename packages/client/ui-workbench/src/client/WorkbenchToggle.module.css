@@ -1,0 +1,27 @@
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 28px;
+  padding: 0;
+  color: var(--xl-alias-label-secondary);
+  cursor: pointer;
+  background: transparent;
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 8px;
+}
+
+.button:hover {
+  color: var(--xl-alias-label-primary);
+  background: var(--xl-alias-fill-l2);
+}
+
+.button:focus-visible {
+  outline: 2px solid var(--xl-static-brand-500, #26e585);
+  outline-offset: 1px;
+}
+
+.icon {
+  transform: scaleX(-1);
+}

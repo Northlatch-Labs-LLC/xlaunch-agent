@@ -50,7 +50,8 @@
     "@xlaunch/cordis": "workspace:^"
   },
   "devDependencies": {
-    "@xlaunch/cordis": "workspace:^",
+    "@types/react": "~18.3.1",
+    "@types/react-dom": "~18.3.0",
     "@xlaunch/agent": "workspace:^",
     "@xlaunch/api-remotes": "workspace:^",
     "@xlaunch/api-session-controller": "workspace:^",
@@ -66,22 +67,22 @@
     "@xlaunch/client-ui-session": "workspace:^",
     "@xlaunch/client-ui-settings": "workspace:^",
     "@xlaunch/client-ui-slots": "workspace:^",
+    "@xlaunch/client-ui-workbench": "workspace:^",
     "@xlaunch/client-ui-workspace": "workspace:^",
     "@xlaunch/commands": "workspace:^",
     "@xlaunch/compaction": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
     "@xlaunch/llm": "workspace:^",
     "@xlaunch/llm-retry": "workspace:^",
     "@xlaunch/session": "workspace:^",
     "@xlaunch/session-stats": "workspace:^",
     "@xlaunch/session-turn-outline": "workspace:^",
+    "@xlaunch/settings": "workspace:^",
     "@xlaunch/token-meter": "workspace:^",
     "@xlaunch/tools": "workspace:^",
     "@xlaunch/util-workspace-path": "workspace:^",
-    "@types/react": "~18.3.1",
-    "@types/react-dom": "~18.3.0",
     "react": "^18.2.0",
-    "react-dom": "^18.2.0",
-    "@xlaunch/settings": "workspace:^"
+    "react-dom": "^18.2.0"
   },
   "dependencies": {
     "@xlaunch/schemastery": "workspace:^"

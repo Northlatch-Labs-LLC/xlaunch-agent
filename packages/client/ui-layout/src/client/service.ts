@@ -27,6 +27,12 @@ export interface ILayout {
   openDetails(): void
   /** Close the details panel. */
   closeDetails(): void
+  /** Open the workbench panel (no-op when already open). */
+  openWorkbench(): void
+  /** Close the workbench panel. */
+  closeWorkbench(): void
+  /** Toggle the workbench panel, bringing it forward when details covers it. */
+  toggleWorkbench(): void
 }
 
 /** Cross-plugin panel-action face (ctx.layout). */
@@ -57,6 +63,21 @@ export class LayoutController implements ILayout {
   /** Close the details panel. */
   closeDetails(): void {
     this.#require().closeDetails()
+  }
+
+  /** Open the workbench panel (no-op when already open). */
+  openWorkbench(): void {
+    this.#require().openWorkbench()
+  }
+
+  /** Close the workbench panel. */
+  closeWorkbench(): void {
+    this.#require().closeWorkbench()
+  }
+
+  /** Toggle the workbench panel, bringing it forward when details covers it. */
+  toggleWorkbench(): void {
+    this.#require().toggleWorkbench()
   }
 
   #require(): PanelActions {

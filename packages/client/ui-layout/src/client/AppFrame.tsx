@@ -15,7 +15,7 @@ import type { ReactNode } from 'react'
 import type {
   PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@xlaunch/client-ui-slots'
-import { computeColumns, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT } from './columns.ts'
+import { computeColumns, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT, WORKBENCH_MAX } from './columns.ts'
 import { DocumentTitle } from './DocumentTitle.tsx'
 import type { createLayoutStore } from './stores.ts'
 import css from './AppFrame.module.css'
@@ -23,7 +23,7 @@ import css from './AppFrame.module.css'
 /** Full composed props: runtime share + child-slot render share + store share. */
 export type AppFrameProps =
   & PropsRuntime<'root'>
-  & PropsRenderSlots<'sidebar' | 'conversation' | 'details' | 'shell.overlay'>
+  & PropsRenderSlots<'sidebar' | 'conversation' | 'details' | 'workbench' | 'shell.overlay'>
   & PropsStore<ReturnType<typeof createLayoutStore>>
   & PropsLocale<'common'>
 
@@ -35,6 +35,22 @@ function CenterColumn(props: { children?: ReactNode }) {
 /** Details column grid item; width 0 keeps the subtree mounted (never unmount on close). */
 function DetailsColumn(props: { children?: ReactNode }) {
   return <div className={css.detailsCol}>{props.children}</div>
+}
+
+/** localStorage key for the workbench width preference in px (0 = closed). */
+const WORKBENCH_PREF_KEY = 'xlaunch.layout.workbench'
+
+/**
+ * Read the stored workbench width.
+ * @returns the width in px; 0 when unset, corrupt, or storage is blocked.
+ */
+function readWorkbenchPreference(): number {
+  try {
+    const value = Number(localStorage.getItem(WORKBENCH_PREF_KEY))
+    return Number.isFinite(value) && value > 0 ? value : 0
+  } catch {
+    return 0
+  }
 }
 
 /**
@@ -149,7 +165,26 @@ export function AppFrame({
   const sidebarPreference = sidebarCollapsed
     ? 0
     : panels.sidebar === 0 ? SIDEBAR_DEFAULT : panels.sidebar
-  const cols = computeColumns(viewport, sidebarPreference, detailsSession === undefined ? 0 : panels.details)
+  // Details is tied to a session and covers the workbench while open; the
+  // workbench needs no session and keeps its own, wider range.
+  const detailsOpen = detailsSession !== undefined && panels.details !== 0
+  const cols = detailsOpen
+    ? computeColumns(viewport, sidebarPreference, panels.details)
+    : computeColumns(viewport, sidebarPreference, panels.workbench, WORKBENCH_MAX)
+  const workbenchVisible = !detailsOpen && cols.details > 0
+
+  // The workbench preference outlives a reload: restored once on mount, then
+  // mirrored on every change. Storage failures leave the panel closed.
+  const restored = useRef(false)
+  useEffect(() => {
+    if (!restored.current) {
+      restored.current = true
+      const stored = readWorkbenchPreference()
+      if (stored > 0) actions.setWorkbench(stored)
+      return
+    }
+    try { localStorage.setItem(WORKBENCH_PREF_KEY, `${panels.workbench}`) } catch { /* preference only */ }
+  }, [actions, panels.workbench])
   const colsRef = useRef(cols)
   colsRef.current = cols
 
@@ -167,9 +202,13 @@ export function AppFrame({
   const onSidebarDrag = useCallback((dx: number) => {
     actions.setSidebar(sidebarBase.current + dx)
   }, [actions])
+  const detailsOpenRef = useRef(detailsOpen)
+  detailsOpenRef.current = detailsOpen
   const onDetailsDrag = useCallback((dx: number) => {
-    actions.setDetails(detailsBase.current - dx)
+    if (detailsOpenRef.current) actions.setDetails(detailsBase.current - dx)
+    else actions.setWorkbench(detailsBase.current - dx)
   }, [actions])
+  const closeWorkbench = useCallback(() => { actions.closeWorkbench() }, [actions])
   const productTitle = process.env.XLAUNCH_CLIENT_TITLE ?? t('brand.localBuild')
 
   return (
@@ -204,7 +243,14 @@ export function AppFrame({
             entry while no session is current. */}
         <CenterColumn>{renderSlot('conversation', {})}</CenterColumn>
         <DetailsColumn>
-          <SessionProvider>{renderSlot('details', {})}</SessionProvider>
+          {/* Both occupants stay mounted; the one not showing is hidden, so a
+              tool keeps its state while details is on top. */}
+          <div className={css.rightPane} hidden={!detailsOpen}>
+            <SessionProvider>{renderSlot('details', {})}</SessionProvider>
+          </div>
+          <div className={css.rightPane} hidden={detailsOpen}>
+            {renderSlot('workbench', { visible: workbenchVisible, close: closeWorkbench })}
+          </div>
         </DetailsColumn>
       </>
       <div className={css.overlayLayer} data-shell-overlay>

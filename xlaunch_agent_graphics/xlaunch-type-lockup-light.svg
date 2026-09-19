@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1489.32" height="340" viewBox="0 0 1489.32 340">
+<title>Xlaunch Agent</title>
+<defs>
+  <linearGradient id="gWord" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#12A267"/>
+    <stop offset="1" stop-color="#05543A"/>
+  </linearGradient>
+  <linearGradient id="gBar" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#0E8C58"/>
+    <stop offset="1" stop-color="#064930"/>
+  </linearGradient></defs>
+<g transform="translate(60 95) scale(1.5)"><path d="M0 0 28 0 78 100 50 100 Z M50 0 78 0 28 100 0 100 Z M96 0 126 0 126 72 164 72 164 92 156 100 96 100 Z M182 100 206 0 236 0 210 100 Z M208 0 238 0 262 100 234 100 Z M204 76 240 76 240 94 204 94 Z M280 0 308 0 308 76 330 76 330 0 358 0 358 92 350 100 288 100 280 92 Z M376 0 406 0 406 100 376 100 Z M422 0 452 0 452 100 422 100 Z M376 0 406 0 452 74 452 100 Z M470 0 500 0 500 100 470 100 Z M470 0 528 0 540 12 540 28 470 28 Z M470 72 540 72 540 88 528 100 470 100 Z M558 0 588 0 588 100 558 100 Z M604 0 634 0 634 100 604 100 Z M558 36 634 36 634 64 558 64 Z" fill="url(#gWord)" fill-rule="nonzero"/></g>
+  <rect x="1055" y="127" width="374.32" height="118" rx="22" fill="url(#gBar)"/>
+  <g transform="translate(1107 155) scale(0.62)"><path d="M0 100 24 0 54 0 28 100 Z M26 0 56 0 80 100 52 100 Z M22 76 58 76 58 94 22 94 Z M98 0 128 0 128 100 98 100 Z M98 0 160 0 172 12 172 28 98 28 Z M98 72 172 72 172 100 98 100 Z M142 40 172 40 172 100 142 100 Z M128 40 172 40 172 56 128 56 Z M190 0 220 0 220 100 190 100 Z M190 0 254 0 254 28 190 28 Z M190 42 242 42 242 58 190 58 Z M190 72 254 72 254 100 190 100 Z M272 0 302 0 302 100 272 100 Z M318 0 348 0 348 100 318 100 Z M272 0 302 0 348 74 348 100 Z M366 0 436 0 436 28 366 28 Z M386 0 416 0 416 100 386 100 Z" fill="#F2FBF6" fill-rule="nonzero"/></g>
+</svg>

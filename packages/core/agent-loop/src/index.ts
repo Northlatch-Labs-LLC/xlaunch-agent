@@ -1,7 +1,10 @@
 /**
- * Concrete agent-loop plugin: creates scoped ReactLoopAgents, publishes them
- * through the agent/session registries, and owns their ordered teardown.
+ * Concrete agent-loop plugin that creates scoped ReactLoopAgents, publishes them through the agent/session registries,
+ * and owns their ordered teardown. This plugin implements the `AgentFactory` interface and manages the lifecycle of agents
+ * including creation, setup, and teardown. It also handles the configuration of agents and their parallel tool call limits.
  *
+ * @class AgentLoop
+ * @implements {AgentFactory}
  * @module @xlaunch/agent-loop
  */
 

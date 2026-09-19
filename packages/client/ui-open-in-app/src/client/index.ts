@@ -12,6 +12,7 @@ import type {} from '@xlaunch/client-ui-renderer/client'
 import type {} from '@xlaunch/client-ui-session/client'
 import { OPEN_IN_APP_ICON_PREFIX } from '@xlaunch/host-open-in-app/shared'
 import { OpenInAppController } from './controller.ts'
+import { OpenInAppTool, type OpenInAppToolInjected } from './OpenInAppTool.tsx'
 import { OpenInAppAction, type OpenInAppActionInjected } from './OpenInAppAction.tsx'
 import { en, NS, zh, type OpenInAppKey } from './locales.ts'
 
@@ -50,4 +51,20 @@ export function apply(ctx: ClientContext): void {
       iconUrl: appId => `${OPEN_IN_APP_ICON_PREFIX}/${appId}`,
     }),
   }, OpenInAppAction))
+
+  // The same catalog, laid out in full as a workbench tool. The seat belongs
+  // to the workbench plugin; without it mounted this registration never runs.
+  const t = ctx.locale.bind(NS)
+  ctx.slots.inject('workbench.tool', () => ctx.slots.register({
+    name: 'workbench.tool',
+    id: 'apps',
+    order: 30,
+    locale: NS,
+    label: () => t('tool.label'),
+    inject: (): OpenInAppToolInjected => ({
+      hooks: { openInAppApps: controller.apps },
+      launch: (appId, path) => controller.launch(appId, path),
+      iconUrl: appId => `${OPEN_IN_APP_ICON_PREFIX}/${appId}`,
+    }),
+  }, OpenInAppTool))
 }
