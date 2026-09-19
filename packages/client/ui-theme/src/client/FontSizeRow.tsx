@@ -24,7 +24,7 @@ export interface FontSizeRowInjected {
 
 /** Full component props: runtime share + store share + locale seat + injected face. */
 export type FontSizeRowComponentProps =
-  PropsRuntime<'settings.general.item'> & PropsStore<ReturnType<typeof createFontSizeRowStore>>
+  PropsRuntime<'settings.appearance.item'> & PropsStore<ReturnType<typeof createFontSizeRowStore>>
   & PropsLocale<'settings.theme'> & FontSizeRowInjected
 
 /**

@@ -1,0 +1,12 @@
+/* Rows own their chrome and separators; the section strips the trailing
+ * separator where the column ends. */
+
+.section {
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+}
+
+.section > :global([data-slot='settings.appearance.item']) > :last-child {
+  border-bottom: none;
+}

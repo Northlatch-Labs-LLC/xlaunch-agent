@@ -87,6 +87,14 @@ declare module '@xlaunch/client-ui-slots' {
      * layer and every registrant already depends on it for `ctx.settingsScope`.
      */
     'settings.general.item': { kind: 'list'; scope: 'root'; owner: SettingsGeneralItemOwnerProps }
+    /**
+     * One preference row inside the Appearance section — the seat for a setting
+     * that changes how the application looks (theme, content font size). Same
+     * row contract as `settings.general.item`: options `id` and `order`, the
+     * row draws its own label and owns its write path. Declared at runtime by
+     * ui-theme's Appearance entry.
+     */
+    'settings.appearance.item': { kind: 'list'; scope: 'root'; owner: SettingsGeneralItemOwnerProps }
   }
 }
 /** Owner share of a General preference row (the section supplies nothing). */
