@@ -27,6 +27,9 @@
       "path": "../ui-conversation"
     },
     {
+      "path": "../ui-workbench"
+    },
+    {
       "path": "../ui-primitives"
     },
     {

@@ -1,0 +1,85 @@
+.root {
+  box-sizing: border-box;
+  height: 100%;
+  padding: 12px;
+  overflow: auto;
+}
+
+.path {
+  margin: 0 0 10px;
+  overflow: hidden;
+  font-size: 12px;
+  color: var(--xl-alias-label-tertiary);
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.app {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  width: 100%;
+  padding: 8px 10px;
+  font: inherit;
+  font-size: 13px;
+  color: var(--xl-alias-label-primary);
+  text-align: left;
+  cursor: pointer;
+  background: transparent;
+  border: 0.5px solid var(--xl-alias-border-l3);
+  border-radius: 8px;
+}
+
+.app:hover:not(:disabled) {
+  background: var(--xl-alias-fill-l2);
+  border-color: var(--xl-alias-border-l2);
+}
+
+.app:disabled {
+  cursor: progress;
+  opacity: 0.6;
+}
+
+.app:focus-visible {
+  outline: 2px solid var(--xl-static-brand-500, #26e585);
+  outline-offset: 1px;
+}
+
+.label {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.hint {
+  flex: none;
+  font-size: 11.5px;
+  color: var(--xl-alias-label-tertiary);
+}
+
+.note,
+.error {
+  margin: 0;
+  padding: 24px 16px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--xl-alias-label-tertiary);
+}
+
+.error {
+  padding: 4px 10px 8px;
+  font-size: 12px;
+  color: var(--xl-alias-state-error-primary);
+  word-break: break-word;
+}

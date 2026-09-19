@@ -27,11 +27,6 @@
   white-space: nowrap;
 }
 
-.viewerPath {
-  direction: rtl;
-  text-align: left;
-}
-
 .tree {
   flex: 0 1 42%;
   min-height: 96px;

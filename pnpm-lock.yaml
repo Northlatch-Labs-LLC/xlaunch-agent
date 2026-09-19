@@ -2867,6 +2867,9 @@ importers:
       '@xlaunch/client-ui-slots':
         specifier: workspace:^
         version: link:../ui-slots
+      '@xlaunch/client-ui-workbench':
+        specifier: workspace:^
+        version: link:../ui-workbench
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis

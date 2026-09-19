@@ -60,6 +60,7 @@ export function ToolIcon({ id }: { id: string }) {
     case 'browser': return <IconGlobeOutline14 size={16} />
     case 'files': return <IconFolderOpenOutline16 size={16} />
     case 'editor': return <IconCodeOutline16 size={16} />
+    case 'apps':
     case 'terminal': return <IconTerminal />
     case 'diff': return <IconDiff />
     default: return <IconGeneric />

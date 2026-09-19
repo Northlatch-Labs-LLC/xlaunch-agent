@@ -11,6 +11,8 @@ import { CreditsAction, type CreditsActionInjected } from './CreditsAction.tsx'
 import { SidebarSections, type SidebarSectionsInjected } from './SidebarSections.tsx'
 import type { SkillsState } from './SkillsPanel.tsx'
 import type { ArchiveRow } from './RailPanels.tsx'
+import type { AutomationRow, PluginRow, TaskRow, WorkReading } from './WorkPanels.tsx'
+import type { SessionSummary } from '@xlaunch/api-session-controller/client'
 import type { SessionId } from '@xlaunch/session/types'
 import { SessionInspector, type SessionInspectorInjected } from './SessionInspector.tsx'
 import { StartPoints } from './StartPoints.tsx'
@@ -27,6 +29,7 @@ declare module '@xlaunch/client-ui-slots' {
 /** Required services for locale registration, slot contribution, and the live reads. */
 export const inject = [
   'slots', 'locale', 'conversation', 'sessions', 'workspaces', 'remote', 'remote.skills',
+  'remote.pluginInventory',
 ]
 
 /** Register the dictionaries, the Hero starting points, and the sidebar rows. */
@@ -66,6 +69,57 @@ export function apply(ctx: ClientContext): void {
     })
   }
 
+  // Cross-session readings come off the session list, which carries projected
+  // values only for sessions the host has folded. The ones it has not are
+  // counted, so the panel can say how much of the list it is looking at.
+  const readAcross = <Row>(
+    rowsOf: (summary: SessionSummary, id: string) => readonly Row[] | undefined,
+  ): WorkReading<Row> => {
+    const { ids, byId } = ctx.sessions.list.getSnapshot()
+    const rows: Row[] = []
+    let unread = 0
+    let sessions = 0
+    for (const id of ids) {
+      const summary = byId[id]
+      if (summary === undefined || summary.blank) continue
+      sessions += 1
+      const found = rowsOf(summary, id)
+      if (found === undefined) unread += 1
+      else rows.push(...found)
+    }
+    return { rows, unread, sessions }
+  }
+  const readTasks = (): WorkReading<TaskRow> => readAcross((summary, id) => {
+    const values = summary.projectionValues
+    if (values === undefined || !('todos' in values)) return undefined
+    return (values.todos ?? [])
+      .filter(todo => todo.status !== 'completed')
+      .map(todo => ({ sessionId: id, sessionTitle: summary.displayTitle, content: todo.content, status: todo.status }))
+  })
+  const readAutomations = (): WorkReading<AutomationRow> => readAcross((summary, id) => {
+    const values = summary.projectionValues
+    if (values === undefined || !('schedule' in values)) return undefined
+    return (values.schedule ?? []).map(record => ({
+      id: `${id}:${record.id}`,
+      sessionId: id,
+      sessionTitle: summary.displayTitle,
+      prompt: record.prompt,
+      kind: record.kind === 'every' ? 'every' as const : 'once' as const,
+      ...(record.kind === 'every' ? { everySeconds: record.everySeconds } : {}),
+      scheduledAt: record.scheduledAt,
+    }))
+  })
+  const loadPlugins = async (): Promise<readonly PluginRow[]> => {
+    const result = await ctx.remote.pluginInventory.list()
+    if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
+    return result.value.entries.map(entry => ({
+      id: String(entry.entryId),
+      moduleName: entry.moduleName,
+      enabled: entry.enabled,
+      phase: entry.fiberPhase,
+    }))
+  }
+
   const t = ctx.locale.bind(NS)
   ctx.slots.inject('conversation.view', () => ctx.slots.register({
     name: 'conversation.view',
@@ -85,6 +139,9 @@ export function apply(ctx: ClientContext): void {
       locale: NS,
       inject: (): SidebarSectionsInjected => ({
         readArchive,
+        readTasks,
+        readAutomations,
+        loadPlugins,
         openSession: (id) => { ctx.sessions.open(id as SessionId) },
       }),
     }, SidebarSections),

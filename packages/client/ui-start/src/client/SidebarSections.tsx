@@ -11,12 +11,22 @@ import { useCallback, useEffect, useState } from 'react'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@xlaunch/client-ui-slots'
 import { SECTIONS, type PanelId } from './sections.ts'
 import { ArchivePanel, type ArchiveRow } from './RailPanels.tsx'
+import {
+  AutomationsPanel, PluginsPanel, TasksPanel,
+  type AutomationRow, type PluginRow, type TaskRow, type WorkReading,
+} from './WorkPanels.tsx'
 import css from './SidebarSections.module.css'
 
 /** What the registration supplies to these rows. */
 export interface SidebarSectionsInjected {
   /** Resolve the registry-global archive set against the session list. */
   readArchive: () => readonly ArchiveRow[]
+  /** Open tasks across the session list, with how much of it was readable. */
+  readTasks: () => WorkReading<TaskRow>
+  /** Scheduled runs across the session list, with how much of it was readable. */
+  readAutomations: () => WorkReading<AutomationRow>
+  /** Load the host's plugin inventory. */
+  loadPlugins: () => Promise<readonly PluginRow[]>
   /** Select one session as current. */
   openSession: (id: string) => void
 }
@@ -28,27 +38,36 @@ export type SidebarSectionsProps =
   & PropsLocale<'start.points'>
 
 const NO_ARCHIVE: readonly ArchiveRow[] = []
+const NO_TASKS: WorkReading<TaskRow> = { rows: [], unread: 0, sessions: 0 }
+const NO_AUTOMATIONS: WorkReading<AutomationRow> = { rows: [], unread: 0, sessions: 0 }
 
 /**
  * Render the navigation rows and whichever panel one has opened.
  * @param props - the sidebar's column state, the archive reader, and the locale seat.
  * @returns the rows plus the open panel.
  */
-export function SidebarSections({ wide, readArchive, openSession, t }: SidebarSectionsProps) {
+export function SidebarSections({
+  wide, readArchive, readTasks, readAutomations, loadPlugins, openSession, t,
+}: SidebarSectionsProps) {
   const [panel, setPanel] = useState<PanelId | undefined>(undefined)
   const [archive, setArchive] = useState<readonly ArchiveRow[]>(NO_ARCHIVE)
 
+  const [tasks, setTasks] = useState(NO_TASKS)
+  const [automations, setAutomations] = useState(NO_AUTOMATIONS)
+
+  // Each panel reads when it opens, so it shows the list as it stands now.
   useEffect(() => {
-    if (panel !== 'archive') return
-    setArchive(readArchive())
-  }, [panel, readArchive])
+    if (panel === 'archive') setArchive(readArchive())
+    if (panel === 'tasks') setTasks(readTasks())
+    if (panel === 'automations') setAutomations(readAutomations())
+  }, [panel, readArchive, readTasks, readAutomations])
 
   const close = useCallback(() => { setPanel(undefined) }, [])
 
   return (
     <>
       {SECTIONS.map((section) => {
-        const label = t(`section.${section.id}` as 'section.archive')
+        const label = t(`section.${section.id}`)
         return (
           <button
             key={section.id}
@@ -64,6 +83,21 @@ export function SidebarSections({ wide, readArchive, openSession, t }: SidebarSe
           </button>
         )
       })}
+      <TasksPanel
+        open={panel === 'tasks'}
+        onClose={close}
+        reading={tasks}
+        onOpenSession={openSession}
+        t={t}
+      />
+      <AutomationsPanel
+        open={panel === 'automations'}
+        onClose={close}
+        reading={automations}
+        onOpenSession={openSession}
+        t={t}
+      />
+      <PluginsPanel open={panel === 'plugins'} onClose={close} load={loadPlugins} t={t} />
       <ArchivePanel
         open={panel === 'archive'}
         onClose={close}
