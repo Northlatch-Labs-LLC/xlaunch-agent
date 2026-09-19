@@ -14,8 +14,8 @@ import css from './SidebarSections.module.css'
 
 /** What the registration supplies to this row. */
 export interface CreditsActionInjected {
-  /** The customer portal address, or undefined when no Gateway is configured. */
-  portalUrl: string | undefined
+  /** The customer portal address. */
+  portalUrl: string
 }
 
 /** Props composed for this slot entry. */
@@ -27,10 +27,9 @@ export type CreditsActionProps =
 /**
  * Render the credits row.
  * @param props - the sidebar's column state, the portal address, and the locale seat.
- * @returns the row, or nothing when no Gateway is configured.
+ * @returns the row.
  */
 export function CreditsAction({ wide, portalUrl, t }: CreditsActionProps) {
-  if (portalUrl === undefined) return null
   const label = t('footer.credits')
   return (
     <a

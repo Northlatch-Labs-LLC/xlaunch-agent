@@ -14,7 +14,7 @@ import type { ArchiveRow } from './RailPanels.tsx'
 import type { SessionId } from '@xlaunch/session/types'
 import { SessionInspector, type SessionInspectorInjected } from './SessionInspector.tsx'
 import { StartPoints } from './StartPoints.tsx'
-import { GATEWAY_SETTINGS_NAMESPACE, portalUrlOf, type GatewaySection } from './portal.ts'
+import { XLAUNCH_PORTAL_URL } from './portal.ts'
 import { en, NS, zh, type StartPointsKey } from './locales.ts'
 
 declare module '@xlaunch/client-ui-slots' {
@@ -26,7 +26,7 @@ declare module '@xlaunch/client-ui-slots' {
 
 /** Required services for locale registration, slot contribution, and the live reads. */
 export const inject = [
-  'slots', 'locale', 'conversation', 'settingsScope', 'sessions', 'workspaces', 'remote', 'remote.skills',
+  'slots', 'locale', 'conversation', 'sessions', 'workspaces', 'remote', 'remote.skills',
 ]
 
 /** Register the dictionaries, the Hero starting points, and the sidebar rows. */
@@ -90,12 +90,7 @@ export function apply(ctx: ClientContext): void {
     }, SidebarSections),
   )
 
-  // Adding funds happens in the Gateway's own portal; the harness takes no
-  // payment. The address follows the Gateway the harness actually routes
-  // through, read from its settings section rather than configured twice.
-  const gateway = ctx.settingsScope.bind<GatewaySection>({
-    namespace: GATEWAY_SETTINGS_NAMESPACE,
-  })
+  // Adding funds happens in the customer portal; the harness takes no payment.
   ctx.slots.inject(
     'sidebar.footer.action',
     () => ctx.slots.register({
@@ -104,7 +99,7 @@ export function apply(ctx: ClientContext): void {
       order: 10,
       locale: NS,
       inject: (): CreditsActionInjected => ({
-        portalUrl: portalUrlOf(gateway.getSnapshot().value?.baseURL),
+        portalUrl: XLAUNCH_PORTAL_URL,
       }),
     }, CreditsAction),
   )
