@@ -10,6 +10,12 @@
  * @module @xlaunch/skill
  */
 
+// The `skills/change` event declaration lives where Client faces can read it.
+// Re-exported, not imported: declaration emit keeps an export and drops an empty import.
+export type {} from './types.ts'
+// Type-only: the optional ctx.settings merge. The registry mounts without it.
+import type {} from '@xlaunch/settings'
+import { isAbsolute } from 'node:path'
 import { Context, Service } from '@xlaunch/cordis'
 import type {} from '@xlaunch/llm'
 import { assertNever } from '@xlaunch/util-values'
@@ -280,22 +286,41 @@ export interface SkillProviderControl {
 export interface Config {
   /** Maximum number of completed cwd/provider catalogs kept in memory. */
   readonly collectCacheMaxEntries?: number
+  /** Extra skill folders every local provider scans; the composition's base for the `skills` settings section. */
+  readonly userSkillDirs?: string[]
+}
+
+/** Settings namespace holding the user's skill preferences. */
+export const SKILLS_SETTINGS_NAMESPACE = 'skills'
+
+/** The `skills` settings section. */
+export interface SkillsSettings {
+  /** Absolute paths of extra skill folders, scanned by every local provider. */
+  readonly userSkillDirs: string[]
+}
+
+/** Schema of the `skills` settings section. */
+export const SkillsSettingsSchema: Schema<SkillsSettings> = z.object({
+  userSkillDirs: z.array(z.string()).default([]),
+})
+
+/**
+ * Reject a folder list no provider could scan predictably. A relative path
+ * would resolve against whatever directory the host happened to start in.
+ * @param settings - the resolved section, schema-valid by construction.
+ * @throws {TypeError} naming the offending entry.
+ */
+export function assertServiceableSkillsSettings(settings: SkillsSettings): void {
+  for (const dir of settings.userSkillDirs) {
+    if (!isAbsolute(dir)) {
+      throw new TypeError(`skills.userSkillDirs entry "${dir}" is not an absolute path`)
+    }
+  }
 }
 
 declare module '@xlaunch/cordis' {
   interface Context {
     skills: SkillRegistry
-  }
-
-  interface Events {
-    /**
-     * A skill provider, runtime contribution, or provider-backed catalog may
-     * have changed. This is an unfiltered invalidation notification; consumers
-     * refetch the catalog for their own lookup options. Listener failures are
-     * contained and cannot veto the registry mutation.
-     * @mode emit
-     */
-    'skills/change'(): void
   }
 }
 
@@ -358,6 +383,7 @@ class SkillLayer implements ScopeLayer {
 export class SkillRegistry extends Service {
   static Config: Schema<Config> = z.object({
     collectCacheMaxEntries: z.number().default(DEFAULT_COLLECT_CACHE_ENTRIES),
+    userSkillDirs: z.array(z.string()).default([]),
   })
 
   private readonly collectCacheMaxEntries: number
@@ -371,11 +397,34 @@ export class SkillRegistry extends Service {
   /** Stable identities for cache keys; scope keys are opaque identity-compared objects. */
   private readonly scopeIds = new WeakMap<ScopeKey, number>()
   private nextScopeId = 1
+  /** The authoritative `skills` section: the settings scope while attached, the composition entry otherwise. */
+  private settingsSource: () => SkillsSettings
 
   constructor(ctx: Context, config: Config = {}) {
     super(ctx, 'skills')
     this.collectCacheMaxEntries = config.collectCacheMaxEntries ?? DEFAULT_COLLECT_CACHE_ENTRIES
     assertPositiveInteger('collectCacheMaxEntries', this.collectCacheMaxEntries)
+    const entry: SkillsSettings = { userSkillDirs: [...config.userSkillDirs ?? []] }
+    assertServiceableSkillsSettings(entry)
+    this.settingsSource = () => entry
+    ctx.inject(['settings'], (settingsCtx) => {
+      settingsCtx.settings.installSection(ctx, SKILLS_SETTINGS_NAMESPACE, SkillsSettingsSchema, entry, {
+        validate: assertServiceableSkillsSettings,
+        setSource: (current) => { this.settingsSource = current },
+        // Providers read the folders at each discovery, so a change only has
+        // to drop the completed catalogs and tell consumers to refetch.
+        onChange: () => { this.invalidateCache() },
+      })
+    })
+  }
+
+  /**
+   * The user's extra skill folders. Local providers scan these beside their
+   * own roots, in every layer, so one preference reaches every agent preset.
+   * @returns absolute folder paths, in the order the user listed them.
+   */
+  userSkillDirs(): readonly string[] {
+    return this.settingsSource().userSkillDirs
   }
 
   /**

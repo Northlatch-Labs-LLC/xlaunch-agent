@@ -84,6 +84,7 @@
     "@xlaunch/api-session-controller": "workspace:^",
     "zod": "^4.4.3",
     "@xlaunch/api-browser-controller": "workspace:^",
-    "@xlaunch/api-files-controller": "workspace:^"
+    "@xlaunch/api-files-controller": "workspace:^",
+    "@xlaunch/skill": "workspace:^"
   }
 }

@@ -247,7 +247,10 @@ export class FileSystemSkillProvider implements SkillProvider {
         { path: join(projectRoot, '.agents/skills'), source: 'project-agents', rank: PROJECT_AGENTS_RANK, projectRoot },
       )
     }
-    roots.push(...this.customSkillDirs.map(path => ({ path, source: 'custom' as const, rank: CUSTOM_RANK })))
+    // The registry's folders are the user's preference and can change while
+    // this provider runs, so they are read at each discovery, not captured.
+    const custom = new Set([...this.customSkillDirs, ...this.ctx.skills.userSkillDirs().map(dir => resolve(dir))])
+    roots.push(...[...custom].map(path => ({ path, source: 'custom' as const, rank: CUSTOM_RANK })))
     if (this.includeDefaultRoots) {
       roots.push(
         { path: join(this.xlaunchHome, 'skills'), source: 'user-xlaunch', rank: USER_XLAUNCH_RANK, skipSystem: true },

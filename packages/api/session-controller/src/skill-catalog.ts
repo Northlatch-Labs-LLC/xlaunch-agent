@@ -7,7 +7,7 @@ import { SessionQueryError } from '@xlaunch/session-query'
 import { isUserInvocable } from '@xlaunch/skill'
 import type { ScopeKey } from '@xlaunch/scope'
 import { Remote, RemoteError, TypertRemoteService } from '@xlaunch/typert-protocol'
-import type { SkillListRequest, SkillListValue } from './types.ts'
+import type { SkillCatalogRequest, SkillCatalogValue, SkillListRequest, SkillListValue } from './types.ts'
 
 declare module '@xlaunch/cordis' {
   interface Context {
@@ -85,6 +85,63 @@ export class SessionSkillCatalog extends TypertRemoteService {
       }
     } catch (error: unknown) {
       throw new RemoteError('gateway/internal', `skill listing failed: ${String(error)}`, {})
+    }
+  }
+
+  /**
+   * Read the whole catalog for one project folder as a new Session on the
+   * default agent preset would see it: every skill, whoever may invoke it,
+   * with the source and folder it came from. This is the management view, so
+   * it needs no Session.
+   * @param request - optional project folder selecting the project skill roots.
+   * @param signal - caller lifetime; aborts discovery.
+   * @returns every visible skill and whether discovery finished.
+   * @throws RemoteError when no registry is mounted or discovery fails.
+   */
+  @Remote
+  async catalog(request: SkillCatalogRequest, signal: AbortSignal): Promise<SkillCatalogValue> {
+    const registry = this.ctx.get('skills')
+    if (registry === undefined) {
+      throw new RemoteError(
+        'gateway/internal',
+        'skill registry is absent: the host composition does not mount @xlaunch/skill',
+        {},
+      )
+    }
+    // Local discovery is mounted per agent preset, so the global layer alone
+    // can hold no folder provider at all. The default preset's standing scope
+    // is the view a new Session gets, which is what a person managing skills
+    // expects to see.
+    let scope: ScopeKey | undefined
+    const presets = this.ctx.get('agentPresets')
+    if (presets !== undefined) {
+      try {
+        scope = await presets.standingKeyFor(undefined)
+      } catch (error: unknown) {
+        throw new RemoteError(
+          'gateway/internal',
+          `the default agent preset could not be resolved for the skill catalog: ${String(error)}`,
+          {},
+        )
+      }
+    }
+    try {
+      const snapshot = await registry.snapshot({ cwd: request.cwd, scope, signal })
+      return {
+        complete: snapshot.complete,
+        skills: snapshot.skills.map(skill => ({
+          name: skill.name,
+          description: skill.description,
+          ...skill.whenToUse === undefined ? {} : { whenToUse: skill.whenToUse },
+          modelInvocable: skill.invocation.modelInvocable,
+          userInvocable: skill.invocation.userInvocable,
+          source: skill.source,
+          provider: skill.provider,
+          ...skill.resourceBase?.kind === 'directory' ? { directory: skill.resourceBase.path } : {},
+        })),
+      }
+    } catch (error: unknown) {
+      throw new RemoteError('gateway/internal', `skill catalog read failed: ${String(error)}`, {})
     }
   }
 

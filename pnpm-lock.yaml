@@ -803,6 +803,9 @@ importers:
       '@xlaunch/settings':
         specifier: workspace:^
         version: link:../../settings/settings
+      '@xlaunch/skill':
+        specifier: workspace:^
+        version: link:../../skill/skill
       '@xlaunch/subagent':
         specifier: workspace:^
         version: link:../../subagent/subagent
@@ -7688,6 +7691,9 @@ importers:
       '@xlaunch/scope':
         specifier: workspace:^
         version: link:../../core/scope
+      '@xlaunch/settings':
+        specifier: workspace:^
+        version: link:../../settings/settings
 
   packages/skill/skill-badge:
     devDependencies:

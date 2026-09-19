@@ -18,6 +18,10 @@
       "types": "./lib/types/index.d.ts",
       "default": "./lib/index.js"
     },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
     "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
@@ -29,7 +33,8 @@
   "peerDependencies": {
     "@xlaunch/cordis": "workspace:^",
     "@xlaunch/llm": "workspace:^",
-    "@xlaunch/scope": "workspace:^"
+    "@xlaunch/scope": "workspace:^",
+    "@xlaunch/settings": "workspace:^"
   },
   "dependencies": {
     "@xlaunch/util-values": "workspace:^",
@@ -38,6 +43,7 @@
   "devDependencies": {
     "@xlaunch/cordis": "workspace:^",
     "@xlaunch/llm": "workspace:^",
-    "@xlaunch/scope": "workspace:^"
+    "@xlaunch/scope": "workspace:^",
+    "@xlaunch/settings": "workspace:^"
   }
 }

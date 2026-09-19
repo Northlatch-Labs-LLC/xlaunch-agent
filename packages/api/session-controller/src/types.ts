@@ -234,6 +234,38 @@ export interface SkillListValue {
   readonly skills: readonly SkillEntry[]
 }
 
+/** Request for the whole skill catalog of one project folder, addressed without a Session. */
+export interface SkillCatalogRequest {
+  /**
+   * Project folder whose `.xlaunch/skills` and `.agents/skills` join the
+   * catalog. Omitted reads the folders that apply everywhere.
+   */
+  readonly cwd?: string
+}
+
+/** One skill as a management surface shows it: who may invoke it and where it comes from. */
+export interface SkillCatalogEntry extends SkillEntry {
+  /** Whether a person can invoke it as `/name`. */
+  readonly userInvocable: boolean
+  /** Discovery source that produced the winning definition, such as `project-xlaunch` or `bundled`. */
+  readonly source: string
+  /** Provider that owns the skill body. */
+  readonly provider: string
+  /** Folder holding the skill, when its provider keeps it on disk. */
+  readonly directory?: string
+}
+
+/** The skill catalog for one project folder, as the default agent preset sees it. */
+export interface SkillCatalogValue {
+  readonly skills: readonly SkillCatalogEntry[]
+  /**
+   * False when a provider could not finish discovery, so the list may be
+   * missing skills. Never read a short list with `complete: false` as the
+   * whole catalog.
+   */
+  readonly complete: boolean
+}
+
 /** Session list request. */
 export interface SessionListRequest {
   readonly cursor?: string

@@ -1,6 +1,8 @@
 /** Browser half of the Hero starting points and the sidebar navigation rows. */
 
 import type { Context as ClientContext } from '@xlaunch/cordis'
+// Type-only: the ctx.remote merge and the forwarded Host events `$on` accepts.
+import type {} from '@xlaunch/api-remotes/client'
 import type {} from '@xlaunch/client-locale/client'
 import type {} from '@xlaunch/client-ui-conversation/client'
 import type {} from '@xlaunch/client-ui-renderer/client'
@@ -19,6 +21,10 @@ import type { SessionId } from '@xlaunch/session/types'
 import type {} from '@xlaunch/token-meter/client'
 import type {} from '@xlaunch/session-stats/types'
 import { SessionInspector, type SessionInspectorInjected } from './SessionInspector.tsx'
+import { SkillsSection, type SkillsSectionInjected } from './SkillsSection.tsx'
+import {
+  SKILLS_NS, SkillsSettingsController, type CatalogState, type SkillsSettings,
+} from './skills-settings-controller.ts'
 import { StartPoints } from './StartPoints.tsx'
 import { UsageSection, type UsageReading, type UsageRow, type UsageSectionInjected } from './UsageSection.tsx'
 import { XLAUNCH_PORTAL_URL } from './portal.ts'
@@ -34,7 +40,7 @@ declare module '@xlaunch/client-ui-slots' {
 /** Required services for locale registration, slot contribution, and the live reads. */
 export const inject = [
   'slots', 'locale', 'conversation', 'sessions', 'workspaces', 'remote', 'remote.skills',
-  'remote.pluginInventory',
+  'remote.pluginInventory', 'settingsScope',
 ]
 
 /** Register the dictionaries, the Hero starting points, and the sidebar rows. */
@@ -187,6 +193,41 @@ export function apply(ctx: ClientContext): void {
       }),
     }, SidebarSections),
   )
+
+  // The management view of skills: the whole host-layer catalog for a chosen
+  // project, not one Session's preset view, so it needs no open Session.
+  const readCatalog = async (cwd: string | undefined): Promise<CatalogState> => {
+    const result = await ctx.remote.skills.catalog(cwd === undefined ? {} : { cwd })
+    if (!result.ok) return { kind: 'failed', message: `${result.error.code}: ${result.error.message}` }
+    return { kind: 'ready', skills: result.value.skills, complete: result.value.complete }
+  }
+  const skillsSettings = new SkillsSettingsController({
+    scope: ctx.settingsScope.bind<SkillsSettings>({ namespace: SKILLS_NS }),
+    readProjects: () => ctx.workspaces.list.getSnapshot().items.map(item => ({ path: item.path, title: item.title })),
+    subscribeProjects: listener => ctx.workspaces.list.subscribe(listener),
+    readCatalog,
+  })
+  ctx.effect(() => () => { skillsSettings.dispose() }, 'ui-start: skills settings')
+  // A skill folder edited on disk, or a provider mounted later, changes the
+  // catalog without touching the settings section.
+  ctx.effect(
+    () => ctx.remote.$on('skills/change', () => { void skillsSettings.reload() }),
+    'ui-start: skill catalog invalidations',
+  )
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'skills',
+    order: 40,
+    label: () => t('skills.nav'),
+    locale: NS,
+    inject: (): SkillsSectionInjected => ({
+      selectProject: (path) => { skillsSettings.selectProject(path) },
+      reload: () => { void skillsSettings.reload() },
+      addFolder: (dir) => { void skillsSettings.addFolder(dir) },
+      removeFolder: (dir) => { void skillsSettings.removeFolder(dir) },
+      hooks: { skillsSettings: skillsSettings.state },
+    }),
+  }, SkillsSection))
 
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',
