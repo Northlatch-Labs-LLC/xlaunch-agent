@@ -17,6 +17,12 @@ export type PluginsSettingsLocaleKey =
   | 'subagentModelSelectionPartial' | 'subagentModelSelectionUnavailable'
   | 'subagentModelSelectionUnavailableGroup' | 'subagentModelSelectionEmpty'
   | 'subagentModelSelectionRequired' | 'subagentModelSelectionConflict' | 'subagentModelSelectionOff'
+  | 'browserNav' | 'browserIntro' | 'browserAbsent' | 'browserTitle'
+  | 'browserDescription' | 'browserWindow' | 'browserWindowHint' | 'browserWindowHidden'
+  | 'browserWindowVisible' | 'browserWidth' | 'browserWidthHint' | 'browserHeight'
+  | 'browserHeightHint' | 'browserNavigationTimeoutMs' | 'browserNavigationTimeoutMsHint' | 'browserActionTimeoutMs'
+  | 'browserActionTimeoutMsHint' | 'browserAllowedSchemes' | 'browserAllowedSchemesHint' | 'invalidChoice'
+  | 'invalidList'
 
 /** English copy. */
 export const en: Record<PluginsSettingsLocaleKey, string> = {
@@ -72,6 +78,27 @@ export const en: Record<PluginsSettingsLocaleKey, string> = {
   subagentModelSelectionRequired: 'Select at least one model before saving.',
   subagentModelSelectionConflict: 'Settings changed elsewhere. Discard your draft and try again.',
   subagentModelSelectionOff: 'Subagents use configured defaults or inherit the parent agent\'s model. Saved model choices are retained.',
+  browserNav: 'Browser Use',
+  browserIntro: 'How the agent browser runs on this machine: its window, its size, how long it waits, and what it may open.',
+  browserAbsent: 'This deployment does not include the browser.',
+  browserTitle: 'Browser',
+  browserDescription: 'Applies to every page the agent or you open in the browser panel.',
+  browserWindow: 'Browser window',
+  browserWindowHint: 'A visible window shows the agent browser on the desktop. Takes effect once no page is open.',
+  browserWindowHidden: 'Hidden',
+  browserWindowVisible: 'Visible on the desktop',
+  browserWidth: 'Viewport width (px)',
+  browserWidthHint: 'At least 320. Takes effect once no page is open.',
+  browserHeight: 'Viewport height (px)',
+  browserHeightHint: 'At least 240. Takes effect once no page is open.',
+  browserNavigationTimeoutMs: 'Navigation timeout (ms)',
+  browserNavigationTimeoutMsHint: 'How long a page may take to load before the navigation fails.',
+  browserActionTimeoutMs: 'Action timeout (ms)',
+  browserActionTimeoutMsHint: 'How long one click, fill or read may take before it fails.',
+  browserAllowedSchemes: 'Allowed URL schemes',
+  browserAllowedSchemesHint: 'Comma-separated, each ending in a colon, such as https:. file: is never allowed.',
+  invalidChoice: 'Choose one of the listed values.',
+  invalidList: 'Enter values separated by commas, or leave blank to use the default.',
 }
 
 /** Simplified Chinese copy. */
@@ -128,4 +155,25 @@ export const zh: Record<PluginsSettingsLocaleKey, string> = {
   subagentModelSelectionRequired: '保存前请至少选择一个模型。',
   subagentModelSelectionConflict: '设置已在其他位置更新。请放弃修改后重试。',
   subagentModelSelectionOff: '关闭后，Subagent 使用配置的默认模型或继承父 Agent 的模型；已选模型会保留。',
+  browserNav: '浏览器使用',
+  browserIntro: 'agent 的浏览器在本机如何运行：窗口、尺寸、等待时长，以及允许打开的内容。',
+  browserAbsent: '此部署未包含浏览器。',
+  browserTitle: '浏览器',
+  browserDescription: '适用于 agent 或你在浏览器面板中打开的每个页面。',
+  browserWindow: '浏览器窗口',
+  browserWindowHint: '可见窗口会在桌面上显示 agent 的浏览器。在没有打开的页面时生效。',
+  browserWindowHidden: '隐藏',
+  browserWindowVisible: '在桌面上可见',
+  browserWidth: '视口宽度（像素）',
+  browserWidthHint: '不小于 320。在没有打开的页面时生效。',
+  browserHeight: '视口高度（像素）',
+  browserHeightHint: '不小于 240。在没有打开的页面时生效。',
+  browserNavigationTimeoutMs: '导航超时（毫秒）',
+  browserNavigationTimeoutMsHint: '页面加载允许的最长时间，超时则导航失败。',
+  browserActionTimeoutMs: '操作超时（毫秒）',
+  browserActionTimeoutMsHint: '单次点击、填写或读取允许的最长时间，超时则失败。',
+  browserAllowedSchemes: '允许的 URL 协议',
+  browserAllowedSchemesHint: '以逗号分隔，每项以冒号结尾，例如 https:。永不允许 file:。',
+  invalidChoice: '请选择列表中的一个值。',
+  invalidList: '请填写以逗号分隔的值；留空表示使用默认值。',
 }

@@ -1112,6 +1112,9 @@ importers:
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
+      '@xlaunch/settings':
+        specifier: workspace:^
+        version: link:../../settings/settings
 
   packages/browser/tool-browser:
     dependencies:

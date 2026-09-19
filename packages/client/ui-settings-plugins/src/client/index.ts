@@ -22,6 +22,8 @@ import { resolveSlotLabel } from '@xlaunch/client-ui-slots'
 import type {} from '@xlaunch/api-remotes/client'
 import { AgentLoopCard } from './AgentLoopCard.tsx'
 import { BashCard } from './BashCard.tsx'
+import { BrowserUseSection } from './BrowserUseSection.tsx'
+import { BROWSER_NS, BrowserUseController } from './browser-use-controller.ts'
 import { ConfigurablePluginsTab } from './ConfigurablePluginsTab.tsx'
 import { PluginsSettingsSection } from './PluginsSettingsSection.tsx'
 import type { PluginsSettingsSectionInjected, PluginsSettingsTabEntry } from './PluginsSettingsSection.tsx'
@@ -47,6 +49,8 @@ export type {
 } from './card-form.ts'
 export type { AgentLoopCardFace, AgentLoopCardState } from './agent-loop-card-controller.ts'
 export type { BashCardFace, BashCardState } from './bash-card-controller.ts'
+export type { BrowserUseSectionProps } from './BrowserUseSection.tsx'
+export type { BrowserSettings, BrowserUseFace, BrowserUseState } from './browser-use-controller.ts'
 export type { WebSearchCardFace, WebSearchCardState } from './web-search-card-controller.ts'
 
 /** Dictionary namespace owned by this plugin. */
@@ -66,6 +70,7 @@ export function apply(ctx: ClientContext): void {
   ctx.effect(() => ctx.locale.register(NS, { zh, en }), 'ui-settings-plugins: section dictionaries')
 
   const bash = new BashCardController(ctx.settingsScope.bind({ namespace: SHELL_NS }))
+  const browserUse = new BrowserUseController(ctx.settingsScope.bind({ namespace: BROWSER_NS }))
   const agentLoop = new AgentLoopCardController(ctx.settingsScope.bind({ namespace: AGENT_LOOP_NS }))
   const webSearch = new WebSearchCardController(
     ctx.settingsScope.bind({ namespace: WEB_SEARCH_NS }), ctx)
@@ -151,6 +156,17 @@ export function apply(ctx: ClientContext): void {
     inject: sectionInjected,
     children: { 'settings.plugins.tab': { kind: 'list', scope: 'root' } },
   }, PluginsSettingsSection))
+
+  // Browser Use is a page of its own: the browser is a capability users look
+  // for by name, not one plugin among the configurable ones.
+  ctx.slots.inject('settings.section', () => ctx.slots.register({
+    name: 'settings.section',
+    id: 'browser-use',
+    order: 12,
+    label: () => t('browserNav'),
+    locale: NS,
+    inject: () => browserUse.inject(),
+  }, BrowserUseSection))
 
   // The existing configuration page is one ordinary tab. It keeps ownership
   // of the card slot and the shipped card contributions below.

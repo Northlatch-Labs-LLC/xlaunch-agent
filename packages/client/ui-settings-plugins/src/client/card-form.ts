@@ -146,6 +146,53 @@ export function textField(field: string): CardFieldSpec {
 }
 
 /**
+ * A yes/no field. The draft is the literal `true` or `false` a choice control
+ * stages; an empty draft clears the field and anything else blocks the save.
+ * @param field - field name inside the namespace section.
+ * @returns the field's conversion spec.
+ */
+export function booleanField(field: string): CardFieldSpec {
+  return {
+    field,
+    format: value => typeof value === 'boolean' ? String(value) : '',
+    parse: (text) => {
+      if (text === '') return { kind: 'clear' }
+      if (text === 'true') return { kind: 'set', value: true }
+      if (text === 'false') return { kind: 'set', value: false }
+      return undefined
+    },
+  }
+}
+
+/**
+ * A list-of-strings field edited as comma-separated text. An empty draft
+ * clears the field; blank entries between commas are dropped.
+ * @param field - field name inside the namespace section.
+ * @returns the field's conversion spec.
+ */
+export function listField(field: string): CardFieldSpec {
+  return {
+    field,
+    format: value => Array.isArray(value) ? value.filter(item => typeof item === 'string').join(', ') : '',
+    parse: (text) => {
+      const items = text.split(',').map(item => item.trim()).filter(item => item !== '')
+      return items.length === 0 ? { kind: 'clear' } : { kind: 'set', value: items }
+    },
+  }
+}
+
+/**
+ * Whether the Host holds the value a save staged. Lists are compared by
+ * content: the stored list is a fresh array, never the staged one.
+ */
+function sameStored(stored: unknown, staged: unknown): boolean {
+  if (Array.isArray(stored) && Array.isArray(staged)) {
+    return stored.length === staged.length && stored.every((item, index) => item === staged[index])
+  }
+  return stored === staged
+}
+
+/**
  * Stages one card's edits over one settings namespace and writes them on save.
  *
  * The form publishes through a snapshot store because slot components read
@@ -307,7 +354,7 @@ export class CardForm<T> {
 
   private async store(field: string, value: unknown): Promise<boolean> {
     await this.scope.set(field, value)
-    return this.userLayer()?.[field] === value
+    return sameStored(this.userLayer()?.[field], value)
   }
 
   private stage(field: string, edit: StagedEdit): void {

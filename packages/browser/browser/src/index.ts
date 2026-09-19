@@ -18,6 +18,8 @@
 
 import { Context, Service } from '@xlaunch/cordis'
 import z from '@xlaunch/schemastery'
+// Type-only: the optional ctx.settings merge. The runtime mounts without it.
+import type {} from '@xlaunch/settings'
 import type { Browser, BrowserContext, Page } from 'playwright'
 import {
   BrowserError, PageId,
@@ -89,6 +91,16 @@ const DEFAULTS = {
   allowedSchemes: ['http:', 'https:', 'about:'],
 } as const
 
+/** Settings namespace holding the user's browser preferences. */
+export const BROWSER_SETTINGS_NAMESPACE = 'browser'
+
+/** The configuration facts Chromium fixes at launch; changing one needs a relaunch. */
+interface LaunchFacts {
+  readonly headless: boolean
+  readonly width: number
+  readonly height: number
+}
+
 /** One open page plus the element map its last read handed out. */
 interface OpenPage {
   readonly id: PageId
@@ -123,19 +135,59 @@ export class BrowserRuntime extends Service implements BrowserService {
   private launching: Promise<BrowserContext> | undefined
   private readonly openPages = new Map<PageId, OpenPage>()
   private nextPage = 1
-  private readonly settings: BrowserRuntimeConfig
+  /** The authoritative configuration: the settings scope while attached, the composition entry otherwise. */
+  private source: () => BrowserRuntimeConfig
+  /** What the running Chromium was launched with; undefined while none runs. */
+  private launched: LaunchFacts | undefined
 
   /** @param ctx - host context. @param config - resolved runtime configuration. */
   constructor(ctx: Context, config: BrowserRuntimeConfig) {
     super(ctx, 'browser')
-    this.settings = config
+    this.source = () => config
+    ctx.inject(['settings'], (settingsCtx) => {
+      settingsCtx.settings.installSection(ctx, BROWSER_SETTINGS_NAMESPACE, BrowserRuntime.Config, config, {
+        validate: assertServiceableBrowserConfig,
+        setSource: (current) => { this.source = current },
+        onChange: () => { this.applySettings() },
+      })
+    })
     // The house teardown idiom: the effect's disposer runs when the plugin's
     // fiber is disposed, which is where Chromium must be closed.
     ctx.effect(() => () => void this.shutdown(), 'browser teardown')
   }
 
+  /** The configuration in force right now. */
+  private get settings(): BrowserRuntimeConfig {
+    return this.source()
+  }
+
+  /**
+   * Bring a running Chromium in line with a changed configuration. Deadlines
+   * apply to the live context at once. Window mode and viewport are fixed at
+   * launch, so they take effect on the next launch: immediately when no page
+   * is open, otherwise once the last open page closes.
+   */
+  private applySettings(): void {
+    const context = this.browserContext
+    if (context === undefined) return
+    context.setDefaultNavigationTimeout(this.settings.navigationTimeoutMs)
+    context.setDefaultTimeout(this.settings.actionTimeoutMs)
+    if (this.openPages.size === 0 && this.launchIsStale()) void this.shutdown()
+  }
+
+  /** Whether the running Chromium was launched with facts the configuration no longer holds. */
+  private launchIsStale(): boolean {
+    const launched = this.launched
+    if (launched === undefined) return false
+    const { headless, width, height } = this.settings
+    return launched.headless !== headless || launched.width !== width || launched.height !== height
+  }
+
   /** Start Chromium once, and hand every later caller the same context. */
   private async ensure(): Promise<BrowserContext> {
+    if (this.browserContext !== undefined && this.openPages.size === 0 && this.launchIsStale()) {
+      await this.shutdown()
+    }
     if (this.browserContext !== undefined) return this.browserContext
     this.launching ??= (async () => {
       try {
@@ -144,14 +196,14 @@ export class BrowserRuntime extends Service implements BrowserService {
         // missing browser binary must surface as BROWSER_LAUNCH_FAILED rather
         // than as a plugin that refuses to mount.
         const { chromium } = await import('playwright')
-        const browser = await chromium.launch({ headless: this.settings.headless })
-        const context = await browser.newContext({
-          viewport: { width: this.settings.width, height: this.settings.height },
-        })
+        const { headless, width, height } = this.settings
+        const browser = await chromium.launch({ headless })
+        const context = await browser.newContext({ viewport: { width, height } })
         context.setDefaultNavigationTimeout(this.settings.navigationTimeoutMs)
         context.setDefaultTimeout(this.settings.actionTimeoutMs)
         this.engine = browser
         this.browserContext = context
+        this.launched = { headless, width, height }
         return context
       } catch (error: unknown) {
         this.launching = undefined
@@ -170,6 +222,7 @@ export class BrowserRuntime extends Service implements BrowserService {
     this.browserContext = undefined
     this.engine = undefined
     this.launching = undefined
+    this.launched = undefined
     if (browser !== undefined) await browser.close().catch(() => {})
   }
 
@@ -323,14 +376,25 @@ export class BrowserRuntime extends Service implements BrowserService {
     return this.stateOf(entry)
   }
 
+  /**
+   * The viewport a frame was captured at. Read from the page, because the
+   * configured size may already differ from the one this Chromium launched with.
+   */
+  private viewportOf(entry: OpenPage): { width: number; height: number } {
+    const size = entry.page.viewportSize()
+    if (size === null) {
+      throw new BrowserError(`page "${entry.id}" reports no viewport`, 'BROWSER_PAGE_NOT_FOUND')
+    }
+    return { width: size.width, height: size.height }
+  }
+
   async frame(pageId: PageId): Promise<PageFrame> {
     const entry = this.entryOf(pageId)
     const png = await entry.page.screenshot({ type: 'png' })
     return {
       ...await this.stateOf(entry),
       pngBase64: png.toString('base64'),
-      width: this.settings.width,
-      height: this.settings.height,
+      ...this.viewportOf(entry),
     }
   }
 
@@ -340,8 +404,7 @@ export class BrowserRuntime extends Service implements BrowserService {
     return {
       ...await this.stateOf(entry),
       jpegBase64: jpeg.toString('base64'),
-      width: this.settings.width,
-      height: this.settings.height,
+      ...this.viewportOf(entry),
     }
   }
 
@@ -349,6 +412,7 @@ export class BrowserRuntime extends Service implements BrowserService {
     const entry = this.openPages.get(pageId)
     this.openPages.delete(pageId)
     if (entry !== undefined && !entry.page.isClosed()) await entry.page.close()
+    if (this.openPages.size === 0 && this.launchIsStale()) await this.shutdown()
   }
 
   async pages(owner: string): Promise<readonly PageState[]> {
@@ -356,6 +420,28 @@ export class BrowserRuntime extends Service implements BrowserService {
       entry => entry.owner === owner && !entry.page.isClosed(),
     )
     return Promise.all(live.map(entry => this.stateOf(entry)))
+  }
+}
+
+/**
+ * Reject a configuration the runtime could not act on, for constraints the
+ * schema does not express: every scheme must be a URL protocol as
+ * `URL.protocol` reports it, and `file:` stays closed (see
+ * {@link BrowserRuntimeConfig.allowedSchemes}).
+ * @param config - the resolved section, schema-valid by construction.
+ * @throws {TypeError} naming the offending scheme.
+ */
+export function assertServiceableBrowserConfig(config: BrowserRuntimeConfig): void {
+  if (config.allowedSchemes.length === 0) {
+    throw new TypeError('browser.allowedSchemes is empty; the browser could open nothing')
+  }
+  for (const scheme of config.allowedSchemes) {
+    if (!/^[a-z][a-z0-9+.-]*:$/.test(scheme)) {
+      throw new TypeError(`browser.allowedSchemes entry "${scheme}" is not a URL protocol such as "https:"`)
+    }
+    if (scheme === 'file:') {
+      throw new TypeError('browser.allowedSchemes cannot contain "file:"; files are read through the agent\'s own tools')
+    }
   }
 }
 

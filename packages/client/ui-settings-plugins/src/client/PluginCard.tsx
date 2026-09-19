@@ -37,6 +37,8 @@ export interface PluginCardProps {
   onDiscard: () => void
   /** The plugin's controls. */
   children: ReactNode
+  /** Start disclosed: a card that is the only one on its page has nothing to be found among. */
+  defaultOpen?: boolean
 }
 
 /**
@@ -45,7 +47,7 @@ export interface PluginCardProps {
  * @returns the card, or nothing when the namespace is unavailable.
  */
 export function PluginCard(props: PluginCardProps) {
-  const [open, setOpen] = useState(false)
+  const [open, setOpen] = useState(props.defaultOpen === true)
   const saveStarted = useRef(false)
   const { state } = props
   // Collapse only after Host-confirmed settlement; a rejected write keeps its
@@ -57,8 +59,10 @@ export function PluginCard(props: PluginCardProps) {
     }
     if (!saveStarted.current) return
     saveStarted.current = false
-    if (!state.dirty && !state.failed) setOpen(false)
-  }, [state.dirty, state.failed, state.saving])
+    // A card that starts disclosed is alone on its page; folding it after a
+    // save would leave that page empty.
+    if (!state.dirty && !state.failed && props.defaultOpen !== true) setOpen(false)
+  }, [props.defaultOpen, state.dirty, state.failed, state.saving])
   if (!state.available) return null
   const title = props.t(props.titleKey)
   const blocked = !state.dirty || state.invalid || state.saving
