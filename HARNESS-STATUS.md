@@ -179,3 +179,24 @@ Indexing (new folders, repository), Usage stats, Onboard.
 
 **Known defect.** Start-screen cards render an empty black square where each
 icon belongs.
+
+---
+
+## 8. Engine survey for Settings (read from source, 2026-09-19)
+
+What each requested section can stand on today. "Remote" means a browser-reachable
+Typert namespace; without one a settings screen has nothing to read.
+
+| Section | Engine | Mounted in web app | Remote | Read | Write |
+|---|---|---|---|---|---|
+| Skills | `@xlaunch/skill` + `skill-filesystem` | Yes, via presets | `skills/list` only | Lossy: drops source, provider, path; user-invocable only | None. No enable/disable exists; extra roots (`customSkillDirs`) are load-time config |
+| Commands | `@xlaunch/commands` | Yes | `list`, `execute` | Yes | None. A command is a plugin closure; no on-disk format exists |
+| MCP Servers | `@xlaunch/mcp-client` | No | None | None | None. One row per server; `serverName`, stdio or streamable-http |
+| Hooks | `hook-protocol`, `hooks-claude-code`, `hooks-codex` | No (CLI/ACP only) | None | None | None. Config is read once at load from an explicit `configPath`; understands the Claude Code settings shape, no discovery |
+| Memory | `@xlaunch/agent-instructions` | Yes | None | None. Byte sizes live in `loadBaselineInstructionSet`, unexposed | None |
+| Subagents | `@xlaunch/subagent` | Yes | `subagents`: `list`, `prompt`, `interruptByParent` | Live child sessions only | No definition catalog exists; agent presets are the named-agent engine |
+| Usage stats | `token-meter`, `session-stats` projections | Yes | via session list | Cache-only: a session never opened has no numbers, which must read as "not measured", never 0 | n/a |
+| Computer Use | none | — | — | — | — |
+
+Host work required before the screens: a controller each for MCP, Hooks and
+Memory; a widened `skills/list`; a persisted user-command engine.
