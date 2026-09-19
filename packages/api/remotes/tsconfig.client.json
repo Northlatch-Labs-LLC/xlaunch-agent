@@ -79,6 +79,9 @@
     },
     {
       "path": "../browser-controller/tsconfig.client.json"
+    },
+    {
+      "path": "../files-controller/tsconfig.client.json"
     }
   ]
 }

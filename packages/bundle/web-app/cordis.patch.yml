@@ -141,6 +141,11 @@
     - id: browser-controller
       name: '@xlaunch/api-browser-controller'
 
+    # Read-only listing and reading of files inside a registered workspace,
+    # for the workbench's Files tool. Confined by realpath to the workspace.
+    - id: files-controller
+      name: '@xlaunch/api-files-controller'
+
     - id: cordis-host-runner
       name: '@xlaunch/cordis-host-runner'
 
@@ -325,6 +330,11 @@
     # on, with the operator's clicks and keys forwarded to it.
     - id: ui-browser
       name: '@xlaunch/client-ui-browser'
+
+    # Files workbench tool: the session's workspace as a tree plus a file
+    # viewer; a file clicked in the transcript opens here.
+    - id: ui-workbench-files
+      name: '@xlaunch/client-ui-workbench-files'
 
     # Background jobs: the session-header list over the jobsBySession mirror.
     - id: ui-jobs

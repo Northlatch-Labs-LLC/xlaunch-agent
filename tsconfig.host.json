@@ -221,6 +221,9 @@
       "path": "./packages/api/browser-controller/tsconfig.host.json"
     },
     {
+      "path": "./packages/api/files-controller/tsconfig.host.json"
+    },
+    {
       "path": "./packages/api/workspace-controller/tsconfig.host.json"
     },
     {

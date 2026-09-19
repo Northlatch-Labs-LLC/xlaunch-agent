@@ -34,5 +34,12 @@ export interface WorkbenchTool {
 
 /** What the registration supplies to the panel. */
 export interface WorkbenchPanelInjected {
-  hooks: { workbenchTools: ObservableSnapshot<readonly WorkbenchTool[]> }
+  hooks: {
+    workbenchTools: ObservableSnapshot<readonly WorkbenchTool[]>
+    workbenchSelection: ObservableSnapshot<string | undefined>
+  }
+  /** Select a tool; the choice is shared with `ctx.workbench`. */
+  select: (toolId: string) => void
+  /** Report whether the frame is showing the panel, for chrome outside it. */
+  reportVisible: (visible: boolean) => void
 }

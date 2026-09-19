@@ -15,6 +15,7 @@ import subagentsRemote from '@xlaunch/subagent/remote'
 import sessionRemote from '@xlaunch/api-session-controller/remote'
 import workspaceRemote from '@xlaunch/api-workspace-controller/remote'
 import browserRemote from '@xlaunch/api-browser-controller/remote'
+import filesRemote from '@xlaunch/api-files-controller/remote'
 import type { ClientRemote } from '@xlaunch/api-gateway/client'
 
 export type { ClientRemote } from '@xlaunch/api-gateway/client'
@@ -35,6 +36,7 @@ export type * from '@xlaunch/api-session-controller/types'
 export type {} from '@xlaunch/api-workspace-controller/remote'
 export type * from '@xlaunch/api-workspace-controller/types'
 export type {} from '@xlaunch/api-browser-controller/remote'
+export type {} from '@xlaunch/api-files-controller/remote'
 export type { SessionJob as JobView } from '@xlaunch/api-session-controller/types'
 // The forwarded-event allowlist's selection seat: without it in the consumer's
 // compilation face `TypertRemoteEvent` is `never` and every `$on` call fails.
@@ -150,7 +152,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     for (const contribution of [
       agentPresetsRemote, commandsRemote, settingsControllerRemote, goalsRemote, llmRemote, dynamicRemote,
       pluginInventoryRemote, messageFeedbackRemote, fileUploadsRemote, sessionReferencesRemote,
-      subagentsRemote, sessionRemote, workspaceRemote, browserRemote,
+      subagentsRemote, sessionRemote, workspaceRemote, browserRemote, filesRemote,
     ]) {
       disposers.push(await ctx.remote.$mount(contribution))
     }

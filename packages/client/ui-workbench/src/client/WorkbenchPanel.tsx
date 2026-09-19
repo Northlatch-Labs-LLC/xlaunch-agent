@@ -8,7 +8,7 @@
  * @module @xlaunch/client-ui-workbench/WorkbenchPanel
  */
 
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { IconCloseOutline16, Tooltip } from '@xlaunch/client-ui-primitives'
 import type {
   InjectFace, PropsLocale, PropsRenderSlots, PropsRuntime,
@@ -18,16 +18,7 @@ import { ToolIcon } from './icons.tsx'
 import css from './WorkbenchPanel.module.css'
 
 /** localStorage key for the last selected tool id. */
-const TOOL_PREF_KEY = 'xlaunch.workbench.tool'
-
-/** Read the last selected tool; storage failures mean no preference. */
-function readToolPreference(): string | undefined {
-  try {
-    return localStorage.getItem(TOOL_PREF_KEY) ?? undefined
-  } catch {
-    return undefined
-  }
-}
+export const TOOL_PREF_KEY = 'xlaunch.workbench.tool'
 
 /** Props composed for the panel. */
 export type WorkbenchPanelProps =
@@ -41,11 +32,15 @@ export type WorkbenchPanelProps =
  * @param props - frame visibility, the tool directory and the render share.
  * @returns the panel.
  */
-export function WorkbenchPanel({ visible, close, useWorkbenchTools, renderSlot, t }: WorkbenchPanelProps) {
+export function WorkbenchPanel({
+  visible, close, useWorkbenchTools, useWorkbenchSelection, select, reportVisible, renderSlot, t,
+}: WorkbenchPanelProps) {
   const tools = useWorkbenchTools(list => list)
-  const [preferred, setPreferred] = useState(readToolPreference)
+  const preferred = useWorkbenchSelection(id => id)
   // A remembered tool that is no longer mounted falls back to the first one.
   const active = tools.find(tool => tool.id === preferred) ?? tools[0]
+
+  useEffect(() => { reportVisible(visible) }, [visible, reportVisible])
 
   useEffect(() => {
     if (active === undefined) return
@@ -64,7 +59,7 @@ export function WorkbenchPanel({ visible, close, useWorkbenchTools, renderSlot, 
               aria-label={tool.label}
               className={css['tool']}
               data-active={tool.id === active?.id || undefined}
-              onClick={() => { setPreferred(tool.id) }}
+              onClick={() => { select(tool.id) }}
             >
               <ToolIcon id={tool.id} />
             </button>

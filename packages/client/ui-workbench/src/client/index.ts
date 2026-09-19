@@ -23,10 +23,20 @@ import type {} from '@xlaunch/client-ui-renderer/client'
 import type {} from '@xlaunch/client-ui-session/client'
 import type { WorkbenchPanelInjected, WorkbenchTool } from './contract.ts'
 import { en, NS, zh, type WorkbenchKey } from './locales.ts'
-import { WorkbenchPanel } from './WorkbenchPanel.tsx'
+import { WorkbenchController, type IWorkbench } from './service.ts'
+import { TOOL_PREF_KEY, WorkbenchPanel } from './WorkbenchPanel.tsx'
+import { WorkbenchEdgeTab, type WorkbenchEdgeTabInjected } from './WorkbenchEdgeTab.tsx'
 import { WorkbenchToggle, type WorkbenchToggleInjected } from './WorkbenchToggle.tsx'
 
 export type { WorkbenchTool, WorkbenchToolOwnerProps } from './contract.ts'
+export type { IWorkbench, WorkbenchFocus } from './service.ts'
+
+declare module '@xlaunch/cordis' {
+  interface Context {
+    /** The operator's workbench: select a tool, or open the panel on a file. */
+    workbench: IWorkbench
+  }
+}
 
 declare module '@xlaunch/client-ui-slots' {
   interface LocaleNamespaceMap {
@@ -64,11 +74,27 @@ export function apply(ctx: ClientContext): void {
     if (!unchanged) workbenchTools.set(next)
   }
 
+  const workbench = new WorkbenchController(() => { ctx.layout.openWorkbench() })
+  // The last tool the operator used comes back after a reload.
+  try {
+    const stored = localStorage.getItem(TOOL_PREF_KEY)
+    if (stored !== null) workbench.select(stored)
+  } catch { /* preference only */ }
+  ctx.effect(() => {
+    const dispose = ctx.reflect.provide('workbench', workbench)
+    // provide()'s disposer settles asynchronously; teardown is fire-and-forget.
+    return () => { void dispose() }
+  }, 'ui-workbench: service')
+
   ctx.slots.inject('workbench', () => ctx.slots.register({
     name: 'workbench',
     locale: NS,
     children: { 'workbench.tool': { kind: 'list', scope: 'session-maybe' } },
-    inject: (): WorkbenchPanelInjected => ({ hooks: { workbenchTools } }),
+    inject: (): WorkbenchPanelInjected => ({
+      hooks: { workbenchTools, workbenchSelection: workbench.selection },
+      select: (toolId) => { workbench.select(toolId) },
+      reportVisible: (visible) => { workbench.visible.set(visible) },
+    }),
   }, WorkbenchPanel))
 
   ctx.effect(() => {
@@ -86,4 +112,18 @@ export function apply(ctx: ClientContext): void {
     label: () => t('toggle'),
     inject: (): WorkbenchToggleInjected => ({ toggle: () => { ctx.layout.toggleWorkbench() } }),
   }, WorkbenchToggle))
+
+  // The start screen has no session header, so the header button alone would
+  // leave the panel unreachable there. The edge tab is always within reach
+  // while the panel is closed and steps aside once it is open.
+  ctx.slots.inject('shell.overlay', () => ctx.slots.register({
+    name: 'shell.overlay',
+    id: 'workbench-edge-tab',
+    order: 10,
+    locale: NS,
+    inject: (): WorkbenchEdgeTabInjected => ({
+      hooks: { workbenchVisible: workbench.visible },
+      open: () => { ctx.layout.openWorkbench() },
+    }),
+  }, WorkbenchEdgeTab))
 }

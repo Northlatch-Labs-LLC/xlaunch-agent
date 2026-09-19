@@ -55,6 +55,9 @@
 }
 
 .frame[data-details-collapsed] .detailsCol {
+  /* Mounted but closed: out of the tab order and the accessibility tree, so a
+     keyboard user never lands on a control they cannot see. */
+  visibility: hidden;
   border-left: none;
 }
 
