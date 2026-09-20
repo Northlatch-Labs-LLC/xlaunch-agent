@@ -15,6 +15,7 @@ import {
   AutomationsPanel, PluginsPanel, TasksPanel,
   type AutomationRow, type PluginRow, type TaskRow, type WorkReading,
 } from './WorkPanels.tsx'
+import { Icon } from './icons.tsx'
 import css from './SidebarSections.module.css'
 
 /** What the registration supplies to these rows. */
@@ -29,6 +30,8 @@ export interface SidebarSectionsInjected {
   loadPlugins: () => Promise<readonly PluginRow[]>
   /** Select one session as current. */
   openSession: (id: string) => void
+  /** Open a task with a request waiting in the composer, unsent; rejects when no task could be opened. */
+  startWith: (request: string) => Promise<void>
 }
 
 /** Props composed for this slot entry. */
@@ -47,7 +50,7 @@ const NO_AUTOMATIONS: WorkReading<AutomationRow> = { rows: [], unread: 0, sessio
  * @returns the rows plus the open panel.
  */
 export function SidebarSections({
-  wide, readArchive, readTasks, readAutomations, loadPlugins, openSession, t,
+  wide, readArchive, readTasks, readAutomations, loadPlugins, openSession, startWith, t,
 }: SidebarSectionsProps) {
   const [panel, setPanel] = useState<PanelId | undefined>(undefined)
   const [archive, setArchive] = useState<readonly ArchiveRow[]>(NO_ARCHIVE)
@@ -77,7 +80,7 @@ export function SidebarSections({
             onClick={() => { setPanel(section.id) }}
           >
             <span className={css['icon']} aria-hidden="true">
-              <i className={section.icon}></i>
+              <Icon name={section.id} />
             </span>
             {wide ? <span className={css['label']}>{label}</span> : null}
           </button>
@@ -95,6 +98,7 @@ export function SidebarSections({
         onClose={close}
         reading={automations}
         onOpenSession={openSession}
+        onRequest={startWith}
         t={t}
       />
       <PluginsPanel open={panel === 'plugins'} onClose={close} load={loadPlugins} t={t} />

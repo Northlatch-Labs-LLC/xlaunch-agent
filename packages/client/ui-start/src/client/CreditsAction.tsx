@@ -11,6 +11,7 @@
  */
 
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@xlaunch/client-ui-slots'
+import { Icon } from './icons.tsx'
 import css from './SidebarSections.module.css'
 
 /** What the registration supplies to this row. */
@@ -45,7 +46,7 @@ export function CreditsAction({ wide, usePortalUrl, t }: CreditsActionProps) {
       title={label}
     >
       <span className={css['icon']} aria-hidden="true">
-        <i className="ri-wallet-3-line"></i>
+        <Icon name="credits" />
       </span>
       {wide ? <span className={css['label']}>{label}</span> : null}
     </a>

@@ -58,7 +58,7 @@ function styleInjectionModule(
  * Everything else under @xlaunch/* is either a module-table entry
  * (external) or a leak the purity gate rejects.
  */
-export const INLINE_SAFE = /^(?:@xlaunch\/(?:file-reference|session|llm|tools|brand|deque|output-retention|typert-protocol|util-crypto|util-values|util-workspace-path)(?:\/|$)|@xlaunch\/token-meter\/client$|@xlaunch\/host-open-in-app\/shared$|@xlaunch\/agent-presets\/display$|@xlaunch\/spill-policy\/notice$)/
+export const INLINE_SAFE = /^(?:@xlaunch\/(?:file-reference|session|llm|tools|brand|deque|output-retention|typert-protocol|util-crypto|util-values|util-workspace-path)(?:\/|$)|@xlaunch\/token-meter\/client$|@xlaunch\/schedule\/client$|@xlaunch\/host-open-in-app\/shared$|@xlaunch\/agent-presets\/display$|@xlaunch\/spill-policy\/notice$)/
 
 /**
  * Vendored framework libraries: rescoped into @xlaunch, so the gate below

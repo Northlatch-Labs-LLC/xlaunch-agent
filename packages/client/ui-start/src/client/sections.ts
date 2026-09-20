@@ -17,14 +17,12 @@ export type PanelId = 'tasks' | 'automations' | 'plugins' | 'archive'
 export interface Section {
   /** Stable identity, used as the React key, the panel key, and the locale suffix. */
   readonly id: PanelId
-  /** Remix icon class shown on the row. */
-  readonly icon: string
 }
 
 /** Rows in display order. */
 export const SECTIONS: readonly Section[] = [
-  { id: 'tasks', icon: 'ri-checkbox-multiple-line' },
-  { id: 'automations', icon: 'ri-timer-flash-line' },
-  { id: 'plugins', icon: 'ri-puzzle-line' },
-  { id: 'archive', icon: 'ri-archive-line' },
+  { id: 'tasks' },
+  { id: 'automations' },
+  { id: 'plugins' },
+  { id: 'archive' },
 ]

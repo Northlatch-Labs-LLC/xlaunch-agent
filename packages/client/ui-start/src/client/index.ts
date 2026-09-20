@@ -204,6 +204,7 @@ export function apply(ctx: ClientContext): void {
         readAutomations,
         loadPlugins,
         openSession: (id) => { ctx.sessions.open(id as SessionId) },
+        startWith: request => ctx.conversation.startWith(request),
       }),
     }, SidebarSections),
   )

@@ -3,6 +3,7 @@
  * @module @xlaunch/schedule
  */
 
+import { MIN_EVERY_INTERVAL_SECONDS } from './limits.ts'
 import { SessionLogOffset } from '@xlaunch/session'
 import type { SessionEvent, SessionLogOffset as SessionLogOffsetType } from '@xlaunch/session'
 import type {
@@ -22,7 +23,7 @@ import type {
 export const SCHEDULE_CHANGE_VERSION = 1 as const
 
 /** Fixed v1 lower bound for a fixed-rate reminder. */
-export const MIN_EVERY_INTERVAL_SECONDS = 300
+export { MIN_EVERY_INTERVAL_SECONDS } from './limits.ts'
 
 const MIN_FOUR_DIGIT_YEAR_MS = Date.parse('0001-01-01T00:00:00.000Z')
 const MAX_FOUR_DIGIT_YEAR_MS = Date.parse('9999-12-31T23:59:59.999Z')

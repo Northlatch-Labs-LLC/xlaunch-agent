@@ -88,3 +88,34 @@
   margin-top: 3px;
   accent-color: var(--xl-alias-brand-primary);
 }
+
+/* Two fields side by side: an amount and its unit. */
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.problem {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--xl-alias-label-error);
+}
+
+.submit {
+  appearance: none;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--xl-alias-label-primary);
+  color: var(--xl-alias-bg-layer-3);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.submit:focus-visible {
+  outline: 2px solid var(--xl-alias-brand-primary);
+  outline-offset: 1px;
+}

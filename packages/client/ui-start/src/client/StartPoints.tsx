@@ -12,6 +12,7 @@
 
 import type { PropsLocale, PropsRuntime } from '@xlaunch/client-ui-slots'
 import { CAPABILITIES } from './capabilities.ts'
+import { Icon } from './icons.tsx'
 import css from './StartPoints.module.css'
 
 /** Props composed for this slot entry. */
@@ -39,7 +40,7 @@ export function StartPoints({ start, t }: StartPointsProps) {
             onClick={() => { start?.(capability.request) }}
           >
             <span className={css['icon']} aria-hidden="true">
-              <i className={capability.icon}></i>
+              <Icon name={capability.id} size={15} />
             </span>
             <span className={css['label']}>{t(`card.${capability.id}` as 'card.ship')}</span>
           </button>

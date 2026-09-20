@@ -16,6 +16,7 @@
 import { useEffect, useState } from 'react'
 import { Modal } from '@xlaunch/client-ui-primitives'
 import type { TranslateNS } from '@xlaunch/client-ui-slots'
+import { NewAutomation } from './NewAutomation.tsx'
 import css from './RailPanels.module.css'
 
 /** One open task, with the session it belongs to. */
@@ -138,11 +139,13 @@ export function TasksPanel({ open, onClose, reading, onOpenSession, t }: {
  * @param props - open state, close action, the reading, the reopen action and the locale seat.
  * @returns the dialog.
  */
-export function AutomationsPanel({ open, onClose, reading, onOpenSession, t }: {
+export function AutomationsPanel({ open, onClose, reading, onOpenSession, onRequest, t }: {
   open: boolean
   onClose: () => void
   reading: WorkReading<AutomationRow>
   onOpenSession: (id: string) => void
+  /** Open a task with a request waiting in the composer; rejects when none could be opened. */
+  onRequest: (request: string) => Promise<void>
   t: T
 }) {
   const groups = bySession(reading.rows)
@@ -183,6 +186,14 @@ export function AutomationsPanel({ open, onClose, reading, onOpenSession, t }: {
         </section>
       ))}
       <Coverage reading={reading} t={t} />
+      <h3 className={css['groupTitle']}>{t('automation.new')}</h3>
+      <NewAutomation
+        t={t}
+        onRequest={async (request) => {
+          await onRequest(request)
+          onClose()
+        }}
+      />
     </Modal>
   )
 }
