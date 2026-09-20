@@ -38,9 +38,11 @@
   flex: 1 1 auto;
   min-height: 0;
   overflow: auto;
-  border: 1px solid var(--xl-alias-border-l2);
+  border: 0.5px solid var(--xl-alias-border-l2);
   border-radius: 8px;
   background: var(--xl-alias-bg-layer-2);
+  --xlaunch-scrollbar-thumb: var(--xl-alias-scrollbar-bg-l2);
+  --xlaunch-scrollbar-thumb-hover: var(--xl-alias-scrollbar-hover-l2);
 }
 
 .stage:focus-visible {
@@ -73,6 +75,7 @@
   vertical-align: middle;
   background: var(--xl-alias-label-tertiary);
   border-radius: 50%;
+  corner-shape: round;
 }
 
 .liveDot[data-live] {

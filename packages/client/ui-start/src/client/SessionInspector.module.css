@@ -71,6 +71,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  corner-shape: round;
   border: 1px solid var(--xl-alias-label-tertiary);
 }
 
@@ -91,7 +92,7 @@
 
 .card {
   padding: 10px 12px;
-  border: 1px solid var(--xl-alias-border-l2);
+  border: 0.5px solid var(--xl-alias-border-l2);
   border-radius: 8px;
   background: var(--xl-alias-bg-layer-2);
 }
@@ -131,7 +132,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 8px 0;
-  border-bottom: 1px solid var(--xl-alias-border-l2);
+  border-bottom: 0.5px solid var(--xl-alias-border-l2);
   font-size: 13px;
 }
 

@@ -1,7 +1,8 @@
 .content {
   max-height: min(60vh, 32rem);
   overflow-y: auto;
-  scrollbar-color: var(--xl-alias-scrollbar-bg-l2) transparent;
+  --xlaunch-scrollbar-thumb: var(--xl-alias-scrollbar-bg-l2);
+  --xlaunch-scrollbar-thumb-hover: var(--xl-alias-scrollbar-hover-l2);
 }
 
 .note {
@@ -44,7 +45,7 @@
 
 .item {
   padding: 10px 12px;
-  border: 1px solid var(--xl-alias-border-l2);
+  border: 0.5px solid var(--xl-alias-border-l2);
   border-radius: 8px;
   background: var(--xl-alias-bg-layer-2);
 }
@@ -72,7 +73,7 @@
 .when {
   margin: 8px 0 0;
   padding-left: 10px;
-  border-left: 2px solid var(--xl-alias-border-l2);
+  border-left: 0.5px solid var(--xl-alias-border-l2);
   font-size: 12px;
   line-height: 1.55;
   color: var(--xl-alias-label-tertiary);
@@ -128,6 +129,7 @@
   width: 8px;
   height: 8px;
   border-radius: 50%;
+  corner-shape: round;
   border: 1px solid var(--xl-alias-label-tertiary);
 }
 
@@ -158,7 +160,7 @@
   justify-content: space-between;
   gap: 16px;
   padding: 8px 0;
-  border-bottom: 1px solid var(--xl-alias-border-l2);
+  border-bottom: 0.5px solid var(--xl-alias-border-l2);
   font-size: 13px;
 }
 
@@ -201,7 +203,7 @@ button.groupTitle:hover {
   line-height: 1.5;
   color: var(--xl-alias-label-primary);
   background: var(--xl-alias-bg-layer-2);
-  border: 1px solid var(--xl-alias-border-l2);
+  border: 0.5px solid var(--xl-alias-border-l2);
   border-radius: 8px;
 }
 
@@ -235,7 +237,7 @@ button.groupTitle:hover {
   align-items: baseline;
   justify-content: space-between;
   padding: 6px 0;
-  border-bottom: 1px solid var(--xl-alias-border-l2);
+  border-bottom: 0.5px solid var(--xl-alias-border-l2);
 }
 
 .pluginName {
@@ -257,7 +259,7 @@ button.groupTitle:hover {
   font-size: 13px;
   color: var(--xl-alias-label-primary);
   background: var(--xl-alias-bg-layer-2);
-  border: 1px solid var(--xl-alias-border-l2);
+  border: 0.5px solid var(--xl-alias-border-l2);
   border-radius: 8px;
 }
 
