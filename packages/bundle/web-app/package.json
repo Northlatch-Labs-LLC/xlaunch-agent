@@ -33,6 +33,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "xlaunch": {
     "bundle": {
       "patch": "./cordis.patch.yml"

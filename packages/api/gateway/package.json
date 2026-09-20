@@ -50,6 +50,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "dependencies": {
     "@xlaunch/deque": "workspace:^",
     "@xlaunch/timeout": "workspace:^",

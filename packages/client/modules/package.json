@@ -41,6 +41,7 @@
     "watch": "tsdown --watch"
   },
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "devDependencies": {
     "@xlaunch/cordis-plugin-loader": "workspace:^",
     "@xlaunch/host-webserver": "workspace:^",

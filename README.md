@@ -1,21 +1,30 @@
 # Xlaunch
 
-Xlaunch (`xlaunch`) is an open-source, plugin-based coding agent harness. It ships a Web UI, a TypeScript SDK, and an ACP server, all assembled from the same `@xlaunch/*` plugin packages.
+Xlaunch (`xlaunch`) is an AI agent that runs on your own computer. Give it a job and it does the work: it reads and writes files, runs the shell, browses the web, hands parts of the job to other agents, and keeps working on a schedule while you are away. It asks before it acts when you want it to, and every session is recorded.
 
-It is built on an **everything-is-a-plugin** architecture and powered by the third-party [Cordis](https://github.com/cordiverse/cordis) framework, whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
+It ships a Web UI, a TypeScript SDK, and an ACP server, all assembled from the same `@xlaunch/*` plugin packages. It is built on an **everything-is-a-plugin** architecture and powered by the third-party [Cordis](https://github.com/cordiverse/cordis) framework, whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
 
-## Developer preview
+Xlaunch is a product of Northlatch Labs LLC, released under the MIT licence.
 
-Xlaunch is in _developer preview_ and iterating rapidly. **THERE WILL BE COMPATIBILITY-BREAKING CHANGES.**
+## Install
 
-Review the [safety notice](SAFETY.md) before running the project.
-
-## Run
-
-Run from a repository checkout:
+Xlaunch needs Node.js 22.19 or newer.
 
 ```sh
-git clone <your-fork-or-mirror-of-this-repository> xlaunch
+npm install -g @xlaunch/cli
+xlaunch web
+```
+
+`xlaunch web` starts the Web UI at `http://127.0.0.1:3080` and opens it in your browser. On first run it asks for your Xlaunch Gateway address and key.
+
+## Experimental
+
+Xlaunch is experimental software and moves fast: behaviour and configuration can change between releases. Read the [safety notice](SAFETY.md) before you run it; the agent can run commands on your computer.
+
+## Run from a checkout
+
+```sh
+git clone https://github.com/Northlatch-Labs-LLC/xlaunch-agent.git xlaunch
 cd xlaunch
 pnpm install
 pnpm run build

@@ -26,6 +26,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "dependencies": {
     "@xlaunch/session-format": "workspace:^",
     "@xlaunch/session-format-v0-to-v1": "workspace:^",

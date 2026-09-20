@@ -35,7 +35,6 @@
   },
   "files": [
     "lib/index.js",
-    "lib/client.js",
     "lib/types/**/*.js",
     "lib/types/**/*.d.ts",
     "lib/typert.host.js",
@@ -44,6 +43,7 @@
     "lib/typert.remote-client.d.ts"
   ],
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "peerDependencies": {
     "@xlaunch/cordis": "workspace:^",
     "@xlaunch/settings": "workspace:^",

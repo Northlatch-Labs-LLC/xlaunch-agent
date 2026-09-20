@@ -36,6 +36,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "peerDependencies": {
     "@xlaunch/agent": "workspace:^",
     "@xlaunch/invariants": "workspace:^",

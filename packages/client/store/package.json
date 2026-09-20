@@ -22,6 +22,7 @@
     "./package.json": "./package.json"
   },
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "dependencies": {
     "immer": "^10.1.1",
     "zustand": "~4.4.7"

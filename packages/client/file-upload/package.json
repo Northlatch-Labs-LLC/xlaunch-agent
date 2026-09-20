@@ -51,6 +51,7 @@
     "watch": "tsdown --watch"
   },
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "files": [
     "lib/index.js",
     "lib/client.js",

@@ -33,6 +33,7 @@
     }
   },
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "dependencies": {
     "@xlaunch/credentials": "workspace:^",
     "@xlaunch/schemastery": "workspace:^",

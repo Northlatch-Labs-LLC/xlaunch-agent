@@ -60,6 +60,7 @@
     "lib/typert.remote-client.d.ts"
   ],
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "peerDependencies": {
     "@xlaunch/cordis": "workspace:^"
   },

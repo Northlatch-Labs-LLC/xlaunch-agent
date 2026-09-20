@@ -35,6 +35,7 @@
     "watch": "tsdown --watch"
   },
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "dependencies": {
     "@xlaunch/native-command": "workspace:^",
     "@xlaunch/subprocess": "workspace:^",

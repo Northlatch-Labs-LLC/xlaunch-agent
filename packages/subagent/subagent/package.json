@@ -52,6 +52,7 @@
     "lib/typert.remote-client.d.ts"
   ],
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "dependencies": {
     "@xlaunch/brand": "workspace:^",
     "@xlaunch/util-values": "workspace:^",

@@ -22,6 +22,7 @@
     "./package.json": "./package.json"
   },
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "devDependencies": {
     "@xlaunch/cordis-plugin-loader": "workspace:^",
     "@xlaunch/client-modules": "workspace:^",

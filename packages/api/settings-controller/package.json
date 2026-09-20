@@ -43,6 +43,7 @@
     "lib/typert.remote-client.d.ts"
   ],
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "dependencies": {
     "@xlaunch/schemastery": "workspace:^",
     "zod": "^4.4.3"

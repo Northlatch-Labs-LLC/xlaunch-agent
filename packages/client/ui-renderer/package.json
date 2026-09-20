@@ -40,6 +40,7 @@
     "watch": "tsdown --watch"
   },
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "dependencies": {
     "use-sync-external-store": "1.2.0"
   },

@@ -26,6 +26,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "dependencies": {
     "execa": "^10.0.0",
     "tsx": "^4.22.4"

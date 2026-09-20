@@ -34,6 +34,7 @@
     "watch": "tsdown --watch"
   },
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/Northlatch-Labs-LLC/xlaunch-agent.git",

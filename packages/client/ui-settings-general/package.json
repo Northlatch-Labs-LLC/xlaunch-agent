@@ -42,6 +42,7 @@
     "watch": "tsdown --watch"
   },
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "dependencies": {
     "@xlaunch/schemastery": "workspace:^",
     "clsx": "^2.0.0"

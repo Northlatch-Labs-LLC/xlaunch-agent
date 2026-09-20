@@ -26,6 +26,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "dependencies": {
     "@vscode/ripgrep": "^1.18.0",
     "@xlaunch/schemastery": "workspace:^"

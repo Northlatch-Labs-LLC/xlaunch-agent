@@ -36,6 +36,7 @@
     "postinstall": "node scripts/ensure-spawn-helper.mjs"
   },
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "peerDependencies": {
     "@xlaunch/subprocess": "workspace:^",
     "@xlaunch/timeout": "workspace:^",

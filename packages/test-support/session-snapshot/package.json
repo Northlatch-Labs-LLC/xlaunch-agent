@@ -26,6 +26,7 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
+  "author": "Northlatch Labs LLC",
   "dependencies": {
     "@agentclientprotocol/sdk": "1.4.0",
     "@xlaunch/cordis-plugin-include": "workspace:*",
