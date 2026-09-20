@@ -15,7 +15,7 @@ import type { ReactNode } from 'react'
 import type {
   PropsLocale, PropsRenderSlots, PropsRuntime, PropsStore,
 } from '@xlaunch/client-ui-slots'
-import { computeColumns, SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT, WORKBENCH_MAX } from './columns.ts'
+import { SIDEBAR_AUTO_COLLAPSE, SIDEBAR_DEFAULT, solveFrame, WORKBENCH_MAX } from './columns.ts'
 import { DocumentTitle } from './DocumentTitle.tsx'
 import type { createLayoutStore } from './stores.ts'
 import css from './AppFrame.module.css'
@@ -161,16 +161,20 @@ export function AppFrame({
   // absorbs the squeeze.
   const narrow = viewport < SIDEBAR_AUTO_COLLAPSE
   useEffect(() => { actions.setNarrow(narrow) }, [actions, narrow])
-  const sidebarCollapsed = narrow ? !panels.narrowExpanded : panels.sidebar === 0
-  const sidebarPreference = sidebarCollapsed
+  const sidebarChosenCollapsed = narrow ? !panels.narrowExpanded : panels.sidebar === 0
+  const sidebarPreference = sidebarChosenCollapsed
     ? 0
     : panels.sidebar === 0 ? SIDEBAR_DEFAULT : panels.sidebar
   // Details is tied to a session and covers the workbench while open; the
   // workbench needs no session and keeps its own, wider range.
   const detailsOpen = detailsSession !== undefined && panels.details !== 0
-  const cols = detailsOpen
-    ? computeColumns(viewport, sidebarPreference, panels.details)
-    : computeColumns(viewport, sidebarPreference, panels.workbench, WORKBENCH_MAX)
+  const solved = detailsOpen
+    ? solveFrame(viewport, sidebarPreference, panels.details)
+    : solveFrame(viewport, sidebarPreference, panels.workbench, WORKBENCH_MAX)
+  const cols = solved.columns
+  // An open right column that needs the room folds the sidebar to its rail
+  // for this frame; the sidebar renders as the rail it was given.
+  const sidebarCollapsed = sidebarChosenCollapsed || solved.sidebarFolded
   const workbenchVisible = !detailsOpen && cols.details > 0
 
   // The workbench preference outlives a reload: restored once on mount, then

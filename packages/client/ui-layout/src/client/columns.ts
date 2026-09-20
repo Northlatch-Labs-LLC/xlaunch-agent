@@ -3,9 +3,11 @@
  * Chain order is fixed by contract: keep center >= CENTER_MIN by shrinking
  * details, then auto-closing it (derived zero width — preferred width
  * preferences are never rewritten, so widening the window restores them).
- * The sidebar never concedes: its rendered width is always the drag
- * preference (or the collapsed rail), and center absorbs any remaining
- * deficit as the last resort. Inputs are the layout store's plain width
+ * Inside computeColumns the sidebar never concedes: its rendered width is the
+ * drag preference (or the collapsed rail), and center absorbs any remaining
+ * deficit as the last resort. solveFrame adds the one exception on top: an
+ * open right column that would otherwise auto-close folds the sidebar to its
+ * rail instead. Inputs are the layout store's plain width
  * preferences (0 = closed); a closed sidebar resolves to the fixed
  * SIDEBAR_COLLAPSED control rail while closed details resolve to zero width.
  * The SIDEBAR_AUTO_COLLAPSE breakpoint is consumed by AppFrame, which decides
@@ -43,6 +45,30 @@ export const WORKBENCH_MIN = 360
 export const WORKBENCH_MAX = 1100
 /** Workbench width before any user drag. */
 export const WORKBENCH_DEFAULT = 560
+
+/** One frame's widths, and whether the sidebar was folded to make room for the right column. */
+export interface FrameSolution { columns: Columns; sidebarFolded: boolean }
+
+/**
+ * Solve one frame, letting an open right column claim the sidebar's room.
+ *
+ * A person who opens the workbench or the details column asked to see it. When
+ * it cannot fit beside the expanded sidebar, the sidebar folds to its rail for
+ * that frame rather than the requested column closing without a word. The fold
+ * is derived like every other concession: no preference is rewritten, so
+ * widening the window or closing the column restores the sidebar.
+ * @param viewport - available frame width in px.
+ * @param sidebar - sidebar width preference in px (0 = collapsed to the rail).
+ * @param right - right-column width preference in px (0 = closed).
+ * @param max - the right column's clamp ceiling.
+ * @returns the widths, and whether the sidebar must render as the rail.
+ */
+export function solveFrame(viewport: number, sidebar: number, right: number, max = DETAILS_MAX): FrameSolution {
+  const columns = computeColumns(viewport, sidebar, right, max)
+  if (right === 0 || sidebar === 0 || columns.details > 0) return { columns, sidebarFolded: false }
+  const folded = computeColumns(viewport, 0, right, max)
+  return folded.details > 0 ? { columns: folded, sidebarFolded: true } : { columns, sidebarFolded: false }
+}
 
 /**
  * Clamp a panel width into its contract range.

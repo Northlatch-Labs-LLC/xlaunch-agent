@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import {
   CENTER_MIN, clampWidth, computeColumns,
-  DETAILS_DEFAULT, DETAILS_MIN, SIDEBAR_COLLAPSED, SIDEBAR_DEFAULT, SIDEBAR_MIN,
+  DETAILS_DEFAULT, DETAILS_MIN, SIDEBAR_COLLAPSED, SIDEBAR_DEFAULT, SIDEBAR_MIN, solveFrame,
+  WORKBENCH_DEFAULT, WORKBENCH_MAX,
 } from '@xlaunch/client-ui-layout/src/client/columns.ts'
 
 // Numeric preference form (0 = closed); helpers keep the scenario names readable.
@@ -83,6 +84,52 @@ describe('computeColumns', () => {
     const restored = computeColumns(1920, open(SIDEBAR_DEFAULT), open(DETAILS_DEFAULT))
     expect(restored.details).toBe(DETAILS_DEFAULT)
     expect(restored.sidebar).toBe(SIDEBAR_DEFAULT)
+  })
+})
+
+describe('solveFrame', () => {
+  // The smallest frame where the right column fits beside the default sidebar.
+  const fitsBesideSidebar = SIDEBAR_DEFAULT + CENTER_MIN + DETAILS_MIN
+
+  it('leaves the sidebar alone while the right column fits beside it', () => {
+    expect(solveFrame(fitsBesideSidebar, open(SIDEBAR_DEFAULT), open(WORKBENCH_DEFAULT), WORKBENCH_MAX))
+      .toEqual({
+        columns: { sidebar: SIDEBAR_DEFAULT, center: CENTER_MIN, details: DETAILS_MIN },
+        sidebarFolded: false,
+      })
+  })
+
+  it('one pixel narrower: the sidebar folds to its rail and the workbench stays open', () => {
+    const viewport = fitsBesideSidebar - 1
+    // Without the fold this frame closes the workbench the person just opened.
+    expect(computeColumns(viewport, open(SIDEBAR_DEFAULT), open(WORKBENCH_DEFAULT), WORKBENCH_MAX).details).toBe(0)
+    expect(solveFrame(viewport, open(SIDEBAR_DEFAULT), open(WORKBENCH_DEFAULT), WORKBENCH_MAX))
+      .toEqual({
+        // The freed room goes to the workbench; the center stays at its floor.
+        columns: {
+          sidebar: SIDEBAR_COLLAPSED,
+          center: CENTER_MIN,
+          details: viewport - SIDEBAR_COLLAPSED - CENTER_MIN,
+        },
+        sidebarFolded: true,
+      })
+  })
+
+  it('a closed right column never folds the sidebar, however narrow the frame', () => {
+    expect(solveFrame(700, open(SIDEBAR_DEFAULT), closed(WORKBENCH_DEFAULT), WORKBENCH_MAX).sidebarFolded).toBe(false)
+  })
+
+  it('too narrow even with the rail: the right column closes and the sidebar keeps its preference', () => {
+    const viewport = SIDEBAR_COLLAPSED + CENTER_MIN + DETAILS_MIN - 1
+    expect(solveFrame(viewport, open(SIDEBAR_DEFAULT), open(WORKBENCH_DEFAULT), WORKBENCH_MAX))
+      .toEqual({
+        columns: { sidebar: SIDEBAR_DEFAULT, center: viewport - SIDEBAR_DEFAULT, details: 0 },
+        sidebarFolded: false,
+      })
+  })
+
+  it('an already collapsed sidebar is not reported as folded', () => {
+    expect(solveFrame(1000, closed(SIDEBAR_DEFAULT), open(WORKBENCH_DEFAULT), WORKBENCH_MAX).sidebarFolded).toBe(false)
   })
 })
 
