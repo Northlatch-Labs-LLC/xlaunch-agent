@@ -52,6 +52,8 @@ export interface ElementRef {
   readonly name: string
   /** Current value for form controls. */
   readonly value?: string
+  /** Whether the control is inside the viewport right now; one that is not needs scrolling to be seen. */
+  readonly inView: boolean
 }
 
 /** What every operation reports back: the page as it now stands. */
@@ -72,6 +74,8 @@ export interface PageRead extends PageState {
   readonly elements: readonly ElementRef[]
   /** True when `text` was cut at the cap. */
   readonly truncated: boolean
+  /** True when the page holds more controls than one read lists; the far end of the page was dropped. */
+  readonly elementsTruncated: boolean
 }
 
 /** A captured frame, for the pane and for the model's eyes. */

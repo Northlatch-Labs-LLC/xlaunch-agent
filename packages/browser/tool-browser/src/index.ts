@@ -38,6 +38,58 @@ export const Config: z<Config> = z.object({
   maxChars: z.number().step(1).min(1).default(DEFAULT_MAX_CHARS),
 })
 
+/** What one call reports, as the output schema declares it. */
+interface BrowserValue {
+  pageId?: string
+  url?: string
+  title?: string
+  text?: string
+  truncated?: boolean
+  elementsTruncated?: boolean
+  captured?: boolean
+  closed?: boolean
+  elements?: { ref: string; role: string; name: string; value?: string; inView: boolean }[]
+  pages?: { pageId: string; url: string; title: string }[]
+}
+
+/**
+ * Write one result as the model reads it.
+ *
+ * The rendered text is ALL the model receives of a call, so a read must carry
+ * the page itself: a numbered table of the controls, one line each, with the
+ * ref a later `click` or `type` names, then the page text. One short line per
+ * control costs a fraction of the same table as JSON, and the model decides
+ * faster over it. Controls on screen come first; the ones below the fold are
+ * marked, so the model knows a scroll is needed before it can see them.
+ * @param action - the action that ran.
+ * @param value - the structured outcome.
+ * @returns the model-facing text.
+ */
+export function renderForModel(action: string, value: BrowserValue): string {
+  if (value.closed === true) return 'Closed the page.'
+  if (value.pages !== undefined) {
+    if (value.pages.length === 0) return 'No pages are open. Use `open` with a URL.'
+    return value.pages.map(page => `${page.pageId}  ${page.title}  ${page.url}`).join('\n')
+  }
+  const head = `${action} -> pageId ${value.pageId ?? ''} | ${value.title ?? ''} | ${value.url ?? ''}`
+  if (value.captured === true) return `${head}\nThe frame is shown to the person in the browser panel. Use \`read\` to see the page yourself.`
+  if (value.elements === undefined) return `${head}\nThe page may have changed. Use \`read\` before the next click or type.`
+
+  const lines = [head, '', 'CONTROLS (use the ref with click or type):']
+  if (value.elements.length === 0) lines.push('(none)')
+  for (const element of value.elements) {
+    const label = element.name === '' ? '(no name)' : element.name
+    const filled = element.value === undefined ? '' : ` = ${JSON.stringify(element.value)}`
+    lines.push(`[${element.ref}] ${element.role}  ${label}${filled}${element.inView ? '' : '  (below the fold)'}`)
+  }
+  if (value.elementsTruncated === true) {
+    lines.push('(more controls exist further down the page than one read lists; scroll with press PageDown and read again)')
+  }
+  lines.push('', 'TEXT:', value.text ?? '')
+  if (value.truncated === true) lines.push('(text cut at the cap; scroll and read again for the rest)')
+  return lines.join('\n')
+}
+
 /** Every operation the single tool exposes. */
 const ACTIONS = ['open', 'navigate', 'read', 'click', 'type', 'press', 'screenshot', 'close', 'pages'] as const
 
@@ -52,10 +104,12 @@ export function apply(ctx: Context, config: Config = {}): void {
   ctx.tools.register(defineTool({
     name: 'browser',
     description:
-      'Drive a real Chromium browser. `open` a URL, `read` the page as text plus addressable '
-      + 'elements, `click`/`type` using a ref from the latest read, `press` a key, `screenshot` '
-      + 'the viewport, `pages` to list what is open, `close` when done. Refs go stale whenever the '
-      + 'page changes — read again after any click or navigation.',
+      'Drive a real Chromium browser. `open` a URL, then `click`/`type` using a ref from the '
+      + 'latest result, `press` a key (PageDown scrolls), `navigate` to another URL. Every one of '
+      + 'those returns the page as it stands afterwards: a table of controls with their refs, then '
+      + 'the text, so there is no need to `read` after an action. Use `read` only to look again '
+      + 'without acting. Refs belong to the result they came from; always use the newest. '
+      + '`screenshot` shows the person the viewport, `pages` lists what is open, `close` when done.',
     parameters: {
       action: {
         type: 'string', required: true, enum: [...ACTIONS],
@@ -80,6 +134,7 @@ export function apply(ctx: Context, config: Config = {}): void {
           title: { type: 'string' },
           text: { type: 'string' },
           truncated: { type: 'boolean' },
+          elementsTruncated: { type: 'boolean' },
           captured: { type: 'boolean' },
           closed: { type: 'boolean' },
           elements: {
@@ -92,6 +147,7 @@ export function apply(ctx: Context, config: Config = {}): void {
                 role: { type: 'string', required: true },
                 name: { type: 'string', required: true },
                 value: { type: 'string' },
+                inView: { type: 'boolean', required: true },
               },
             },
           },
@@ -109,16 +165,7 @@ export function apply(ctx: Context, config: Config = {}): void {
           },
         },
       },
-      render: (args, value) => [{
-        type: 'text',
-        text: value.closed === true
-          ? 'Closed the page.'
-          : value.pages !== undefined
-            ? `${value.pages.length} page(s) open.`
-            : `${args.action} → ${value.title ?? ''} (${value.url ?? ''})`
-              + (value.elements === undefined ? '' : ` · ${value.elements.length} elements`)
-              + (value.truncated === true ? ' · text truncated' : ''),
-      }],
+      render: (args, value) => [{ type: 'text', text: renderForModel(args.action, value) }],
     },
     async execute(args, exec) {
       const action = args.action
@@ -133,6 +180,26 @@ export function apply(ctx: Context, config: Config = {}): void {
         return value
       }
 
+      /** Read the page and shape it for the output schema. */
+      const readPage = async (pageId: string): Promise<BrowserValue> => {
+        const read = await ctx.browser.read(PageId(pageId), maxChars)
+        return {
+          pageId: String(read.pageId),
+          url: read.url,
+          title: read.title,
+          text: read.text,
+          truncated: read.truncated,
+          elementsTruncated: read.elementsTruncated,
+          elements: read.elements.map(element => ({
+            ref: element.ref,
+            role: element.role,
+            name: element.name,
+            inView: element.inView,
+            ...element.value === undefined ? {} : { value: element.value },
+          })),
+        }
+      }
+
       /** Flatten a page state to the wire shape; `pageId` is branded on the seam. */
       const state = (value: { pageId: string; url: string; title: string }) => ({
         pageId: String(value.pageId), url: value.url, title: value.title,
@@ -140,30 +207,24 @@ export function apply(ctx: Context, config: Config = {}): void {
 
       try {
         switch (action) {
+          // Each acting call answers with the page as it stands afterwards, so
+          // the model never spends a second call finding out what its action did.
           case 'open':
-            return state(await ctx.browser.open(owner, need('url')))
+            return await readPage(String((await ctx.browser.open(owner, need('url'))).pageId))
           case 'navigate':
-            return state(await ctx.browser.navigate(PageId(need('pageId')), need('url')))
-          case 'read': {
-            const read = await ctx.browser.read(PageId(need('pageId')), maxChars)
-            return {
-              ...state(read),
-              text: read.text,
-              truncated: read.truncated,
-              elements: read.elements.map(element => ({
-                ref: element.ref,
-                role: element.role,
-                name: element.name,
-                ...element.value === undefined ? {} : { value: element.value },
-              })),
-            }
-          }
+            await ctx.browser.navigate(PageId(need('pageId')), need('url'))
+            return await readPage(need('pageId'))
+          case 'read':
+            return await readPage(need('pageId'))
           case 'click':
-            return state(await ctx.browser.click(PageId(need('pageId')), need('ref')))
+            await ctx.browser.click(PageId(need('pageId')), need('ref'))
+            return await readPage(need('pageId'))
           case 'type':
-            return state(await ctx.browser.type(PageId(need('pageId')), need('ref'), need('text')))
+            await ctx.browser.type(PageId(need('pageId')), need('ref'), need('text'))
+            return await readPage(need('pageId'))
           case 'press':
-            return state(await ctx.browser.press(PageId(need('pageId')), need('key')))
+            await ctx.browser.press(PageId(need('pageId')), need('key'))
+            return await readPage(need('pageId'))
           case 'screenshot': {
             // The bytes stay out of the tool result: an inline PNG would blow
             // the context on every capture. The pane shows the frame; the model

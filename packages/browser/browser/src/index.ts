@@ -82,6 +82,13 @@ export interface BrowserRuntimeConfig {
  */
 const LIVE_FRAME_QUALITY = 60
 
+/**
+ * Most controls one read lists. The table rides in the model's context on
+ * every read, so a page with thousands of links must not be able to fill it;
+ * a read that hit this reports `elementsTruncated`.
+ */
+const READ_MAX_ELEMENTS = 250
+
 const DEFAULTS = {
   headless: true,
   width: 1280,
@@ -299,14 +306,41 @@ export class BrowserRuntime extends Service implements BrowserService {
 
   async read(pageId: PageId, maxChars: number): Promise<PageRead> {
     const entry = this.entryOf(pageId)
-    const harvested = await entry.page.evaluate((cap: number) => {
+    // A read that follows a click may land while the next document is still
+    // arriving. Waiting for its DOM costs nothing on a settled page and keeps
+    // the read from describing a half-built one. A page that never settles is
+    // still read as it stands: a slow third-party script must not blind the agent.
+    await entry.page.waitForLoadState('domcontentloaded', { timeout: this.settings.actionTimeoutMs }).catch(() => {})
+    // One round trip: the controls, the text, the address and the title are
+    // read in a single evaluation, so they describe the same instant of the
+    // page. A second call for the title could already see a different page.
+    const harvested = await entry.page.evaluate(({ cap, maxElements }: { cap: number; maxElements: number }) => {
       const SELECTOR = 'a,button,input,textarea,select,summary,[role],[onclick],[contenteditable="true"]'
-      const nodes = [...document.querySelectorAll(SELECTOR)]
-      const out: { ref: string; role: string; name: string; value?: string }[] = []
-      nodes.forEach((node, index) => {
+      const viewportHeight = window.innerHeight
+      const viewportWidth = window.innerWidth
+      const seen: { el: HTMLElement; index: number; inView: boolean; top: number }[] = []
+      ;[...document.querySelectorAll(SELECTOR)].forEach((node, index) => {
         const el = node as HTMLElement
         const rect = el.getBoundingClientRect()
         if (rect.width === 0 && rect.height === 0) return
+        // A control nobody can see or use is noise in the table and a wasted
+        // decision for the model.
+        const style = window.getComputedStyle(el)
+        if (style.visibility === 'hidden' || style.display === 'none' || style.pointerEvents === 'none') return
+        if (el.closest('[aria-hidden="true"],[inert]') !== null) return
+        if ((el as HTMLButtonElement).disabled === true) return
+        const inView = rect.bottom > 0 && rect.right > 0 && rect.top < viewportHeight && rect.left < viewportWidth
+        seen.push({ el, index, inView, top: rect.top })
+      })
+      // What is on screen comes first, top to bottom; the rest follows in
+      // document order. The cap then drops the far end of the page, not the
+      // part the reader is looking at.
+      seen.sort((left, right) => (
+        left.inView === right.inView ? (left.inView ? left.top - right.top : left.index - right.index) : left.inView ? -1 : 1
+      ))
+      for (const stale of document.querySelectorAll('[data-xlaunch-ref]')) stale.removeAttribute('data-xlaunch-ref')
+      const out: { ref: string; role: string; name: string; value?: string; inView: boolean }[] = []
+      for (const { el, index, inView } of seen.slice(0, maxElements)) {
         const ref = `ref_${index}`
         el.setAttribute('data-xlaunch-ref', ref)
         const value = (el as HTMLInputElement).value
@@ -316,26 +350,37 @@ export class BrowserRuntime extends Service implements BrowserService {
           ?? el.getAttribute('title')
           ?? el.innerText
           ?? ''
-        ).trim().slice(0, 120)
+        ).replace(/\s+/g, ' ').trim().slice(0, 120)
         out.push({
           ref,
-          role: el.getAttribute('role') ?? el.tagName.toLowerCase(),
+          role: el.getAttribute('role') ?? (el as HTMLInputElement).type ?? el.tagName.toLowerCase(),
           name,
+          inView,
           ...typeof value === 'string' && value.length > 0 ? { value: value.slice(0, 120) } : {},
         })
-      })
+      }
       const raw = document.body.innerText ?? ''
-      return { elements: out, text: raw.slice(0, cap), truncated: raw.length > cap }
-    }, maxChars)
+      return {
+        url: location.href,
+        title: document.title,
+        elements: out,
+        elementsTruncated: seen.length > maxElements,
+        text: raw.slice(0, cap),
+        truncated: raw.length > cap,
+      }
+    }, { cap: maxChars, maxElements: READ_MAX_ELEMENTS })
 
     entry.refs = new Map(harvested.elements.map(
       (element: ElementRef) => [element.ref, `[data-xlaunch-ref="${element.ref}"]`],
     ))
     return {
-      ...await this.stateOf(entry),
+      pageId: entry.id,
+      url: harvested.url,
+      title: harvested.title,
       text: harvested.text,
       elements: harvested.elements,
       truncated: harvested.truncated,
+      elementsTruncated: harvested.elementsTruncated,
     }
   }
 
