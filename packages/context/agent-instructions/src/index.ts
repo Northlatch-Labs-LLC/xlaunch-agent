@@ -35,7 +35,10 @@ export const inject = ['sessionProjections']
 export {
   discoverBaselineInstructionFiles,
   loadBaselineInstructions,
+  userGlobalInstructionFile,
 } from './files.ts'
+export { DEFAULT_MAX_SOURCE_BYTES, resolveDiscoveryConfig } from './config.ts'
+export type { ResolvedDiscoveryConfig } from './config.ts'
 export type {
   InstructionFile,
   LoadedInstructionFile,

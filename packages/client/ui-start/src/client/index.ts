@@ -21,7 +21,15 @@ import type { SessionId } from '@xlaunch/session/types'
 import type {} from '@xlaunch/token-meter/client'
 import type {} from '@xlaunch/session-stats/types'
 import { SessionInspector, type SessionInspectorInjected } from './SessionInspector.tsx'
+import { readRemote, RemoteReadingStore, SettingFieldStore } from './capability-state.ts'
+import {
+  CommandsSection, type CommandsSectionInjected, type UserCommandsSettings,
+} from './CommandsSection.tsx'
+import { HooksSection, type HookGroupEntry, type HooksSectionInjected, type HooksSettings } from './HooksSection.tsx'
 import { McpServersSection, type McpServersSectionInjected } from './McpServersSection.tsx'
+import { MemorySection, type MemorySectionInjected } from './MemorySection.tsx'
+import { MemorySettingsController } from './memory-controller.ts'
+import { SubagentsSection, type SubagentRunRow, type SubagentsSectionInjected } from './SubagentsSection.tsx'
 import {
   MCP_SERVERS_NS, McpServersSettingsController, type McpServersSettings, type McpStatusState,
 } from './mcp-servers-controller.ts'
@@ -264,6 +272,168 @@ export function apply(ctx: ClientContext): void {
         hooks: { mcpServers: mcpServers.state },
       }),
     }, McpServersSection))
+  })
+
+  ctx.inject(['remote.userCommands'], (scoped) => {
+    const reading = new RemoteReadingStore(() => readRemote(() => scoped.remote.userCommands.status()))
+    const field = new SettingFieldStore(
+      scoped.settingsScope.bind<UserCommandsSettings>({ namespace: 'user-commands' }), 'commands')
+    scoped.effect(() => () => {
+      reading.dispose()
+      field.dispose()
+    }, 'ui-start: commands settings')
+    scoped.effect(
+      () => scoped.remote.$on('user-commands/change', () => { void reading.reload() }),
+      'ui-start: user command invalidations',
+    )
+    scoped.slots.inject('settings.section', () => scoped.slots.register({
+      name: 'settings.section',
+      id: 'commands',
+      order: 45,
+      label: () => t('commands.nav'),
+      locale: NS,
+      inject: (): CommandsSectionInjected => ({
+        reload: () => { void reading.reload() },
+        add: (entry) => {
+          void field.write(
+            [...field.stored() ?? [], entry],
+            stored => stored?.some(command => command.name === entry.name) === true,
+          )
+        },
+        remove: (name) => {
+          void field.write(
+            (field.stored() ?? []).filter(command => command.name !== name),
+            stored => stored?.some(command => command.name === name) !== true,
+          )
+        },
+        hooks: { userCommands: reading.state, userCommandsField: field.state },
+      }),
+    }, CommandsSection))
+  })
+
+  ctx.inject(['remote.hooks'], (scoped) => {
+    const reading = new RemoteReadingStore(() => readRemote(() => scoped.remote.hooks.status()))
+    const field = new SettingFieldStore(scoped.settingsScope.bind<HooksSettings>({ namespace: 'hooks' }), 'hooks')
+    scoped.effect(() => () => {
+      reading.dispose()
+      field.dispose()
+    }, 'ui-start: hooks settings')
+    scoped.effect(
+      () => scoped.remote.$on('hooks/change', () => { void reading.reload() }),
+      'ui-start: hook invalidations',
+    )
+    const groupsOf = (map: Record<string, HookGroupEntry[]> | undefined, event: string): HookGroupEntry[] =>
+      [...map?.[event] ?? []]
+    scoped.slots.inject('settings.section', () => scoped.slots.register({
+      name: 'settings.section',
+      id: 'hooks',
+      order: 50,
+      label: () => t('hooks.nav'),
+      locale: NS,
+      inject: (): HooksSectionInjected => ({
+        reload: () => { void reading.reload() },
+        add: (hook) => {
+          const before = groupsOf(field.stored(), hook.event)
+          const group: HookGroupEntry = {
+            ...hook.matcher === undefined ? {} : { matcher: hook.matcher },
+            hooks: [{
+              type: 'command',
+              command: hook.command,
+              ...hook.timeoutSec === undefined ? {} : { timeout: hook.timeoutSec },
+            }],
+          }
+          void field.write(
+            { ...field.stored(), [hook.event]: [...before, group] },
+            stored => groupsOf(stored, hook.event).length === before.length + 1,
+          )
+        },
+        remove: (event, index) => {
+          const before = groupsOf(field.stored(), event)
+          const kept = before.filter((_, position) => position !== index)
+          // An event left with no group is dropped from the map, not stored empty.
+          const others = Object.entries(field.stored() ?? {}).filter(([name]) => name !== event)
+          const next = Object.fromEntries(kept.length === 0 ? others : [...others, [event, kept]])
+          void field.write(next, stored => groupsOf(stored, event).length === kept.length)
+        },
+        hooks: { hooksStatus: reading.state, hooksField: field.state },
+      }),
+    }, HooksSection))
+  })
+
+  ctx.inject(['remote.memory'], (scoped) => {
+    const memory = new MemorySettingsController({
+      readProjects: () => scoped.workspaces.list.getSnapshot().items
+        .map(item => ({ workspaceId: String(item.workspaceId), title: item.title })),
+      subscribeProjects: listener => scoped.workspaces.list.subscribe(listener),
+      readFiles: workspaceId => readRemote(
+        () => scoped.remote.memory.files(workspaceId === undefined ? {} : { workspaceId })),
+      readFile: async (workspaceId, path) => {
+        const read = await readRemote(
+          () => scoped.remote.memory.read({ path, ...workspaceId === undefined ? {} : { workspaceId } }))
+        return read.kind === 'ready' ? { kind: 'ready', value: read.value.content } : read
+      },
+      writeFile: (workspaceId, path, content) => readRemote(
+        () => scoped.remote.memory.write({ path, content, ...workspaceId === undefined ? {} : { workspaceId } })),
+    })
+    scoped.effect(() => () => { memory.dispose() }, 'ui-start: memory settings')
+    scoped.slots.inject('settings.section', () => scoped.slots.register({
+      name: 'settings.section',
+      id: 'memory',
+      order: 55,
+      label: () => t('memory.nav'),
+      locale: NS,
+      inject: (): MemorySectionInjected => ({
+        selectProject: (workspaceId) => { memory.selectProject(workspaceId) },
+        reload: () => { void memory.reload() },
+        open: (file) => { void memory.open(file) },
+        edit: (draft) => { memory.edit(draft) },
+        save: () => { void memory.save() },
+        closeEditor: () => { memory.close() },
+        hooks: { memory: memory.state },
+      }),
+    }, MemorySection))
+  })
+
+  ctx.inject(['remote.subagentProviders'], (scoped) => {
+    const providers = new RemoteReadingStore(() => readRemote(() => scoped.remote.subagentProviders.list()))
+    scoped.effect(() => () => { providers.dispose() }, 'ui-start: subagents settings')
+    // Child runs ride the session list. uSES contract: the same rows are
+    // returned until the list publishes a new snapshot.
+    let runsSource: unknown
+    let runs: readonly SubagentRunRow[] = []
+    const subagentRuns: SubagentsSectionInjected['hooks']['subagentRuns'] = {
+      getSnapshot: () => {
+        const source = scoped.sessions.list.getSnapshot()
+        if (source !== runsSource) {
+          runsSource = source
+          runs = source.ids.flatMap((id) => {
+            const summary = source.byId[id]
+            if (summary === undefined || summary.origin !== 'subagent' || summary.parentId === undefined) return []
+            return [{
+              sessionId: id,
+              title: summary.displayTitle,
+              parentSessionId: summary.parentId,
+              parentTitle: source.byId[summary.parentId]?.displayTitle,
+              running: summary.running,
+            }]
+          })
+        }
+        return runs
+      },
+      subscribe: listener => scoped.sessions.list.subscribe(listener),
+    }
+    scoped.slots.inject('settings.section', () => scoped.slots.register({
+      name: 'settings.section',
+      id: 'subagents',
+      order: 60,
+      label: () => t('subagents.nav'),
+      locale: NS,
+      inject: (): SubagentsSectionInjected => ({
+        reload: () => { void providers.reload() },
+        openSession: (id) => { scoped.sessions.open(id as SessionId) },
+        hooks: { subagentProviders: providers.state, subagentRuns },
+      }),
+    }, SubagentsSection))
   })
 
   ctx.slots.inject('settings.section', () => ctx.slots.register({

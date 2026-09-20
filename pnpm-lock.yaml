@@ -220,6 +220,9 @@ importers:
       '@xlaunch/home-paths':
         specifier: workspace:^
         version: link:../../packages/util/home-paths
+      '@xlaunch/hook-protocol':
+        specifier: workspace:^
+        version: link:../../packages/hooks/hook-protocol
       '@xlaunch/hooks-claude-code':
         specifier: workspace:^
         version: link:../../packages/hooks/hooks-claude-code
@@ -668,6 +671,12 @@ importers:
 
   packages/api/capabilities-controller:
     dependencies:
+      '@xlaunch/agent-instructions':
+        specifier: workspace:^
+        version: link:../../context/agent-instructions
+      '@xlaunch/hooks-claude-code':
+        specifier: workspace:^
+        version: link:../../hooks/hooks-claude-code
       '@xlaunch/mcp-client':
         specifier: workspace:^
         version: link:../../mcp/mcp-client
@@ -687,15 +696,27 @@ importers:
       '@xlaunch/client-connection':
         specifier: workspace:^
         version: link:../../client/connection
+      '@xlaunch/commands':
+        specifier: workspace:^
+        version: link:../../interaction/commands
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
+      '@xlaunch/llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
       '@xlaunch/settings':
         specifier: workspace:^
         version: link:../../settings/settings
+      '@xlaunch/subagent':
+        specifier: workspace:^
+        version: link:../../subagent/subagent
       '@xlaunch/tools':
         specifier: workspace:^
         version: link:../../core/tools
+      '@xlaunch/workspace':
+        specifier: workspace:^
+        version: link:../../workspace/workspace
 
   packages/api/files-controller:
     dependencies:

@@ -8,13 +8,28 @@
  */
 
 import type { Context } from '@xlaunch/cordis'
+import { HooksController } from './hooks.ts'
 import { McpServersController } from './mcp-servers.ts'
+import { MemoryController } from './memory.ts'
+import { SubagentProvidersController } from './subagent-providers.ts'
+import { UserCommandsController } from './user-commands.ts'
 
 export type * from './types.ts'
 export {
   assertServiceableMcpServers, MCP_SERVERS_SETTINGS_NAMESPACE, McpServersController, McpServersSettingsSchema,
 } from './mcp-servers.ts'
 export type { McpServersSettings } from './mcp-servers.ts'
+export {
+  assertServiceableHooks, HOOKS_SETTINGS_NAMESPACE, HooksController, HooksSettingsSchema,
+} from './hooks.ts'
+export type { HookCommandEntry, HookGroupEntry, HooksSettings } from './hooks.ts'
+export { MemoryController } from './memory.ts'
+export { SubagentProvidersController } from './subagent-providers.ts'
+export {
+  ARGUMENTS_PLACEHOLDER, assertServiceableUserCommands, expandPrompt, USER_COMMANDS_SETTINGS_NAMESPACE,
+  UserCommandsController, UserCommandsSettingsSchema,
+} from './user-commands.ts'
+export type { UserCommandEntry, UserCommandsSettings } from './user-commands.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'api-capabilities-controller'
@@ -28,4 +43,8 @@ export const inject = ['typert']
  */
 export function apply(ctx: Context): void {
   ctx.plugin(McpServersController)
+  ctx.plugin(UserCommandsController)
+  ctx.plugin(HooksController)
+  ctx.plugin(MemoryController)
+  ctx.plugin(SubagentProvidersController)
 }

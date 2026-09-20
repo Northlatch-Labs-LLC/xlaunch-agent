@@ -484,7 +484,9 @@ export async function probeScopeInstruction(
   if (info?.type !== 'file') return { kind: 'absent' }
   const file: ProbedInstructionFile = {
     absolutePath,
-    displayPath: directory === USER_GLOBAL_DIRECTORY ? userGlobalDisplayPath(resolved.xlaunchHome) : relativeDisplay(projectRoot, absolutePath),
+    displayPath: directory === USER_GLOBAL_DIRECTORY
+      ? userGlobalDisplayPath(resolved.xlaunchHome)
+      : relativeDisplay(projectRoot, absolutePath),
     target,
     version: info.version,
     ...info.size === undefined ? {} : { size: info.size },
@@ -514,6 +516,16 @@ export async function readScopeInstruction(
     content,
     version: file.version,
   }
+}
+
+/**
+ * The fixed user-global instruction file of one harness home, whether or not
+ * it exists yet.
+ * @param xlaunchHome - resolved harness home.
+ * @returns its absolute and model-facing paths.
+ */
+export function userGlobalInstructionFile(xlaunchHome: string): InstructionFile {
+  return { absolutePath: join(xlaunchHome, USER_GLOBAL_FILE), displayPath: userGlobalDisplayPath(xlaunchHome) }
 }
 
 function userGlobalDisplayPath(xlaunchHome: string): string {

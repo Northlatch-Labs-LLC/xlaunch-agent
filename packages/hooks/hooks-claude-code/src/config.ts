@@ -8,7 +8,8 @@
 
 import { matcherDiagnostic, type MatcherGroup } from '@xlaunch/hook-protocol'
 
-const CLAUDE_EVENTS = [
+/** The Claude Code hook events this bridge runs, in lifecycle order. */
+export const CLAUDE_EVENTS = [
   'SessionStart',
   'UserPromptSubmit',
   'PreToolUse',
@@ -17,6 +18,9 @@ const CLAUDE_EVENTS = [
   'SubagentStart',
   'SubagentStop',
 ] as const
+
+/** Events with no matcher subject; a matcher written on one is discarded. */
+export const MATCHERLESS_EVENTS: readonly (typeof CLAUDE_EVENTS[number])[] = ['UserPromptSubmit', 'Stop']
 
 /** A parsed CC config: event name → its matcher groups (command hooks only). */
 export type ClaudeCodeHookConfig = Record<string, MatcherGroup[]>
@@ -106,7 +110,7 @@ export function parseClaudeCodeConfig(raw: unknown, vars: SubstitutionVars = {})
         })
       }
       if (commands.length === 0) continue
-      const matcher = event === 'UserPromptSubmit' || event === 'Stop'
+      const matcher = MATCHERLESS_EVENTS.includes(event)
         ? undefined
         : typeof group.matcher === 'string' ? group.matcher : undefined
       const diagnostic = matcherDiagnostic(matcher, 'claude-code')

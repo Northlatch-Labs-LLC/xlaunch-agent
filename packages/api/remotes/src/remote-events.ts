@@ -6,7 +6,7 @@
  * type-only.
  */
 
-// Type-only: declares the `mcp-servers/change` Host event forwarded below.
+// Type-only: declares the capability change events forwarded below.
 import type {} from '@xlaunch/api-capabilities-controller/types'
 import type {} from '@xlaunch/api-session-controller/remote-events'
 // Type-only: declares the `skills/change` Host event forwarded below.
@@ -33,9 +33,11 @@ export const API_REMOTE_FORWARDED_EVENTS = [
   { event: 'cordis/dynamic-retract', mode: 'emit' },
   { event: 'cordis/inspect-query', mode: 'emit' },
   { event: 'cordis/inspect-query-resolved', mode: 'emit' },
+  { event: 'hooks/change', mode: 'emit' },
   { event: 'llm/adapters-updated', mode: 'emit' },
   { event: 'mcp-servers/change', mode: 'emit' },
   { event: 'settings/document-updated', mode: 'emit' },
   { event: 'skills/change', mode: 'emit' },
+  { event: 'user-commands/change', mode: 'emit' },
   { event: 'user-questions/request', mode: 'waterfall' },
 ] as const satisfies readonly TypertForwardableEventEntry[]

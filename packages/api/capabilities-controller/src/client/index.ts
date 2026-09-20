@@ -10,7 +10,19 @@
  */
 
 export type {
+  HookCommandValue,
+  HookGroupValue,
+  HooksStatusValue,
   McpServerStatusValue,
   McpServerValue,
   McpServersStatusValue,
+  MemoryFileValue,
+  MemoryFilesRequest,
+  MemoryFilesValue,
+  MemoryReadRequest,
+  MemoryReadValue,
+  MemoryWriteRequest,
+  SubagentProvidersValue,
+  UserCommandValue,
+  UserCommandsStatusValue,
 } from '../types.ts'

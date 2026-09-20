@@ -35,6 +35,9 @@ import {
 import type { SubagentRunId } from '@xlaunch/subagent'
 import { parseClaudeCodeConfig, type ClaudeCodeHookConfig } from './config.ts'
 
+export { CLAUDE_EVENTS, MATCHERLESS_EVENTS, parseClaudeCodeConfig } from './config.ts'
+export type { ClaudeCodeHookConfig, ParsedClaudeConfig, SkippedHook } from './config.ts'
+
 export const name = 'hooks-claude-code'
 // `shell` runs hooks and `sessionProjections` supplies turn numbers; the rest
 // are read opportunistically via ctx.get so a deployment can omit them.
@@ -48,8 +51,15 @@ export interface Config {
    * launch cwd, so one config applies to the whole process.
    * TODO(per-session-hook-config): per-session discovery of a project-local
    * `hooks.json` from each `session/new.cwd`.
+   * Set this or {@link hooks}, not both.
    */
-  configPath: string
+  configPath?: string
+  /**
+   * The hook config itself, in the same event-to-matcher-group shape a
+   * `hooks.json` holds. For an owner that keeps the hooks somewhere other than
+   * a file of its own, such as a settings document.
+   */
+  hooks?: Record<string, unknown>
   /**
    * Replaces `${CLAUDE_PLUGIN_ROOT}` in command strings (the plugin's root dir).
    */
@@ -69,7 +79,8 @@ export interface Config {
 }
 
 export const Config: z<Config> = z.object({
-  configPath: z.string().required(),
+  configPath: z.string(),
+  hooks: z.dict(z.any()),
   pluginRoot: z.string(),
   projectDir: z.string(),
   defaultTimeoutMs: z.number().default(DEFAULT_HOOK_TIMEOUT_MS),
@@ -99,8 +110,20 @@ export function apply(ctx: Context, config: Config): void {
   const defaultTimeoutMs = config.defaultTimeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS
   // Parse once at load. A read or parse failure logs and registers nothing.
   let parsed: ClaudeCodeHookConfig = {}
+  // The schema resolves an omitted `hooks` to an empty map, so "inline hooks
+  // were given" means a non-empty one.
+  const inline = config.hooks !== undefined && Object.keys(config.hooks).length > 0
+  if (config.configPath !== undefined && inline) {
+    throw new Error('hooks-claude-code: set configPath or hooks, not both')
+  }
+  if (config.configPath === undefined && config.hooks === undefined) {
+    throw new Error('hooks-claude-code: set configPath or hooks')
+  }
+  const origin = config.configPath === undefined ? 'the inline hooks' : `hook config "${config.configPath}"`
   try {
-    const raw: unknown = JSON.parse(readFileSync(config.configPath, 'utf8'))
+    const raw: unknown = config.configPath === undefined
+      ? config.hooks
+      : JSON.parse(readFileSync(config.configPath, 'utf8'))
     const result = parseClaudeCodeConfig(raw, {
       ...config.pluginRoot !== undefined ? { pluginRoot: config.pluginRoot } : {},
       ...config.projectDir !== undefined ? { projectDir: config.projectDir } : {},
@@ -110,7 +133,7 @@ export function apply(ctx: Context, config: Config): void {
       ctx.logger.warn(`hooks-claude-code: skipping unsupported "${s.type}" hook on ${s.event} (only command hooks run)`)
     }
   } catch (error: unknown) {
-    ctx.logger.warn(`hooks-claude-code: could not load hook config "${config.configPath}": ${String(error)} — no hooks registered`)
+    ctx.logger.warn(`hooks-claude-code: could not load ${origin}: ${String(error)} — no hooks registered`)
     return
   }
 

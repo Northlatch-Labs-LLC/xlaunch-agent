@@ -11,7 +11,8 @@ import { resolveXlaunchHome } from '@xlaunch/home-paths'
 const DEFAULT_PROJECT_ROOT_MARKERS = ['.git'] as const
 const DEFAULT_INSTRUCTION_FILE_CANDIDATES = ['AGENTS.md', 'CLAUDE.md'] as const
 const DEFAULT_LOCAL_INSTRUCTION_FILE_CANDIDATES = ['AGENTS.local.md', 'CLAUDE.local.md'] as const
-const DEFAULT_MAX_SOURCE_BYTES = 1_048_576
+/** Most UTF-8 bytes read from one instruction file unless configured otherwise; a larger file is ignored. */
+export const DEFAULT_MAX_SOURCE_BYTES = 1_048_576
 const RESERVED_PATH_SEGMENTS = new Set(['', '.', '..'])
 
 /** User-facing workspace instruction loader configuration. */
