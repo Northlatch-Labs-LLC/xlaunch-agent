@@ -147,6 +147,13 @@
       name: '@xlaunch/api-files-controller'
 
     # Host side of the Settings pages that manage capabilities (MCP servers).
+    # Desktop control for the machine the harness runs on. Mounted but OFF: the
+    # `computer` tool exists only after a person enables it in Settings, and
+    # every pointer or keyboard action asks for approval unless they switch
+    # that off too.
+    - id: computer-use
+      name: '@xlaunch/computer-use'
+
     - id: capabilities-controller
       name: '@xlaunch/api-capabilities-controller'
 

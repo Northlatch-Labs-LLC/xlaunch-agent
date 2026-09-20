@@ -136,6 +136,26 @@ export interface MemoryWriteRequest {
   readonly content: string
 }
 
+/** Where Computer Use stands on the machine the harness runs on. */
+export interface ComputerUseStatusValue {
+  /** The operating system, as Node names it. */
+  readonly platform: string
+  /** Whether this operating system has a driver. */
+  readonly supported: boolean
+  readonly enabled: boolean
+  readonly confirmActions: boolean
+  /** Whether the `computer` tool is registered right now. */
+  readonly toolRegistered: boolean
+  /**
+   * The operating system's consent answers. Absent on an unsupported
+   * platform; `ok: false` when the system could not be asked, which is never
+   * to be read as a refusal or a grant.
+   */
+  readonly consent?:
+    | { readonly ok: true; readonly screenRecording: boolean; readonly accessibility: boolean }
+    | { readonly ok: false; readonly error: string }
+}
+
 /** The subagent providers this deployment registered. */
 export interface SubagentProvidersValue {
   readonly providers: readonly string[]

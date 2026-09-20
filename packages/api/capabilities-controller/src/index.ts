@@ -8,6 +8,7 @@
  */
 
 import type { Context } from '@xlaunch/cordis'
+import { ComputerUseController } from './computer-use.ts'
 import { HooksController } from './hooks.ts'
 import { McpServersController } from './mcp-servers.ts'
 import { MemoryController } from './memory.ts'
@@ -23,6 +24,7 @@ export {
   assertServiceableHooks, HOOKS_SETTINGS_NAMESPACE, HooksController, HooksSettingsSchema,
 } from './hooks.ts'
 export type { HookCommandEntry, HookGroupEntry, HooksSettings } from './hooks.ts'
+export { ComputerUseController } from './computer-use.ts'
 export { MemoryController } from './memory.ts'
 export { SubagentProvidersController } from './subagent-providers.ts'
 export {
@@ -47,4 +49,5 @@ export function apply(ctx: Context): void {
   ctx.plugin(HooksController)
   ctx.plugin(MemoryController)
   ctx.plugin(SubagentProvidersController)
+  ctx.plugin(ComputerUseController)
 }

@@ -190,6 +190,9 @@ importers:
       '@xlaunch/compaction-tool-result-pruner':
         specifier: workspace:^
         version: link:../../packages/compaction/compaction-tool-result-pruner
+      '@xlaunch/computer-use':
+        specifier: workspace:^
+        version: link:../../packages/computer/computer-use
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../vendor/cordis
@@ -699,6 +702,9 @@ importers:
       '@xlaunch/commands':
         specifier: workspace:^
         version: link:../../interaction/commands
+      '@xlaunch/computer-use':
+        specifier: workspace:^
+        version: link:../../computer/computer-use
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
@@ -828,6 +834,9 @@ importers:
       '@xlaunch/commands':
         specifier: workspace:^
         version: link:../../interaction/commands
+      '@xlaunch/computer-use':
+        specifier: workspace:^
+        version: link:../../computer/computer-use
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
@@ -4375,6 +4384,28 @@ importers:
       '@xlaunch/token-meter':
         specifier: workspace:^
         version: link:../../llm/token-meter
+
+  packages/computer/computer-use:
+    dependencies:
+      '@xlaunch/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@xlaunch/attachment':
+        specifier: workspace:^
+        version: link:../../attachment/attachment
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@xlaunch/llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@xlaunch/settings':
+        specifier: workspace:^
+        version: link:../../settings/settings
+      '@xlaunch/tools':
+        specifier: workspace:^
+        version: link:../../core/tools
 
   packages/context/agent-instructions:
     dependencies:

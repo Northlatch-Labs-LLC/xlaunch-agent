@@ -66,3 +66,25 @@
   outline: 2px solid var(--xl-alias-brand-primary);
   outline-offset: 1px;
 }
+
+/* A switch with its label and one line of explanation beside it. */
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.toggle > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle input {
+  margin-top: 3px;
+  accent-color: var(--xl-alias-brand-primary);
+}

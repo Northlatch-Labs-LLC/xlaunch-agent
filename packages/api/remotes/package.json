@@ -86,6 +86,7 @@
     "@xlaunch/api-browser-controller": "workspace:^",
     "@xlaunch/api-files-controller": "workspace:^",
     "@xlaunch/skill": "workspace:^",
-    "@xlaunch/api-capabilities-controller": "workspace:^"
+    "@xlaunch/api-capabilities-controller": "workspace:^",
+    "@xlaunch/computer-use": "workspace:^"
   }
 }

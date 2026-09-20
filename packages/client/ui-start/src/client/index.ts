@@ -21,10 +21,13 @@ import type { SessionId } from '@xlaunch/session/types'
 import type {} from '@xlaunch/token-meter/client'
 import type {} from '@xlaunch/session-stats/types'
 import { SessionInspector, type SessionInspectorInjected } from './SessionInspector.tsx'
-import { readRemote, RemoteReadingStore, SettingFieldStore } from './capability-state.ts'
+import { readRemote, RemoteReadingStore, SettingFieldStore, type SettingFieldState } from './capability-state.ts'
 import {
   CommandsSection, type CommandsSectionInjected, type UserCommandsSettings,
 } from './CommandsSection.tsx'
+import {
+  ComputerUseSection, type ComputerUseSectionInjected, type ComputerUseSettings,
+} from './ComputerUseSection.tsx'
 import { HooksSection, type HookGroupEntry, type HooksSectionInjected, type HooksSettings } from './HooksSection.tsx'
 import { McpServersSection, type McpServersSectionInjected } from './McpServersSection.tsx'
 import { MemorySection, type MemorySectionInjected } from './MemorySection.tsx'
@@ -392,6 +395,63 @@ export function apply(ctx: ClientContext): void {
         hooks: { memory: memory.state },
       }),
     }, MemorySection))
+  })
+
+  ctx.inject(['remote.computerUse'], (scoped) => {
+    const status = new RemoteReadingStore(() => readRemote(() => scoped.remote.computerUse.status()))
+    const scope = scoped.settingsScope.bind<ComputerUseSettings>({ namespace: 'computer-use' })
+    const enabled = new SettingFieldStore(scope, 'enabled')
+    const confirmActions = new SettingFieldStore(scope, 'confirmActions')
+    const maxImageWidth = new SettingFieldStore(scope, 'maxImageWidth')
+    const fields = [enabled, confirmActions, maxImageWidth]
+    scoped.effect(() => () => {
+      status.dispose()
+      for (const field of fields) field.dispose()
+    }, 'ui-start: computer use settings')
+    scoped.effect(
+      () => scoped.remote.$on('computer-use/change', () => { void status.reload() }),
+      'ui-start: computer use invalidations',
+    )
+    // One write state for the page: the three fields share a section, so they
+    // are available and writable together, and any one may be saving or refused.
+    let merged: SettingFieldState | undefined
+    const computerUseField: ComputerUseSectionInjected['hooks']['computerUseField'] = {
+      getSnapshot: () => {
+        const states = fields.map(field => field.state.getSnapshot())
+        const first = states[0] as SettingFieldState
+        const next = {
+          available: first.available,
+          writable: first.writable,
+          saving: states.some(state => state.saving),
+          rejected: states.some(state => state.rejected),
+        }
+        if (merged === undefined || merged.available !== next.available || merged.writable !== next.writable
+          || merged.saving !== next.saving || merged.rejected !== next.rejected) merged = next
+        return merged
+      },
+      subscribe: (listener) => {
+        const offs = fields.map(field => field.state.subscribe(listener))
+        return () => { for (const off of offs) off() }
+      },
+    }
+    scoped.slots.inject('settings.section', () => scoped.slots.register({
+      name: 'settings.section',
+      id: 'computer-use',
+      order: 13,
+      label: () => t('computer.nav'),
+      locale: NS,
+      inject: (): ComputerUseSectionInjected => ({
+        reload: () => { void status.reload() },
+        setEnabled: (value) => { void enabled.write(value, stored => stored === value) },
+        setConfirmActions: (value) => { void confirmActions.write(value, stored => stored === value) },
+        setMaxImageWidth: (value) => { void maxImageWidth.write(value, stored => stored === value) },
+        hooks: {
+          computerUseStatus: status.state,
+          computerUseSettings: { getSnapshot: () => scope.getSnapshot().value, subscribe: listener => scope.subscribe(listener) },
+          computerUseField,
+        },
+      }),
+    }, ComputerUseSection))
   })
 
   ctx.inject(['remote.subagentProviders'], (scoped) => {

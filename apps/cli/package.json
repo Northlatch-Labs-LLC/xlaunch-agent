@@ -106,7 +106,8 @@
     "js-yaml": "^4.2.0",
     "node-addon-require-builtin": "^0.1.4",
     "@xlaunch/api-capabilities-controller": "workspace:^",
-    "@xlaunch/hook-protocol": "workspace:^"
+    "@xlaunch/hook-protocol": "workspace:^",
+    "@xlaunch/computer-use": "workspace:^"
   },
   "devDependencies": {
     "@agentclientprotocol/sdk": "1.4.0",

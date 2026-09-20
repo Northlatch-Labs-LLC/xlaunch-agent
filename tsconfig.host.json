@@ -356,6 +356,9 @@
       "path": "./packages/browser/tool-browser"
     },
     {
+      "path": "./packages/computer/computer-use"
+    },
+    {
       "path": "./packages/schedule/schedule"
     },
     {
