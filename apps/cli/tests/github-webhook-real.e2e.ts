@@ -330,7 +330,7 @@ async function sendGitHubDelivery(origin: string): Promise<Response> {
     repository: { full_name: 'xlaunch/xlaunch' },
     pull_request: {
       title: 'Real CLI webhook e2e',
-      html_url: 'https://github.com/xlaunch/xlaunch/pull/4242',
+      html_url: 'https://github.com/Northlatch-Labs-LLC/xlaunch-agent/pull/4242',
       draft: false,
       user: { login: 'octocat' },
       base: { ref: 'master', sha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },

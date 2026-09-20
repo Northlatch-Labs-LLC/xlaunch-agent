@@ -422,7 +422,7 @@ const MARKDOWN_FIXTURE = [
   '| history | rendered |',
   '| streaming | stable |',
   '',
-  '[Xlaunch](https://github.com/xlaunch/xlaunch)',
+  '[Xlaunch](https://github.com/Northlatch-Labs-LLC/xlaunch-agent)',
   '',
   '```ts',
   'const markdown = true',
@@ -569,7 +569,7 @@ const WEB_SEARCH_META = {
   answer: 'Xlaunch is a plugin-based agent harness on vendored Cordis where **every capability is a plugin**.',
   sources: [
     {
-      url: 'https://github.com/xlaunch/xlaunch',
+      url: 'https://github.com/Northlatch-Labs-LLC/xlaunch-agent',
       title: 'Xlaunch — plugin-based agent harness',
       snippet: 'Everything is a plugin: session, tools, agent-loop, and LLM adapters all mount on the same Cordis context.',
       publishedAt: '2026-07-01',

@@ -34,7 +34,7 @@
   "license": "MIT",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "url": "git+https://github.com/Northlatch-Labs-LLC/xlaunch-agent.git",
     "directory": "packages/client/ui-browser"
   },
   "publishConfig": {

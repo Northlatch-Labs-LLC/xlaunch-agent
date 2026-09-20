@@ -90,4 +90,4 @@ One caveat worth knowing early: a config entry whose module cannot be **resolved
 
 Next: [Lifecycle and effects](02-lifecycle-and-effects.md) — what happens when a plugin unloads.
 
-[![](https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square)](https://github.com/xlaunch/xlaunch)
+[![](https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square)](https://github.com/Northlatch-Labs-LLC/xlaunch-agent)

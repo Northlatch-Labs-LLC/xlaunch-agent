@@ -93,4 +93,4 @@ Service names live in one flat namespace per application. Prefix or namespace yo
 
 Next: [Events](04-events.md) — communication without a shared service.
 
-[![](https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square)](https://github.com/xlaunch/xlaunch)
+[![](https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square)](https://github.com/Northlatch-Labs-LLC/xlaunch-agent)

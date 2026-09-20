@@ -108,4 +108,4 @@ needs-timer is PENDING — a required service is missing
 
 Next: [Into the harness](07-into-the-harness.md) — the same patterns against real harness services.
 
-[![](https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square)](https://github.com/xlaunch/xlaunch)
+[![](https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square)](https://github.com/Northlatch-Labs-LLC/xlaunch-agent)

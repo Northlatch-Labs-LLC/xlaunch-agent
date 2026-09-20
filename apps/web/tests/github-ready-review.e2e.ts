@@ -132,7 +132,7 @@ describe.skipIf(MODE === 'record')('web e2e: GitHub ready-for-review', () => {
       repository: { full_name: 'xlaunch/xlaunch' },
       pull_request: {
         title: 'Fix session replay',
-        html_url: 'https://github.com/xlaunch/xlaunch/pull/314',
+        html_url: 'https://github.com/Northlatch-Labs-LLC/xlaunch-agent/pull/314',
         draft: false,
         user: { login: 'octocat' },
         base: { ref: 'master', sha: 'aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa' },

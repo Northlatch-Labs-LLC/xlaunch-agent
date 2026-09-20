@@ -21,7 +21,7 @@ describe('APP_IDENTITY', () => {
     expect(APP_IDENTITY).toEqual({
       product: 'xlaunch',
       version: manifest.version,
-      url: 'https://github.com/xlaunch/xlaunch',
+      url: 'https://github.com/Northlatch-Labs-LLC/xlaunch-agent',
     })
   })
 })
@@ -29,7 +29,7 @@ describe('APP_IDENTITY', () => {
 describe('userAgent', () => {
   it('renders product/version with the +url comment', () => {
     expect(userAgent()).toBe(
-      `xlaunch/${manifest.version} (+https://github.com/xlaunch/xlaunch)`,
+      `xlaunch/${manifest.version} (+https://github.com/Northlatch-Labs-LLC/xlaunch-agent)`,
     )
   })
 

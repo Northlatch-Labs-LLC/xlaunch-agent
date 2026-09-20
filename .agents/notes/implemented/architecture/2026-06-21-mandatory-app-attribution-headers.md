@@ -30,7 +30,7 @@ The provider-neutral identity is owned by `xlaunch-llm` (`packages/llm/llm/src/a
 
 - product token for `User-Agent`: `xlaunch` (continuity with the pre-Agent Note wire value and the repo/org identity)
 - version: read from the owning package's manifest via `createRequire`, never a hand-copied constant
-- app URL: `https://github.com/xlaunch/xlaunch` - the repository home
+- app URL: `https://github.com/Northlatch-Labs-LLC/xlaunch-agent` - the repository home
 
 The default is mandatory and non-empty. White-label deployments pass their own `AppIdentity` to `attributionHeaders(identity)` - the override hook is the function parameter, with no deployment config plumbing until a consumer needs it - and omission falls back to the harness default rather than suppressing attribution. There is no per-request API for the model, user prompt, session id, cwd, user email, API key owner, or local machine identity to influence these fields.
 

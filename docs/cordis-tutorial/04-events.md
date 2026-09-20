@@ -139,4 +139,4 @@ The harness uses waterfalls for decisions that cooperating plugins may wrap or a
 
 Next: [Configuration](05-config.md) — plugin options from `cordis.yml`.
 
-[![](https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square)](https://github.com/xlaunch/xlaunch)
+[![](https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square)](https://github.com/Northlatch-Labs-LLC/xlaunch-agent)

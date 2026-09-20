@@ -4,7 +4,7 @@
   "description": "Prebuilt landlock-run Landlock launcher binary for linux-arm64 (static musl) — resolved as a file path by @xlaunch/node-addon-landlock-run, never imported",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/xlaunch/xlaunch.git",
+    "url": "git+https://github.com/Northlatch-Labs-LLC/xlaunch-agent.git",
     "directory": "native/landlock-run/packages/linux-arm64"
   },
   "os": [

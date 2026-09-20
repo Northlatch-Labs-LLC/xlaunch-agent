@@ -731,7 +731,7 @@ describe('createFixtureApi', () => {
     const webSearch = results.find(event => event.data.turn === 70)
     expect(webSearch).toHaveProperty('data.meta.truncated', true)
     expect(webSearch).toHaveProperty('data.meta.sources', expect.arrayContaining([
-      expect.objectContaining({ url: 'https://github.com/xlaunch/xlaunch' }),
+      expect.objectContaining({ url: 'https://github.com/Northlatch-Labs-LLC/xlaunch-agent' }),
     ]))
     expect(results.find(event => event.data.turn === 71)).toMatchObject({
       data: { meta: { url: 'https://xlaunch.example/blog/harness-architecture', statusCode: 200 } },

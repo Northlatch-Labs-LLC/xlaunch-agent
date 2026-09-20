@@ -85,14 +85,14 @@ describe('xlaunch badge assembled snapshot', () => {
 
       - Local PNG: [\`xlaunch-badge.png\`](xlaunch-badge.png), 726×120 source image; render at 121×20
       - Shields.io image URL: \`https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square&logo=deepseek&logoColor=white\`
-      - Project URL: \`https://github.com/xlaunch/xlaunch\`
+      - Project URL: \`https://github.com/Northlatch-Labs-LLC/xlaunch-agent\`
 
       ## Markdown
 
       Use this linked badge in Markdown:
 
       \`\`\`markdown
-      [![](https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/xlaunch/xlaunch)
+      [![](https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/Northlatch-Labs-LLC/xlaunch-agent)
       \`\`\`
 
       If attribution should not be linked, use:
@@ -124,14 +124,14 @@ describe('xlaunch badge assembled snapshot', () => {
 
       - Local PNG: [\`xlaunch-badge.png\`](xlaunch-badge.png), 726×120 source image; render at 121×20
       - Shields.io image URL: \`https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square&logo=deepseek&logoColor=white\`
-      - Project URL: \`https://github.com/xlaunch/xlaunch\`
+      - Project URL: \`https://github.com/Northlatch-Labs-LLC/xlaunch-agent\`
 
       ## Markdown
 
       Use this linked badge in Markdown:
 
       \`\`\`markdown
-      [![](https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/xlaunch/xlaunch)
+      [![](https://img.shields.io/badge/powered_by-xlaunch-6D28D9?style=flat-square&logo=deepseek&logoColor=white)](https://github.com/Northlatch-Labs-LLC/xlaunch-agent)
       \`\`\`
 
       If attribution should not be linked, use:

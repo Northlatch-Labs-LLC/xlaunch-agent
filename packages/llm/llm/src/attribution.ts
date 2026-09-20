@@ -40,7 +40,7 @@ export interface AppIdentity {
 export const APP_IDENTITY: AppIdentity = {
   product: 'xlaunch',
   version,
-  url: 'https://github.com/xlaunch/xlaunch',
+  url: 'https://github.com/Northlatch-Labs-LLC/xlaunch-agent',
 }
 
 /**
