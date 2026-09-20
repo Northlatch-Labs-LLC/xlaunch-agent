@@ -36,6 +36,9 @@
       "path": "./packages/api/files-controller/tsconfig.client.json"
     },
     {
+      "path": "./packages/api/capabilities-controller/tsconfig.client.json"
+    },
+    {
       "path": "./packages/api/gateway/tsconfig.client.json"
     },
     {

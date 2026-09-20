@@ -1,0 +1,35 @@
+/* MCP Servers add-form layout. Row, tag and button chrome come from the Skills
+ * section sheet, so the two capability pages read as one family. */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.area {
+  padding: 6px 10px;
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 8px;
+  background: var(--xl-alias-bg-layer-3);
+  color: inherit;
+  font-family: var(--xl-alias-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.area:focus-visible {
+  outline: 2px solid var(--xl-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.spacer {
+  flex: 1;
+}

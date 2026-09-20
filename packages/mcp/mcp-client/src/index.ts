@@ -18,12 +18,12 @@ import z from '@xlaunch/schemastery'
 import { scopeOf } from '@xlaunch/scope'
 import { MAX_TIMER_DELAY_MS } from '@xlaunch/timeout'
 import { RECONNECT_DEFAULTS, resolveReconnectPolicy, startConnection } from './connection.ts'
-import type { ReconnectConfig } from './connection.ts'
+import type { ConnectionStatus, ReconnectConfig } from './connection.ts'
 // Side-effect type import: declaration-merges `ctx.tools` onto Context.
 import type {} from '@xlaunch/tools'
 
 export type { McpResult } from './tools.ts'
-export type { ReconnectConfig, ResolvedReconnectPolicy } from './connection.ts'
+export type { ConnectionObserver, ConnectionStatus, ReconnectConfig, ResolvedReconnectPolicy } from './connection.ts'
 
 /** Cordis plugin name used by loader diagnostics. */
 export const name = 'mcp-client'
@@ -133,6 +133,20 @@ export const Config = z.union([
   }),
 ]) as unknown as z<ConfigInput, Config>
 
+declare module '@xlaunch/cordis' {
+  interface Events {
+    /**
+     * One MCP server's connection changed state. Emitted on the context the
+     * server was mounted on, for management surfaces; nothing in the bridge
+     * itself depends on a listener.
+     * @param serverName - the server's configured namespace.
+     * @param status - where its supervised connection stands now.
+     * @mode emit
+     */
+    'mcp-client/status'(serverName: string, status: ConnectionStatus): void
+  }
+}
+
 // ---- Plugin apply ----
 
 /**
@@ -170,7 +184,9 @@ export async function apply(ctx: Context, config: Config): Promise<void> {
   // The supervisor owns the client/transport generations, the reconnect
   // loop, and the live tool registrations; disposal stops reconnection,
   // quiesces in-flight work, and unregisters the current generation.
-  const connection = startConnection(ctx, config, reconnect)
+  const connection = startConnection(ctx, config, reconnect, (status) => {
+    ctx.emit('mcp-client/status', config.serverName, status)
+  })
 
   ctx.effect(() => {
     return () => connection.dispose()

@@ -146,6 +146,10 @@
     - id: files-controller
       name: '@xlaunch/api-files-controller'
 
+    # Host side of the Settings pages that manage capabilities (MCP servers).
+    - id: capabilities-controller
+      name: '@xlaunch/api-capabilities-controller'
+
     - id: cordis-host-runner
       name: '@xlaunch/cordis-host-runner'
 

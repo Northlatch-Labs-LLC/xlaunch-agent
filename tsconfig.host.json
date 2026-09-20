@@ -224,6 +224,9 @@
       "path": "./packages/api/files-controller/tsconfig.host.json"
     },
     {
+      "path": "./packages/api/capabilities-controller/tsconfig.host.json"
+    },
+    {
       "path": "./packages/api/workspace-controller/tsconfig.host.json"
     },
     {

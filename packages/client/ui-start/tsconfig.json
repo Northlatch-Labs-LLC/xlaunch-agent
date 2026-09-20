@@ -49,6 +49,9 @@
     },
     {
       "path": "../../session/session-stats"
+    },
+    {
+      "path": "../../api/capabilities-controller/tsconfig.client.json"
     }
   ]
 }

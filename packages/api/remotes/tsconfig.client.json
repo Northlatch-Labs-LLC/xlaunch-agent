@@ -85,6 +85,9 @@
     },
     {
       "path": "../files-controller/tsconfig.client.json"
+    },
+    {
+      "path": "../capabilities-controller/tsconfig.client.json"
     }
   ]
 }

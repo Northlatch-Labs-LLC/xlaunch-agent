@@ -21,6 +21,10 @@ import type { SessionId } from '@xlaunch/session/types'
 import type {} from '@xlaunch/token-meter/client'
 import type {} from '@xlaunch/session-stats/types'
 import { SessionInspector, type SessionInspectorInjected } from './SessionInspector.tsx'
+import { McpServersSection, type McpServersSectionInjected } from './McpServersSection.tsx'
+import {
+  MCP_SERVERS_NS, McpServersSettingsController, type McpServersSettings, type McpStatusState,
+} from './mcp-servers-controller.ts'
 import { SkillsSection, type SkillsSectionInjected } from './SkillsSection.tsx'
 import {
   SKILLS_NS, SkillsSettingsController, type CatalogState, type SkillsSettings,
@@ -228,6 +232,39 @@ export function apply(ctx: ClientContext): void {
       hooks: { skillsSettings: skillsSettings.state },
     }),
   }, SkillsSection))
+
+  // The capability Remotes are optional in a composition. A Remote namespace
+  // is a service of its own, visible only to a context that injects it, so
+  // the whole page mounts under that injection and is absent without it.
+  ctx.inject(['remote.mcpServers'], (mcp) => {
+    const readMcpStatus = async (): Promise<McpStatusState> => {
+      const result = await mcp.remote.mcpServers.status()
+      if (!result.ok) return { kind: 'failed', message: `${result.error.code}: ${result.error.message}` }
+      return { kind: 'ready', servers: result.value.servers }
+    }
+    const mcpServers = new McpServersSettingsController({
+      scope: mcp.settingsScope.bind<McpServersSettings>({ namespace: MCP_SERVERS_NS }),
+      readStatus: readMcpStatus,
+    })
+    mcp.effect(() => () => { mcpServers.dispose() }, 'ui-start: MCP servers settings')
+    mcp.effect(
+      () => mcp.remote.$on('mcp-servers/change', () => { void mcpServers.reload() }),
+      'ui-start: MCP server state invalidations',
+    )
+    mcp.slots.inject('settings.section', () => mcp.slots.register({
+      name: 'settings.section',
+      id: 'mcp-servers',
+      order: 35,
+      label: () => t('mcp.nav'),
+      locale: NS,
+      inject: (): McpServersSectionInjected => ({
+        reload: () => { void mcpServers.reload() },
+        add: (entry) => { void mcpServers.add(entry) },
+        remove: (serverName) => { void mcpServers.remove(serverName) },
+        hooks: { mcpServers: mcpServers.state },
+      }),
+    }, McpServersSection))
+  })
 
   ctx.slots.inject('settings.section', () => ctx.slots.register({
     name: 'settings.section',

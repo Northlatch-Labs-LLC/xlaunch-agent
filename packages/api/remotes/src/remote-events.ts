@@ -6,6 +6,8 @@
  * type-only.
  */
 
+// Type-only: declares the `mcp-servers/change` Host event forwarded below.
+import type {} from '@xlaunch/api-capabilities-controller/types'
 import type {} from '@xlaunch/api-session-controller/remote-events'
 // Type-only: declares the `skills/change` Host event forwarded below.
 import type {} from '@xlaunch/skill/types'
@@ -32,6 +34,7 @@ export const API_REMOTE_FORWARDED_EVENTS = [
   { event: 'cordis/inspect-query', mode: 'emit' },
   { event: 'cordis/inspect-query-resolved', mode: 'emit' },
   { event: 'llm/adapters-updated', mode: 'emit' },
+  { event: 'mcp-servers/change', mode: 'emit' },
   { event: 'settings/document-updated', mode: 'emit' },
   { event: 'skills/change', mode: 'emit' },
   { event: 'user-questions/request', mode: 'waterfall' },

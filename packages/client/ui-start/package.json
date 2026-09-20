@@ -61,7 +61,8 @@
     "@xlaunch/schedule": "workspace:^",
     "@xlaunch/token-meter": "workspace:^",
     "@xlaunch/api-session-controller": "workspace:^",
-    "@xlaunch/session-stats": "workspace:^"
+    "@xlaunch/session-stats": "workspace:^",
+    "@xlaunch/api-capabilities-controller": "workspace:^"
   },
   "files": [
     "lib/index.js",

@@ -89,6 +89,23 @@ export function resolveReconnectPolicy(config: ReconnectConfig | undefined, path
   return Object.freeze({ enabled, initialDelayMs, maxDelayMs, maxAttempts })
 }
 
+/**
+ * Where one server's supervised connection stands. Reported at every real
+ * transition, so a management surface never has to infer state from logs.
+ */
+export type ConnectionStatus =
+  /** An attempt is in flight. */
+  | { readonly phase: 'connecting'; readonly attempt: number }
+  /** Connected and synced; `toolCount` tools are registered. */
+  | { readonly phase: 'connected'; readonly toolCount: number }
+  /** The last attempt failed or the connection dropped; another attempt is scheduled. */
+  | { readonly phase: 'retrying'; readonly attempt: number; readonly maxAttempts: number; readonly delayMs: number; readonly error?: string }
+  /** The supervisor stopped trying; only a reload starts it again. */
+  | { readonly phase: 'stopped'; readonly reason: string; readonly error?: string }
+
+/** Receives every {@link ConnectionStatus} transition of one supervised connection. */
+export type ConnectionObserver = (status: ConnectionStatus) => void
+
 /** Result from the initial connection attempt, for startup-await semantics. */
 export interface ConnectionOutcome {
   /** If the initial connection or tool sync failed, the error; otherwise absent. */
@@ -118,9 +135,15 @@ export interface ConnectionHandle {
  * @param ctx - Cordis context providing the `tools` registry and logger.
  * @param config - Resolved plugin config selecting the transport and server identity.
  * @param policy - Resolved reconnect policy from {@link resolveReconnectPolicy}.
+ * @param observe - Optional status observer; a throwing observer is contained.
  * @returns Handle with a `ready` promise for startup-await and a `dispose` for teardown.
  */
-export function startConnection(ctx: Context, config: Config, policy: ResolvedReconnectPolicy): ConnectionHandle {
+export function startConnection(
+  ctx: Context,
+  config: Config,
+  policy: ResolvedReconnectPolicy,
+  observe?: ConnectionObserver,
+): ConnectionHandle {
   const label = `mcp-client(${config.serverName})`
   const opts: ToolBridgeOptions = {
     registrationFailure: 'contain',
@@ -148,6 +171,18 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
   let connectedAt: number | undefined
   /** The real error from the first connection attempt, for startup-await diagnostics. */
   let firstAttemptError: unknown
+
+  /** The most recent failure text, carried into the next retrying or stopped report. */
+  let lastError: string | undefined
+  const report = (status: ConnectionStatus): void => {
+    if (observe === undefined || disposed) return
+    try {
+      observe(status)
+    } catch (error) {
+      ctx.logger.warn(`${label}: status observer threw: ${String(error)}`)
+    }
+  }
+  const withError = (): { error?: string } => lastError === undefined ? {} : { error: lastError }
 
   /** A generation may act only while it is the current one on a live plugin. */
   const isCurrent = (generation: Client): boolean => !disposed && client === generation
@@ -196,6 +231,7 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
         ? 'connection lost and reconnect is disabled — registered tools will fail until an HMR reload or Host restart'
         : 'connection failed and reconnect is disabled — no tools were registered; reload the plugin or restart the Host to connect'
       ctx.logger.error(`${label}: ${message}`)
+      report({ phase: 'stopped', reason: 'reconnect-disabled', ...withError() })
       return
     }
     // A connection that stayed up past the stability window (= maxDelayMs, the
@@ -211,11 +247,13 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
         disposers = new Map()
       })
       ctx.logger.error(`${label}: giving up after ${policy.maxAttempts} consecutive failed reconnect attempts — tools unregistered; reload the plugin or restart the Host to reconnect`)
+      report({ phase: 'stopped', reason: 'attempts-exhausted', ...withError() })
       return
     }
     const delayMs = Math.min(policy.maxDelayMs, policy.initialDelayMs * 2 ** (failedAttempts - 1))
     const action = lostEstablishedConnection ? 'connection lost; reconnecting' : 'connection failed; retrying'
     ctx.logger.warn(`${label}: ${action} in ${delayMs}ms (attempt ${failedAttempts}/${policy.maxAttempts})`)
+    report({ phase: 'retrying', attempt: failedAttempts, maxAttempts: policy.maxAttempts, delayMs, ...withError() })
     reconnectTimer = setTimeout(() => {
       reconnectTimer = undefined
       settling = connectGeneration(false)
@@ -268,6 +306,7 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
         }
       },
     )
+    report({ phase: 'connecting', attempt: failedAttempts + 1 })
     try {
       await generation.connect(createTransport(config))
       if (hasClosed()) {
@@ -278,6 +317,7 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
       await enqueueSync(generation, startup ? startupOpts : opts)
     } catch (error) {
       if (firstAttemptError === undefined) firstAttemptError = error
+      lastError = String(error)
       // Disposal clears current ownership before it closes the generation, so
       // only a live supervisor reports an attempt failure.
       if (isCurrent(generation)) ctx.logger.warn(`${label}: connection attempt failed: ${String(error)}`)
@@ -289,6 +329,7 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
         client = undefined
         clientClosed = undefined
         ctx.logger.error(`${label}: failed generation did not close within ${GENERATION_CLOSE_TIMEOUT_MS}ms — reconnect stopped to avoid overlapping server processes; reload the plugin or restart the Host to retry`)
+        report({ phase: 'stopped', reason: 'close-timeout', ...withError() })
         return
       }
       generationDown(generation)
@@ -301,6 +342,8 @@ export function startConnection(ctx: Context, config: Config, policy: ResolvedRe
     }
     if (!isCurrent(generation)) return
     connectedAt = Date.now()
+    lastError = undefined
+    report({ phase: 'connected', toolCount: disposers.size })
     if (failedAttempts > 0) ctx.logger.info(`${label}: reconnected and re-synced tools (attempt ${failedAttempts}/${policy.maxAttempts})`)
   }
 
