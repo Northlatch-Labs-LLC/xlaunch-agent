@@ -11,6 +11,7 @@
     "src/index.ts",
     "src/mcp-servers.ts",
     "src/memory.ts",
+    "src/portal.ts",
     "src/subagent-providers.ts",
     "src/types.ts",
     "src/user-commands.ts"

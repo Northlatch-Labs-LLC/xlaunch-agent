@@ -12,6 +12,7 @@ import { ComputerUseController } from './computer-use.ts'
 import { HooksController } from './hooks.ts'
 import { McpServersController } from './mcp-servers.ts'
 import { MemoryController } from './memory.ts'
+import { PortalSettingsService } from './portal.ts'
 import { SubagentProvidersController } from './subagent-providers.ts'
 import { UserCommandsController } from './user-commands.ts'
 
@@ -26,6 +27,10 @@ export {
 export type { HookCommandEntry, HookGroupEntry, HooksSettings } from './hooks.ts'
 export { ComputerUseController } from './computer-use.ts'
 export { MemoryController } from './memory.ts'
+export {
+  assertServiceablePortal, PORTAL_SETTINGS_NAMESPACE, PORTAL_URL_ENV, PortalSettingsSchema, PortalSettingsService,
+} from './portal.ts'
+export type { PortalSettings } from './portal.ts'
 export { SubagentProvidersController } from './subagent-providers.ts'
 export {
   ARGUMENTS_PLACEHOLDER, assertServiceableUserCommands, expandPrompt, USER_COMMANDS_SETTINGS_NAMESPACE,
@@ -50,4 +55,5 @@ export function apply(ctx: Context): void {
   ctx.plugin(MemoryController)
   ctx.plugin(SubagentProvidersController)
   ctx.plugin(ComputerUseController)
+  ctx.plugin(PortalSettingsService)
 }

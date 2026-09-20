@@ -42,7 +42,6 @@ import {
 } from './skills-settings-controller.ts'
 import { StartPoints } from './StartPoints.tsx'
 import { UsageSection, type UsageReading, type UsageRow, type UsageSectionInjected } from './UsageSection.tsx'
-import { XLAUNCH_PORTAL_URL } from './portal.ts'
 import { en, NS, zh, type StartPointsKey } from './locales.ts'
 
 declare module '@xlaunch/client-ui-slots' {
@@ -509,6 +508,16 @@ export function apply(ctx: ClientContext): void {
   }, UsageSection))
 
   // Adding funds happens in the customer portal; the harness takes no payment.
+  // The address is the deployment's, served by the Host as the `portal`
+  // settings section. An unserved or empty address is no address.
+  const portalScope = ctx.settingsScope.bind<{ url?: string }>({ namespace: 'portal' })
+  const portalUrl: CreditsActionInjected['hooks']['portalUrl'] = {
+    getSnapshot: () => {
+      const url = portalScope.getSnapshot().value?.url?.trim()
+      return url === undefined || url === '' ? undefined : url
+    },
+    subscribe: listener => portalScope.subscribe(listener),
+  }
   ctx.slots.inject(
     'sidebar.footer.action',
     () => ctx.slots.register({
@@ -516,9 +525,7 @@ export function apply(ctx: ClientContext): void {
       id: 'gateway-credits',
       order: 10,
       locale: NS,
-      inject: (): CreditsActionInjected => ({
-        portalUrl: XLAUNCH_PORTAL_URL,
-      }),
+      inject: (): CreditsActionInjected => ({ hooks: { portalUrl } }),
     }, CreditsAction),
   )
 }
