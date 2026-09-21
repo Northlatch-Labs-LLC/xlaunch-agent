@@ -334,17 +334,40 @@ async function* nodeTextChunks(path: string, signal?: AbortSignal): AsyncIterabl
   for await (const chunk of stream) yield String(chunk)
 }
 
+/**
+ * How many per-file caps one batch may read in total. The per-file cap bounds a
+ * single source; a deep directory chain with several candidates per directory
+ * multiplies it, and the render budget is applied only after every accepted
+ * file is in memory. Eight full-size sources is far more than a rendered
+ * context can use and keeps a batch's memory fixed.
+ */
+const BATCH_SOURCE_FACTOR = 8
+
+/** The bytes one baseline or reconciliation batch may still read. */
+export interface SourceBudget { remaining: number }
+
+/**
+ * Open the aggregate source budget for one batch.
+ * @param maxSourceBytes - the configured per-file cap.
+ * @returns a budget every read of the batch draws from.
+ */
+export function openSourceBudget(maxSourceBytes: number): SourceBudget {
+  return { remaining: maxSourceBytes * BATCH_SOURCE_FACTOR }
+}
+
 async function readBounded(
   file: { absolutePath: string; target?: FsTarget; size?: number },
   maxSourceBytes: number,
+  budget: SourceBudget,
   fileSystem?: FileSystem,
   signal?: AbortSignal,
 ): Promise<string | undefined> {
-  // TODO(total-instruction-read-bound): enforce an aggregate source budget
-  // across a complete baseline or reconciliation batch; the render budget is
-  // applied only after every accepted file has been read under this per-file cap.
   signal?.throwIfAborted()
-  if (file.size !== undefined && file.size > maxSourceBytes) return undefined
+  // A file is refused when it exceeds its own cap or what the batch has left;
+  // either way it is treated as a source that could not be read.
+  const allowed = Math.min(maxSourceBytes, budget.remaining)
+  if (allowed <= 0) return undefined
+  if (file.size !== undefined && file.size > allowed) return undefined
   try {
     const chunks = fileSystem === undefined || file.target === undefined
       ? nodeTextChunks(file.absolutePath, signal)
@@ -354,10 +377,11 @@ async function readBounded(
     for await (const chunk of chunks) {
       signal?.throwIfAborted()
       bytes += Buffer.byteLength(chunk, 'utf8')
-      if (bytes > maxSourceBytes) return undefined
+      if (bytes > allowed) return undefined
       parts.push(chunk)
     }
     signal?.throwIfAborted()
+    budget.remaining -= bytes
     return parts.join('')
   } catch {
     signal?.throwIfAborted()
@@ -421,8 +445,9 @@ export async function loadBaselineInstructionSet(
   if (config.maxSourceBytes <= 0 || !Number.isFinite(config.maxSourceBytes)) return undefined
   const discovered = await discoverInstructionFiles(options, fileSystem)
   const loaded: LoadedInstructionFile[] = []
+  const budget = openSourceBudget(config.maxSourceBytes)
   for (const file of discovered) {
-    const content = await readBounded(file, config.maxSourceBytes, fileSystem, options.signal)
+    const content = await readBounded(file, config.maxSourceBytes, budget, fileSystem, options.signal)
     if (content !== undefined) {
       loaded.push({
         absolutePath: file.absolutePath,
@@ -508,6 +533,7 @@ export async function probeScopeInstruction(
  * Read one already-probed scope candidate under the configured source cap.
  * @param file - winning provider candidate and its metadata snapshot.
  * @param maxSourceBytes - maximum UTF-8 bytes accepted from the source.
+ * @param budget - the batch's aggregate source budget, drawn down by this read.
  * @param fileSystem - provider used for the streaming read.
  * @param signal - cancellation for provider streaming.
  * @returns loaded content with the probed version, or undefined when unavailable.
@@ -515,10 +541,11 @@ export async function probeScopeInstruction(
 export async function readScopeInstruction(
   file: ProbedInstructionFile,
   maxSourceBytes: number,
+  budget: SourceBudget,
   fileSystem: FileSystem,
   signal?: AbortSignal,
 ): Promise<LoadedInstructionFile | undefined> {
-  const content = await readBounded(file, maxSourceBytes, fileSystem, signal)
+  const content = await readBounded(file, maxSourceBytes, budget, fileSystem, signal)
   if (content === undefined) return undefined
   return {
     absolutePath: file.absolutePath,
