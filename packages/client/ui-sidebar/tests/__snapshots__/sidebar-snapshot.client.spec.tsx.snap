@@ -61,6 +61,14 @@ exports[`sidebar shell snapshots > renders the collapsed rail after the crossfad
       />
     </button>
     <div
+      class="sectionsArea"
+    >
+      <div
+        data-slot="sidebar.sections"
+        style="display: contents;"
+      />
+    </div>
+    <div
       class="regionArea"
     >
       <div
@@ -187,9 +195,17 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
       <span
         class="newSessionLabel wide"
       >
-        New Session
+        New task
       </span>
     </button>
+    <div
+      class="sectionsArea"
+    >
+      <div
+        data-slot="sidebar.sections"
+        style="display: contents;"
+      />
+    </div>
     <div
       class="regionArea"
     >
@@ -317,9 +333,17 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
       <span
         class="newSessionLabel wide"
       >
-        新会话
+        新任务
       </span>
     </button>
+    <div
+      class="sectionsArea"
+    >
+      <div
+        data-slot="sidebar.sections"
+        style="display: contents;"
+      />
+    </div>
     <div
       class="regionArea"
     >
