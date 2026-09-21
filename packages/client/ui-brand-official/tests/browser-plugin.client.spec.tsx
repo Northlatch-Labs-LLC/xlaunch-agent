@@ -40,11 +40,11 @@ describe('official browser-brand plugin', () => {
     expect(inject).toEqual(['slots'])
   })
 
-  it('leaves every slot empty outside the official build profile', async () => {
+  it('fills the brand slots in a local build too: the product carries its own name everywhere', async () => {
     vi.stubEnv('XLAUNCH_CLIENT_BUILD_PROFILE', 'local')
     const subject = await bench()
     await subject.ctx.plugin({ inject: [...inject], apply }).await()
-    for (const hole of HOLES) expect(subject.slots.entries(hole)).toHaveLength(0)
+    for (const hole of HOLES) expect(subject.slots.entries(hole)).toHaveLength(1)
   })
 
   it('fills declarations before or after apply and removes every occupant on teardown', async () => {
@@ -81,21 +81,28 @@ describe('official browser-brand plugin', () => {
   it('renders the official name independently from both requested mark sizes', () => {
     const name = render(<OfficialBrandName />)
     const wordmark = name.container.querySelector('svg')
-    expect(wordmark?.getAttribute('viewBox')).toBe('0 0 72 24')
-    // Pure geometry: the wordmark carries no text node and no raster asset,
-    // and inherits the sidebar's ink like every other glyph.
+    // The lockup's native box: 40 grid cells by 9, ten units a cell.
+    expect(wordmark?.getAttribute('viewBox')).toBe('0 0 400 90')
+    // Pure geometry: the lockup carries no text node and no raster asset.
     expect(wordmark?.textContent).toBe('')
     expect(wordmark?.querySelector('image')).toBeNull()
-    expect(wordmark?.querySelector('path')?.getAttribute('stroke')).toBe('currentColor')
+    // Two drawings: the X in the accent, the word in the ink; 30 and 70 blocks,
+    // as in the brand's logo-agent.svg.
+    const [x, word] = [...wordmark?.querySelectorAll('path') ?? []]
+    expect(x?.getAttribute('d')?.match(/M/g)).toHaveLength(30)
+    expect(word?.getAttribute('d')?.match(/M/g)).toHaveLength(70)
+    // jsdom reports colours as rgb(): #45c580 and #e4ece8, the dark-surface pair.
+    expect(x?.getAttribute('style')).toContain('rgb(69, 197, 128)')
+    expect(word?.getAttribute('style')).toContain('rgb(228, 236, 232)')
     name.unmount()
 
     const mark = render(<OfficialBrandMark size={34} />)
     const svg = () => mark.container.querySelector('svg')
     expect(svg()?.getAttribute('width')).toBe('34')
     expect(svg()?.getAttribute('height')).toBe('34')
-    // The rounded square is filled with the brand accent; the X stays white.
-    expect(svg()?.querySelector('rect')?.getAttribute('fill')).toContain('#6D28D9')
-    expect(svg()?.querySelector('path')?.getAttribute('stroke')).toBe('#fff')
+    // The block X alone: 38 blocks on an 11 by 11 grid, as in the brand's mark.svg.
+    expect(svg()?.getAttribute('viewBox')).toBe('0 0 110 110')
+    expect(svg()?.querySelector('path')?.getAttribute('d')?.match(/M/g)).toHaveLength(38)
     mark.rerender(<OfficialBrandMark size={24} />)
     expect(svg()?.getAttribute('width')).toBe('24')
   })

@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-This package fills the sidebar brand slots — `sidebar.brand.mark` and `sidebar.brand.name` — with the official Xlaunch mark (a rounded square in the `#6D28D9` accent carrying a white X) and the "Xlaunch" wordmark, both inline SVG with no external asset. It registers these occupants only when the client bundle builds with the `official` profile; every other build loads the plugin but registers nothing, so the shell fallbacks stay visible. The conversation hero slot (`conversation.hero.brand.mark`) stays unoccupied in every build: its declaring package renders its own animated fallback there. Choose this package when the deployed identity is Xlaunch's own; a deployment with its own brand composes a different package into the same slots instead. It retains no runtime state and contributes nothing to model requests.
+This package fills the sidebar brand slots — `sidebar.brand.mark` and `sidebar.brand.name` — with the official Xlaunch mark (the block X in the brand accent) and the lockup that sets "agent" beside it in the same blocks, both inline SVG with no external asset. It registers these occupants in every build profile: the product carries its own name wherever it runs. The conversation hero slot (`conversation.hero.brand.mark`) stays unoccupied in every build: its declaring package renders its own animated fallback there. Choose this package when the deployed identity is Xlaunch's own; a deployment with its own brand composes a different package into the same slots instead. It retains no runtime state and contributes nothing to model requests.
 
 ## Table of Contents
 
