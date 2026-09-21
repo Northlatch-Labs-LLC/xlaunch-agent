@@ -379,9 +379,12 @@ describe('runner launch inputs', () => {
       probed.push(candidate)
       return candidate === 'C:\\tools\\git\\bin\\bash.exe'
     }
+    // The launching process's environment is passed explicitly: a shell that
+    // sets NoDefaultCurrentDirectoryInExePath would otherwise drop the
+    // target-cwd probes this case pins.
     expect(resolveWindowsExecutable('bash', 'C:\\target', {
       Path: 'relative;"C:\\semi;colon";"C:\\tools\\git\\bin";C:\\later',
-    }, exists)).toBe('C:\\tools\\git\\bin\\bash.exe')
+    }, exists, {})).toBe('C:\\tools\\git\\bin\\bash.exe')
     expect(probed).toEqual([
       'C:\\target\\bash.com',
       'C:\\target\\bash.exe',
@@ -394,7 +397,7 @@ describe('runner launch inputs', () => {
     ])
 
     expect(resolveWindowsExecutable('local.exe', 'C:\\target', {}, candidate =>
-      candidate === 'C:\\target\\local.exe')).toBe('C:\\target\\local.exe')
+      candidate === 'C:\\target\\local.exe', {})).toBe('C:\\target\\local.exe')
     expect(resolveWindowsExecutable('tool', 'C:\\target', {
       PATH: 'C:\\bin',
     }, candidate => candidate === 'C:\\bin\\tool.com', {
@@ -404,7 +407,7 @@ describe('runner launch inputs', () => {
       PATH: 'D:relative',
     }, candidate => candidate === 'D:relative\\tool.exe')).toBe('D:relative\\tool.exe')
     expect(resolveWindowsExecutable('tool.', 'C:\\target', {}, candidate =>
-      candidate === 'C:\\target\\tool.exe')).toBe('C:\\target\\tool.exe')
+      candidate === 'C:\\target\\tool.exe', {})).toBe('C:\\target\\tool.exe')
     expect(resolveWindowsExecutable('.\\missing', 'C:\\target', {}, () => false))
       .toBeUndefined()
 
