@@ -29,7 +29,8 @@
     "client": {
       "inject": [
         "@xlaunch/client-ui-renderer",
-        "@xlaunch/client-ui-sidebar"
+        "@xlaunch/client-ui-sidebar",
+        "@xlaunch/client-ui-conversation"
       ],
       "platform": "web"
     }
@@ -44,6 +45,7 @@
     "@xlaunch/cordis": "workspace:^"
   },
   "devDependencies": {
+    "@xlaunch/client-ui-conversation": "workspace:^",
     "@xlaunch/client-ui-primitives": "workspace:^",
     "@xlaunch/client-ui-renderer": "workspace:^",
     "@xlaunch/client-ui-sidebar": "workspace:^",

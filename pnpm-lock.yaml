@@ -2151,6 +2151,9 @@ importers:
       '@types/react':
         specifier: ~18.3.1
         version: 18.3.31
+      '@xlaunch/client-ui-conversation':
+        specifier: workspace:^
+        version: link:../ui-conversation
       '@xlaunch/client-ui-primitives':
         specifier: workspace:^
         version: link:../ui-primitives

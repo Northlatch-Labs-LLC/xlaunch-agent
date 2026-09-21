@@ -4,7 +4,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, render } from '@testing-library/react'
 import { SlotRegistry } from '@xlaunch/client-ui-renderer/client'
 import { apply, inject } from '../src/client/index.ts'
-import { OfficialBrandMark, OfficialBrandName } from '../src/client/Brand.tsx'
+import { OfficialBrandMark, OfficialBrandName, OfficialHeroMark, OfficialHeroName } from '../src/client/Brand.tsx'
 import { apply as hostApply } from '../src/index.ts'
 
 afterEach(() => {
@@ -15,9 +15,9 @@ afterEach(() => {
 const HOLES = [
   'sidebar.brand.mark',
   'sidebar.brand.name',
+  'conversation.hero.brand.mark',
+  'conversation.hero.brand.name',
 ] as const
-
-const HERO_HOLE = 'conversation.hero.brand.mark'
 
 async function bench(declare = true) {
   const ctx = new Context()
@@ -25,7 +25,7 @@ async function bench(declare = true) {
   const slots = ctx.get('slots') as SlotRegistry
   const declareHoles = () => slots.register({
     name: 'root',
-    children: Object.fromEntries([...HOLES, HERO_HOLE].map(name => [name, { kind: 'single', scope: 'root' }])),
+    children: Object.fromEntries(HOLES.map(name => [name, { kind: 'single', scope: 'root' }])),
   } as never, () => null)
   const disposeHoles = declare ? declareHoles() : undefined
   return { ctx, slots, declareHoles, disposeHoles }
@@ -71,29 +71,22 @@ describe('official browser-brand plugin', () => {
     for (const hole of HOLES) expect(after.slots.entries(hole)).toHaveLength(1)
   })
 
-  it('leaves the conversation hero on its declaring fallback even in official builds', async () => {
-    vi.stubEnv('XLAUNCH_CLIENT_BUILD_PROFILE', 'official')
-    const subject = await bench()
-    await subject.ctx.plugin({ inject: [...inject], apply }).await()
-    expect(subject.slots.entries(HERO_HOLE)).toHaveLength(0)
-  })
-
-  it('renders the official name independently from both requested mark sizes', () => {
+  it('draws the mark and the word apart, so no surface carries two Xs', () => {
+    // jsdom has no 2D context, so each seat renders its still artwork: the
+    // same geometry the canvas takes over.
     const name = render(<OfficialBrandName />)
     const wordmark = name.container.querySelector('svg')
-    // The lockup's native box: 40 grid cells by 9, ten units a cell.
-    expect(wordmark?.getAttribute('viewBox')).toBe('0 0 400 90')
-    // Pure geometry: the lockup carries no text node and no raster asset.
+    // The word's own box: the 35 grid cells the live logo reserves for it, by 9.
+    expect(wordmark?.getAttribute('viewBox')).toBe('0 0 350 90')
+    // Pure geometry: the word carries no text node and no raster asset.
     expect(wordmark?.textContent).toBe('')
     expect(wordmark?.querySelector('image')).toBeNull()
-    // Two drawings: the X in the accent, the word in the ink; 30 and 70 blocks,
-    // as in the brand's logo-agent.svg.
-    const [x, word] = [...wordmark?.querySelectorAll('path') ?? []]
-    expect(x?.getAttribute('d')?.match(/M/g)).toHaveLength(30)
-    expect(word?.getAttribute('d')?.match(/M/g)).toHaveLength(70)
-    // jsdom reports colours as rgb(): #45c580 and #e4ece8, the dark-surface pair.
-    expect(x?.getAttribute('style')).toContain('rgb(69, 197, 128)')
-    expect(word?.getAttribute('style')).toContain('rgb(228, 236, 232)')
+    // One drawing, in the word ink: 70 blocks, as in the brand's logo-agent.svg.
+    const paths = [...wordmark?.querySelectorAll('path') ?? []]
+    expect(paths).toHaveLength(1)
+    expect(paths[0]?.getAttribute('d')?.match(/M/g)).toHaveLength(70)
+    // jsdom reports colours as rgb(): #e4ece8, the dark-surface word ink.
+    expect(paths[0]?.getAttribute('style')).toContain('rgb(228, 236, 232)')
     name.unmount()
 
     const mark = render(<OfficialBrandMark size={34} />)
@@ -103,7 +96,24 @@ describe('official browser-brand plugin', () => {
     // The block X alone: 38 blocks on an 11 by 11 grid, as in the brand's mark.svg.
     expect(svg()?.getAttribute('viewBox')).toBe('0 0 110 110')
     expect(svg()?.querySelector('path')?.getAttribute('d')?.match(/M/g)).toHaveLength(38)
+    // The accent, #45c580 on a dark surface.
+    expect(svg()?.querySelector('path')?.getAttribute('style')).toContain('rgb(69, 197, 128)')
     mark.rerender(<OfficialBrandMark size={24} />)
     expect(svg()?.getAttribute('width')).toBe('24')
+  })
+
+  it('gives the hero the same two pieces, at the headline scale', () => {
+    const heroMark = render(<OfficialHeroMark size={34} />)
+    const markSvg = heroMark.container.querySelector('svg')
+    expect(markSvg?.getAttribute('viewBox')).toBe('0 0 110 110')
+    expect(markSvg?.querySelector('path')?.getAttribute('d')?.match(/M/g)).toHaveLength(38)
+    heroMark.unmount()
+
+    const heroName = render(<OfficialHeroName />)
+    const nameSvg = heroName.container.querySelector('svg')
+    expect(nameSvg?.getAttribute('viewBox')).toBe('0 0 350 90')
+    // The hero sets the word at 36 px against its 26 px headline type.
+    expect(nameSvg?.getAttribute('height')).toBe('36')
+    expect(nameSvg?.querySelectorAll('path')).toHaveLength(1)
   })
 })

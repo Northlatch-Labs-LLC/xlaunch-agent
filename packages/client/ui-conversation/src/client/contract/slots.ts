@@ -147,6 +147,14 @@ declare module '@xlaunch/client-ui-slots' {
     'conversation.hero.workspace': { kind: 'single'; scope: 'root'; owner: EmptyWorkspaceOwnerProps }
     /** Brand mark shown before the blank-session headline. */
     'conversation.hero.brand.mark': { kind: 'single'; scope: 'root'; owner: HeroBrandMarkOwnerProps }
+    /**
+     * The blank-session headline itself. A composition that carries its own
+     * brand sets its name here; unoccupied, the hero writes the product name
+     * in text, as it always has. The seat around it holds the headline's type
+     * and its place in the hero grid, so the occupant is given no presentation
+     * of its own.
+     */
+    'conversation.hero.brand.name': { kind: 'single'; scope: 'root' }
     /** Agent-preset control staged for a New Session. */
     'conversation.hero.agentPreset': { kind: 'single'; scope: 'root'; owner: HeroAgentPresetOwnerProps }
     /**
@@ -381,6 +389,7 @@ export type ConversationSlotProps =
     | 'conversation.composer' | 'conversation.composer.bar'
     | 'conversation.input.dock'
     | 'conversation.hero.brand.mark'
+    | 'conversation.hero.brand.name'
     | 'conversation.hero.workspace'
     | 'conversation.hero.agentPreset'
     | 'conversation.hero.start'

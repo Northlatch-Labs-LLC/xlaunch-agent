@@ -126,8 +126,13 @@ export function HeroShell({ t, renderSlot, start, children }: HeroShellProps) {
               ),
             })}
           </span>
-          <span className={css.headlineText}>
-            {t('hero.headline')}
+          {/* The brand's own name where a composition carries one, otherwise
+              the product name in the headline's type. The seat keeps the grid
+              placement either way. */}
+          {/* The seat is the hero's handle: what fills it may be the brand's
+              own drawing, which carries no text to look for. */}
+          <span className={css.headlineText} data-testid="hero-headline">
+            {renderSlot('conversation.hero.brand.name', {}, { fallback: t('hero.headline') })}
           </span>
           <span className={css.previewBadge}>{t('hero.preview')}</span>
         </div>

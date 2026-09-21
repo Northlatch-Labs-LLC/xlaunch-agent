@@ -1,5 +1,5 @@
 ---
-description: "Official Xlaunch brand occupants for the sidebar, active only in official builds; for users and maintainers choosing or replacing brand presentation."
+description: "Official Xlaunch brand occupants for the sidebar and the conversation hero; for users and maintainers choosing or replacing brand presentation."
 kind: "package-reference"
 ---
 
@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-This package fills the sidebar brand slots — `sidebar.brand.mark` and `sidebar.brand.name` — with the official Xlaunch mark (the block X in the brand accent) and the lockup that sets "agent" beside it in the same blocks, both inline SVG with no external asset. It registers these occupants in every build profile: the product carries its own name wherever it runs. The conversation hero slot (`conversation.hero.brand.mark`) stays unoccupied in every build: its declaring package renders its own animated fallback there. Choose this package when the deployed identity is Xlaunch's own; a deployment with its own brand composes a different package into the same slots instead. It retains no runtime state and contributes nothing to model requests.
+This package fills the brand slots of both surfaces that carry the identity — `sidebar.brand.mark` and `sidebar.brand.name`, `conversation.hero.brand.mark` and `conversation.hero.brand.name` — with the official Xlaunch mark (the block X in the brand accent) and the product word set in the same blocks. Each surface takes the mark and the word as two pieces, never a lockup: the sidebar and the hero both place the mark themselves, so a lockup dropped in beside one would draw a second X. Both are drawn live on a canvas — the X holds a brightness wave along its arms while the word lets go, dips and is rebuilt as the next one — over an inline SVG still that renders first and stays wherever a canvas cannot run. There is no external asset and no network call. It registers these occupants in every build profile: the product carries its own name wherever it runs. Choose this package when the deployed identity is Xlaunch's own; a deployment with its own brand composes a different package into the same slots instead. It retains no runtime state and contributes nothing to model requests.
 
 ## Table of Contents
 
@@ -53,7 +53,7 @@ The two occupants install as one declaration-aware registration set: nested `ctx
 Read these pages when the brand surface is not enough. They move from the slots this package occupies to the shell that renders them.
 
 - [ui-sidebar](../ui-sidebar/README.md) — declares `sidebar.brand.mark` and `sidebar.brand.name` and renders their fallbacks.
-- [ui-conversation](../ui-conversation/README.md) — declares `conversation.hero.brand.mark` in the hero.
+- [ui-conversation](../ui-conversation/README.md) — declares `conversation.hero.brand.mark` and `conversation.hero.brand.name` in the hero.
 - [Web client architecture](../../../.agents/notes/implemented/architecture/2026-07-19-gui-web-client-architecture.md) — how browser plugin rows load and register slots.
 
 -----

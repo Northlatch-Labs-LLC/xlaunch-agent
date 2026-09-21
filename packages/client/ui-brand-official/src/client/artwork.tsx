@@ -66,6 +66,13 @@ const LOCKUP_WORD_COLUMN = 11
 /** The lockup's native box: 40 cells wide, 9 tall. */
 const LOCKUP_BOX = { width: 40 * CELL, height: 9 * CELL }
 
+/**
+ * The word's own box: the columns the live logo reserves for it, so the still
+ * word and the canvas that replaces it occupy the same width. "launch" is the
+ * longest of the three and sets it.
+ */
+const WORD_BOX = { width: 35 * CELL, height: 9 * CELL }
+
 /** Brand palette: first value on light surfaces, second on dark. */
 export const BRAND_INK = {
   accent: 'light-dark(#1a7d48, #45c580)',
@@ -92,6 +99,7 @@ function blocks(rows: readonly string[], column = 0): string {
 const MARK_PATH = blocks(MARK_ROWS)
 const LOCKUP_X_PATH = blocks(LOCKUP_X_ROWS)
 const LOCKUP_WORD_PATH = blocks(LOCKUP_WORD_ROWS, LOCKUP_WORD_COLUMN)
+const WORD_PATH = blocks(LOCKUP_WORD_ROWS)
 
 /**
  * Draw the Xlaunch mark: the block X.
@@ -124,6 +132,27 @@ export function XlaunchLockup({ height }: { height: number }) {
     >
       <path d={LOCKUP_X_PATH} style={{ fill: BRAND_INK.accent }} />
       <path d={LOCKUP_WORD_PATH} style={{ fill: BRAND_INK.word }} />
+    </svg>
+  )
+}
+
+/**
+ * Draw the product word alone, in the lockup's blocks: what a surface shows
+ * where the mark already stands beside it.
+ * @param props - `height` is the rendered height in CSS pixels; width follows.
+ * @returns the decorative word.
+ */
+export function XlaunchWord({ height }: { height: number }) {
+  const width = height * (WORD_BOX.width / WORD_BOX.height)
+  return (
+    <svg
+      width={width}
+      height={height}
+      viewBox={`0 0 ${String(WORD_BOX.width)} ${String(WORD_BOX.height)}`}
+      aria-hidden="true"
+      style={{ display: 'block' }}
+    >
+      <path d={WORD_PATH} style={{ fill: BRAND_INK.word }} />
     </svg>
   )
 }

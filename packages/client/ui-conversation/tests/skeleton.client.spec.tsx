@@ -179,6 +179,8 @@ function mount(
       seatOwners.push({ key, owner })
     }
     if (key === 'conversation.hero.workspace') { pickerOwner = owner; return null }
+    // Unoccupied in this bench: the hero writes the product name itself.
+    if (key === 'conversation.hero.brand.name') return opts?.fallback ?? null
     if (key === 'conversation.session.header.lineage') {
       lineageOwners.push(owner as ConversationHeaderLineageOwnerProps)
       return opts?.fallback ?? null
@@ -314,12 +316,19 @@ function mount(
 
 describe('Hero chrome', () => {
   it('renders the English preview badge through the hero locale seat', () => {
-    const renderSlot = vi.fn<HeroShellProps['renderSlot']>(() => null)
+    // Unoccupied seats: every hero hole falls back, so this is the hero a
+    // composition without a brand plugin shows.
+    const renderSlot = vi.fn<HeroShellProps['renderSlot']>((_key, _owner, opts) => opts?.fallback ?? null)
     const view = render(<HeroShell t={makeTranslate(en, commonEn)} renderSlot={renderSlot} />)
-    expect(view.getByText('Into the Unknown')).toBeTruthy()
+    expect(view.getByText('Xlaunch Agent')).toBeTruthy()
     expect(view.getByText('Preview')).toBeTruthy()
-    expect(renderSlot).toHaveBeenCalledOnce()
-    expect(renderSlot.mock.calls[0]?.[0]).toBe('conversation.hero.brand.mark')
+
+    const asked = renderSlot.mock.calls.map(call => call[0])
+    expect(asked).toEqual([
+      'conversation.hero.brand.mark',
+      'conversation.hero.brand.name',
+      'conversation.hero.start',
+    ])
     const brandMarkOwner = renderSlot.mock.calls[0]?.[1]
     if (brandMarkOwner === undefined || !('size' in brandMarkOwner) || !('className' in brandMarkOwner)) {
       throw new Error('hero brand-mark owner must provide size and className')
@@ -327,6 +336,10 @@ describe('Hero chrome', () => {
     expect(brandMarkOwner.size).toBe(34)
     expect(brandMarkOwner.className).toBeTypeOf('string')
     expect(renderSlot.mock.calls[0]?.[2]?.fallback).toBeTruthy()
+    // The headline seat gives its occupant no presentation of its own: the
+    // hero holds the type and the grid placement around it.
+    expect(renderSlot.mock.calls[1]?.[1]).toEqual({})
+    expect(renderSlot.mock.calls[1]?.[2]?.fallback).toBe('Xlaunch Agent')
   })
 })
 

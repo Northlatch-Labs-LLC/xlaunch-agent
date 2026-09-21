@@ -8,6 +8,7 @@
  */
 
 import type { Context } from '@xlaunch/cordis'
+import z from '@xlaunch/schemastery'
 import { ComputerUseController } from './computer-use.ts'
 import { HooksController } from './hooks.ts'
 import { McpServersController } from './mcp-servers.ts'
@@ -30,7 +31,7 @@ export { MemoryController } from './memory.ts'
 export {
   assertServiceablePortal, PORTAL_SETTINGS_NAMESPACE, PORTAL_URL_ENV, PortalSettingsSchema, PortalSettingsService,
 } from './portal.ts'
-export type { PortalSettings } from './portal.ts'
+export type { PortalConfig, PortalSettings } from './portal.ts'
 export { SubagentProvidersController } from './subagent-providers.ts'
 export {
   ARGUMENTS_PLACEHOLDER, assertServiceableUserCommands, expandPrompt, USER_COMMANDS_SETTINGS_NAMESPACE,
@@ -44,16 +45,28 @@ export const name = 'api-capabilities-controller'
 /** Services every capability service needs; each declares its own beyond these. */
 export const inject = ['typert']
 
+/** What this row takes from the composition. */
+export interface CapabilitiesControllerConfig {
+  /** The composed product's customer portal address; see {@link PortalConfig}. */
+  portalUrl?: string
+}
+
+/** Schema of this row's composition entry. */
+export const Config: z<CapabilitiesControllerConfig> = z.object({
+  portalUrl: z.string().default(''),
+})
+
 /**
  * Mount every capability management service.
  * @param ctx - Host context.
+ * @param config - the composition's entry; only the portal address is read here.
  */
-export function apply(ctx: Context): void {
+export function apply(ctx: Context, config: CapabilitiesControllerConfig = {}): void {
   ctx.plugin(McpServersController)
   ctx.plugin(UserCommandsController)
   ctx.plugin(HooksController)
   ctx.plugin(MemoryController)
   ctx.plugin(SubagentProvidersController)
   ctx.plugin(ComputerUseController)
-  ctx.plugin(PortalSettingsService)
+  ctx.plugin(PortalSettingsService, { url: config.portalUrl ?? '' })
 }

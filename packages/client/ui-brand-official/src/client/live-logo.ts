@@ -26,6 +26,27 @@ const WORD_COLUMN = 11
 /** Columns the widest word needs: 11 + "launch" (6 letters, 5 wide, 1 apart). */
 export const LOGO_COLUMNS = WORD_COLUMN + 6 * 6 - 1
 
+/**
+ * Which piece of the brand a canvas draws.
+ *
+ * The X and the word are one drawing, but they are not always in one place: a
+ * surface that already carries the mark (the sidebar's rail button, the hero's
+ * mark slot) must not be given a second one beside the word. Both pieces read
+ * the same clock — the wave is a function of the timestamp, not of a counter —
+ * so two canvases run in step without sharing anything.
+ */
+export type LogoPart = 'lockup' | 'mark' | 'word'
+
+/** The grid each part is drawn on, in cells. */
+export const LOGO_BOX = {
+  /** The X with the word beside it. */
+  lockup: { rows: LOGO_ROWS, columns: LOGO_COLUMNS, markEdge: 9, wordColumn: WORD_COLUMN },
+  /** The X alone, on the wider grid of the brand's `mark.svg`. */
+  mark: { rows: 11, columns: 11, markEdge: 11, wordColumn: 0 },
+  /** The word alone, from column 0. */
+  word: { rows: LOGO_ROWS, columns: LOGO_COLUMNS - WORD_COLUMN, markEdge: 0, wordColumn: 0 },
+} as const satisfies Record<LogoPart, { rows: number; columns: number; markEdge: number; wordColumn: number }>
+
 /** 5 by 9 letter faces; rows 7 and 8 hold the descender on g. */
 const FACE: Readonly<Record<string, string>> = {
   L: 'X....X....X....X....X....X....XXXXX..........',
@@ -126,19 +147,30 @@ export interface LogoInk { block: string; word: string }
  * @param host - the element whose box the logo fills.
  * @param ink - reads the current inks; called at every layout, so a theme
  *   change is picked up.
+ * @param part - which piece to draw; the default is the whole lockup.
  * @returns stop: ends the animation and releases every listener.
  */
-export function runLiveLogo(canvas: HTMLCanvasElement, host: HTMLElement, ink: () => LogoInk): () => void {
+export function runLiveLogo(
+  canvas: HTMLCanvasElement,
+  host: HTMLElement,
+  ink: () => LogoInk,
+  part: LogoPart = 'lockup',
+): () => void {
   const reduce = window.matchMedia('(prefers-reduced-motion: reduce)')
-  const mark = chevronCells(9, 2)
-  const phase = mark.map(cell => Math.min(cell[0], 8 - cell[0]) / 4)
-  const wordAt = (word: string): Cell[] => wordCells(word).map(cell => [cell[0] + WORD_COLUMN, cell[1]] as const)
+  const box = LOGO_BOX[part]
+  const drawsWord = part !== 'mark'
+  const mark = box.markEdge === 0 ? [] : chevronCells(box.markEdge, 2)
+  // The wave runs from each arm's tip to the seam, so its phase is the
+  // distance to the nearer edge over half the grid — the same shape at 9 or 11.
+  const reach = (box.markEdge - 1) / 2
+  const phase = mark.map(cell => Math.min(cell[0], box.markEdge - 1 - cell[0]) / reach)
+  const wordAt = (word: string): Cell[] => wordCells(word).map(cell => [cell[0] + box.wordColumn, cell[1]] as const)
   const resting = (cell: Cell): Block => ({
     x: cell[0], y: cell[1], fx: cell[0], fy: cell[1], tx: cell[0], ty: cell[1], t: 1, d: 0, a: 1, keep: true,
   })
 
   let stage = 0
-  let blocks: Block[] = wordAt(LOGO_SEQUENCE[0]).map(resting)
+  let blocks: Block[] = drawsWord ? wordAt(LOGO_SEQUENCE[0]).map(resting) : []
   let state: 'hold' | 'move' = 'hold'
   let until = 5200 + Math.random() * 1800
   let clock = 0
@@ -153,15 +185,15 @@ export function runLiveLogo(canvas: HTMLCanvasElement, host: HTMLElement, ink: (
   let onScreen = true
 
   const layout = (): void => {
-    const box = host.getBoundingClientRect()
-    width = Math.max(8, Math.round(box.width))
-    height = Math.max(8, Math.round(box.height))
+    const seat = host.getBoundingClientRect()
+    width = Math.max(8, Math.round(seat.width))
+    height = Math.max(8, Math.round(seat.height))
     const ratio = Math.min(2, window.devicePixelRatio || 1)
     canvas.width = Math.round(width * ratio)
     canvas.height = Math.round(height * ratio)
     context = canvas.getContext('2d')
     context?.setTransform(ratio, 0, 0, ratio, 0, 0)
-    cell = height / LOGO_ROWS
+    cell = height / box.rows
     colours = ink()
   }
 
@@ -211,7 +243,7 @@ export function runLiveLogo(canvas: HTMLCanvasElement, host: HTMLElement, ink: (
         ty: to === undefined ? 12 : to[1],
         keep: to !== undefined,
         t: 0,
-        d: (from.x - WORD_COLUMN) * 22 + Math.random() * 120,
+        d: (from.x - box.wordColumn) * 22 + Math.random() * 120,
         a: 1,
       })
     }
@@ -221,6 +253,8 @@ export function runLiveLogo(canvas: HTMLCanvasElement, host: HTMLElement, ink: (
 
   const step = (dt: number): void => {
     still = false
+    // The mark alone has nothing to rebuild: its wave is drawn from the clock.
+    if (!drawsWord) return
     clock += dt
     if (state === 'hold') {
       if (clock > until) {

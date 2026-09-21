@@ -3,10 +3,11 @@
  * customer portal, where an account is managed and credits are bought.
  *
  * The harness takes no payment; it only links there. Which address that is
- * belongs to the deployment, so it is configuration: the composition entry
- * comes from `XLAUNCH_PORTAL_URL`, and a person can override it in the
- * settings document. With neither set there is no address, and the harness
- * offers no link rather than a wrong one.
+ * belongs to the deployment, so it is configuration, in three layers: the
+ * composition names its own product's portal, `XLAUNCH_PORTAL_URL` overrides
+ * that for a deployment that runs its own, and a person can override it again
+ * in the settings document. With none of the three set there is no address,
+ * and the harness offers no link rather than a wrong one.
  *
  * @module @xlaunch/api-capabilities-controller/portal
  */
@@ -58,12 +59,29 @@ export function assertServiceablePortal(settings: PortalSettings): void {
   }
 }
 
+/** What the composition may name as its product's portal. */
+export interface PortalConfig {
+  /** The composed product's portal address; `XLAUNCH_PORTAL_URL` overrides it. */
+  url?: string
+}
+
 /** Installs the `portal` settings section over the deployment's own address. */
 export class PortalSettingsService extends Service {
-  /** @param ctx - Host context. */
-  constructor(ctx: Context) {
+  static Config: z<PortalConfig> = z.object({
+    url: z.string().default(''),
+  })
+
+  /**
+   * @param ctx - Host context.
+   * @param config - the composition's own portal address, if it has one.
+   */
+  constructor(ctx: Context, config: PortalConfig = {}) {
     super(ctx, 'portalSettings')
-    const entry: PortalSettings = { url: (process.env[PORTAL_URL_ENV] ?? '').trim() }
+    // The environment wins: a deployment running its own portal says so there,
+    // and an explicitly empty value turns the link off without editing the
+    // composition.
+    const fromEnv = process.env[PORTAL_URL_ENV]
+    const entry: PortalSettings = { url: (fromEnv ?? config.url ?? '').trim() }
     assertServiceablePortal(entry)
     ctx.inject(['settings'], (settingsCtx) => {
       settingsCtx.settings.installSection(ctx, PORTAL_SETTINGS_NAMESPACE, PortalSettingsSchema, entry, {
