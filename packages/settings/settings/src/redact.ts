@@ -18,8 +18,23 @@ interface SchemaNode {
   meta?: { role?: unknown }
   /** `object` properties, keyed by property name. */
   dict?: Record<string, SchemaNode>
-  /** `dict`/`array` element schema. */
+  /** `dict`/`array` element schema, and the schema a `transform` wraps. */
   inner?: SchemaNode
+  /** `union`, `intersect` and `tuple` member schemas. */
+  list?: SchemaNode[]
+}
+
+/**
+ * Whether any node under this one declares a secret. Used where the walker
+ * cannot pair a value with the branch that validated it.
+ */
+function declaresSecret(node: SchemaNode | undefined, seen = new Set<SchemaNode>()): boolean {
+  if (node === undefined || seen.has(node)) return false
+  seen.add(node)
+  if (node.meta?.role === 'secret') return true
+  if (declaresSecret(node.inner, seen)) return true
+  if (node.list?.some(member => declaresSecret(member, seen)) === true) return true
+  return Object.values(node.dict ?? {}).some(child => declaresSecret(child, seen))
 }
 
 /** One schema-declared secret position inside a redacted value. */
@@ -84,19 +99,27 @@ function walk(node: SchemaNode | undefined, value: unknown, path: string[], secr
       return value.map((entry, index) => walk(node.inner, entry, [...path, String(index)], secrets))
     }
     default:
-      // TODO(settings-wire-redaction): Fail closed instead — a secret reachable
-      // only through a union, intersection, or transform is returned verbatim
-      // here, with nothing recording that it was missed.
+      // A union, intersection, tuple or transform does not say which branch a
+      // value took, so a secret declared anywhere beneath one cannot be removed
+      // field by field. The whole value is withheld and recorded as one secret
+      // position: a form loses a field it could have shown, and no secret
+      // crosses the wire.
+      if (declaresSecret(node)) {
+        secrets.push({ path, set: value !== undefined })
+        return undefined
+      }
       return value
   }
 }
 
 /**
  * Remove every `role('secret')` field a schema declares from a value. The
- * walker follows `object`, `dict`, and `array` containers; a secret must be
- * declared directly on a field reachable through those containers (a secret
- * buried inside a union branch or transform is not reachable and must not be
- * modeled that way). The input is never mutated.
+ * walker follows `object`, `dict`, and `array` containers, and removes a secret
+ * declared on a field reachable through them. A union, intersection, tuple or
+ * transform that declares a secret anywhere beneath it is withheld whole and
+ * recorded as one secret position, because the walker cannot tell which branch
+ * a value took; model a secret on a plain field to keep its siblings visible.
+ * The input is never mutated.
  * @param schema - live schemastery schema describing the value.
  * @param value - the value to strip; `undefined` yields an empty record with
  *   object-property secret slots still enumerated.

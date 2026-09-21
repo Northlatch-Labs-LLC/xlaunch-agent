@@ -96,6 +96,29 @@ describe('redactSecrets', () => {
     ])
   })
 
+  it('withholds a whole value whose secret sits behind a union, intersection or transform', () => {
+    const Behind = z.object({
+      route: z.union([z.object({ token: z.string().role('secret') }), z.string()]),
+      both: z.intersect([z.object({ key: z.string().role('secret') }), z.object({ url: z.string() })]),
+      shaped: z.transform(z.object({ pin: z.string().role('secret') }), value => value),
+      plain: z.union([z.string(), z.number()]),
+    })
+    const { value, secrets } = redactSecrets(Behind as z<never>, {
+      route: { token: 'hidden' },
+      both: { key: 'hidden', url: 'https://x' },
+      shaped: { pin: 'hidden' },
+      plain: 'shown',
+    })
+    // A union with no secret beneath it still passes through.
+    expect(value).toEqual({ plain: 'shown' })
+    expect(JSON.stringify(value)).not.toContain('hidden')
+    expect(secrets).toEqual([
+      { path: ['route'], set: true },
+      { path: ['both'], set: true },
+      { path: ['shaped'], set: true },
+    ])
+  })
+
   it('tolerates structural nodes missing their relation maps', () => {
     expect(redactSecrets({ type: 'dict' } as never, { k: 'v' })).toEqual({ value: { k: 'v' }, secrets: [] })
     expect(redactSecrets({ type: 'object' } as never, { k: 'v' })).toEqual({ value: { k: 'v' }, secrets: [] })
@@ -124,6 +147,28 @@ describe('describe() layers and redaction', () => {
     ;(descriptor?.user as Record<string, unknown>).baseURL = 'mutated'
     expect(ctx.settings.describe()[0]?.user).toEqual({ baseURL: 'https://user' })
     expect(descriptor?.secrets).toBeUndefined()
+  })
+
+  it('keeps a "__proto__" key as own data through the layer clone and merge', async () => {
+    // JSON.parse yields "__proto__" as an own key; plain assignment would turn
+    // it into the prototype setter instead of data.
+    const user = JSON.parse('{"labels":{"__proto__":{"polluted":true},"kept":"user"}}') as Record<string, unknown>
+    const ctx = await boot({ adapter: user })
+    const base = JSON.parse('{"labels":{"__proto__":{"fromBase":true},"base":"base"}}') as Record<string, unknown>
+    ctx.settings.register(NS, z.object({ labels: z.dict(z.any()) }), { base })
+    const [descriptor] = ctx.settings.describe()
+    const labelsOf = (layer: unknown) => (layer as { labels: Record<string, unknown> }).labels
+    // The cloned layers keep the key as data and keep the ordinary prototype.
+    for (const [layer, inner] of [[descriptor?.user, { polluted: true }], [descriptor?.base, { fromBase: true }]] as const) {
+      const labels = labelsOf(layer)
+      expect(Object.getOwnPropertyDescriptor(labels, '__proto__')?.value).toEqual(inner)
+      expect(Object.getPrototypeOf(labels)).toBe(Object.prototype)
+    }
+    // The resolved value also passes the schema, whose dict resolver is the
+    // vendored schemastery's and assigns keys plainly; what this package owns is
+    // that the ordinary keys merge and nothing reaches Object.prototype.
+    expect(labelsOf(descriptor?.value)).toMatchObject({ base: 'base', kept: 'user' })
+    expect(({} as Record<string, unknown>)['polluted']).toBeUndefined()
   })
 
   it('omits the layers when neither a base nor a user section exists', async () => {
