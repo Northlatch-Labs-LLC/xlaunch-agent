@@ -8,6 +8,10 @@ const state = vi.hoisted(() => ({
   failLockCreateWithEPERM: false,
   renameAttempts: 0,
   renameFailures: [] as string[],
+  /** Durability-relevant calls, in the order the replacement makes them. */
+  trace: [] as string[],
+  /** Refuse to open the parent directory, as some mounts do. */
+  failDirectoryOpen: false,
 }))
 
 vi.mock('node:fs/promises', async (importOriginal) => {
@@ -16,6 +20,7 @@ vi.mock('node:fs/promises', async (importOriginal) => {
     ...actual,
     rename: (async (...args: Parameters<typeof actual.rename>) => {
       state.renameAttempts += 1
+      state.trace.push('rename')
       const code = state.renameFailures.shift()
       if (code !== undefined) {
         if (code === 'NO_CODE') throw new Error('injected rename failure without a code')
@@ -30,6 +35,27 @@ vi.mock('node:fs/promises', async (importOriginal) => {
       }
       return (actual.writeFile as (path: unknown, ...args: never[]) => Promise<void>)(path, ...rest)
     }) as typeof actual.writeFile,
+    // Record every flush: the order of these against the rename is the whole
+    // guarantee, and nothing in the resulting file can show whether it held.
+    open: (async (path: unknown, ...rest: never[]) => {
+      const name = String(path)
+      const temp = name.endsWith('.tmp')
+      if (state.failDirectoryOpen && !temp) {
+        throw Object.assign(new Error('EACCES: injected directory open failure'), { code: 'EACCES' })
+      }
+      const handle = await (actual.open as (path: unknown, ...args: never[]) => Promise<
+        Awaited<ReturnType<typeof actual.open>>
+      >)(path, ...rest)
+      const sync = handle.sync.bind(handle)
+      Object.defineProperty(handle, 'sync', {
+        configurable: true,
+        value: async () => {
+          state.trace.push(temp ? 'flush-content' : 'flush-directory-entry')
+          await sync()
+        },
+      })
+      return handle
+    }) as typeof actual.open,
   }
 })
 
@@ -41,6 +67,8 @@ afterEach(async () => {
   state.failLockCreateWithEPERM = false
   state.renameAttempts = 0
   state.renameFailures.length = 0
+  state.trace.length = 0
+  state.failDirectoryOpen = false
   await Promise.all(scratchDirs.splice(0).map(dir => rm(dir, {
     force: true,
     maxRetries: 10,
@@ -68,6 +96,29 @@ async function waitForLock(lockPath: string): Promise<void> {
 }
 
 describe('writeFileAtomic', () => {
+  it('flushes the content before the rename and the directory entry after it', async () => {
+    const dir = await scratch()
+    await writeFileAtomic(join(dir, 'settings.yaml'), 'value: 1\n', { mode: 0o600 })
+    // A rename can reach the disk ahead of the content it commits, so the
+    // content flush has to precede it; the entry flush follows the rename it
+    // is committing. Out of this order the file can come back empty after a
+    // crash, with nothing to say it ever held anything.
+    expect(state.trace).toEqual(['flush-content', 'rename', 'flush-directory-entry'])
+    expect(await readFile(join(dir, 'settings.yaml'), 'utf8')).toBe('value: 1\n')
+  })
+
+  it('still commits when the parent directory cannot be flushed', async () => {
+    const dir = await scratch()
+    const file = join(dir, 'settings.yaml')
+    await writeFileAtomic(file, 'value: 1\n', { mode: 0o600 })
+    // A mount that refuses a directory handle costs the entry's flush, not the
+    // write: the target holds one of the two complete states either way.
+    state.failDirectoryOpen = true
+    await writeFileAtomic(file, 'value: 2\n', { mode: 0o600 })
+    expect(await readFile(file, 'utf8')).toBe('value: 2\n')
+    expect(await readdir(dir)).toEqual(['settings.yaml'])
+  })
+
   it('creates the file and its parents with exactly the stated mode', async () => {
     const dir = await scratch()
     const target = join(dir, 'nested', 'deep', 'doc.yaml')

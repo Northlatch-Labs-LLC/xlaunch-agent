@@ -11,7 +11,7 @@
  */
 
 import { randomBytes } from 'node:crypto'
-import { lstat, mkdir, rename, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, open, rename, rm, writeFile } from 'node:fs/promises'
 import { dirname } from 'node:path'
 
 const WINDOWS_TRANSIENT_RENAME_ERRORS: ReadonlySet<string> = new Set(['EACCES', 'EBUSY', 'EPERM'])
@@ -38,6 +38,56 @@ async function renameAtomicTemp(temp: string, filename: string): Promise<void> {
     }
     await new Promise(resolve => setTimeout(resolve, delay))
     delay = Math.min(delay * 2, WINDOWS_RENAME_RETRY_MAX_MS)
+  }
+}
+
+/**
+ * Write the complete content to a fresh temp inode and flush it to the disk
+ * before it is allowed to become the target.
+ *
+ * `wx` refuses to follow a symlink planted at the temp path, and the fresh
+ * inode carries `mode`. The flush is what makes the rename safe to trust: a
+ * rename can reach the disk before the content it commits, and the file then
+ * comes back empty or truncated after a crash — with no error at the time of
+ * writing, and nothing to distinguish it later from a file that really was
+ * empty.
+ *
+ * @param temp - the sibling path to create.
+ * @param content - complete next file content.
+ * @param mode - permission bits for the fresh inode.
+ */
+async function writeDurableTemp(temp: string, content: string, mode: number): Promise<void> {
+  const handle = await open(temp, 'wx', mode)
+  try {
+    await handle.writeFile(content)
+    await handle.sync()
+  } finally {
+    await handle.close()
+  }
+}
+
+/**
+ * Flush the directory entry the rename created.
+ *
+ * Without this the replacement can be lost by a crash even though its content
+ * was flushed. Losing it is not corruption — the target keeps the previous
+ * complete content, which is what this module promises a reader either way —
+ * so a directory that cannot be opened or flushed (Windows has no handle for
+ * one, and some mounts refuse) leaves the write successful rather than
+ * failing a commit that has already happened.
+ *
+ * @param directory - the parent directory holding the renamed entry.
+ */
+async function syncDirectoryEntry(directory: string): Promise<void> {
+  if (process.platform === 'win32') return
+  let handle: Awaited<ReturnType<typeof open>> | undefined
+  try {
+    handle = await open(directory, 'r')
+    await handle.sync()
+  } catch {
+    return
+  } finally {
+    await handle?.close()
   }
 }
 
@@ -70,26 +120,32 @@ export interface WriteFileAtomicOptions {
  * one filesystem. Windows replacement retries transient `EACCES`, `EBUSY`,
  * and `EPERM` failures for a bounded interval while the complete temp file
  * remains the rename source. On any remaining failure the temp file is
- * removed and the failure rethrown. Crash durability (fsync) is out of scope.
+ * removed and the failure rethrown.
+ *
+ * The content is flushed to the disk before the rename and the directory entry
+ * after it, so a crash leaves the target holding one of the two complete
+ * states rather than an empty file the rename committed ahead of its content.
  * @param filename - final path receiving the content.
  * @param content - complete next file content.
  * @param options - permission bits for the replacement inode.
  */
 export async function writeFileAtomic(filename: string, content: string, options: WriteFileAtomicOptions): Promise<void> {
-  await mkdir(dirname(filename), {
+  const directory = dirname(filename)
+  await mkdir(directory, {
     recursive: true,
     ...options.dirMode === undefined ? {} : { mode: options.dirMode },
   })
-  // TODO(settings-atomic-durability): Use a replacement that fsyncs the file
-  // and parent directory and preserves owner-only permissions on Windows.
+  // TODO(settings-atomic-durability): preserve owner-only permissions on
+  // Windows, where the mode carried by the fresh inode has no effect.
   const temp = `${filename}.${randomBytes(6).toString('hex')}.tmp`
   try {
-    await writeFile(temp, content, { mode: options.mode, flag: 'wx' })
+    await writeDurableTemp(temp, content, options.mode)
     await renameAtomicTemp(temp, filename)
   } catch (error) {
     await rm(temp, { force: true })
     throw error
   }
+  await syncDirectoryEntry(directory)
 }
 
 /** Whether an exclusive create found an existing lock. */

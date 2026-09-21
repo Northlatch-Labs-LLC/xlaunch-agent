@@ -30,12 +30,27 @@ vi.mock('node:fs/promises', async (importOriginal) => {
         state.failDocumentCreate = false
         throw Object.assign(new Error('ENOSPC: injected document create failure'), { code: 'ENOSPC' })
       }
-      if (state.failTempWrite && String(path).endsWith('.tmp')) {
-        state.failTempWrite = false
-        throw Object.assign(new Error('ENOSPC: injected writeFile failure'), { code: 'ENOSPC' })
-      }
       return (actual.writeFile as (path: unknown, ...args: never[]) => Promise<void>)(path, ...rest)
     }) as typeof actual.writeFile,
+    // The atomic replacement writes its temp through a file handle, so it can
+    // flush the content before the rename commits it. The injection fails the
+    // write on an inode that already exists, which is the case the cleanup has
+    // to handle: a real leftover temp file.
+    open: (async (path: unknown, ...rest: never[]) => {
+      const handle = await (actual.open as (path: unknown, ...args: never[]) => Promise<
+        Awaited<ReturnType<typeof actual.open>>
+      >)(path, ...rest)
+      if (state.failTempWrite && String(path).endsWith('.tmp')) {
+        state.failTempWrite = false
+        Object.defineProperty(handle, 'writeFile', {
+          configurable: true,
+          value: () => Promise.reject(
+            Object.assign(new Error('ENOSPC: injected writeFile failure'), { code: 'ENOSPC' }),
+          ),
+        })
+      }
+      return handle
+    }) as typeof actual.open,
   }
 })
 
