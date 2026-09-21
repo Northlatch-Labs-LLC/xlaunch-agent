@@ -38,11 +38,9 @@ allowBuilds:
   '@google/genai': false
   protobufjs: false
   node-addon-require-builtin: false
-  # JSONL durability calls MoveFileExW with write-through publication on Windows.
+  # JSONL durability calls MoveFileExW with write-through publication on
+  # Windows, and the session write lock calls flock(2) in libc elsewhere.
   koffi: true
-  # The session write lock is flock(2) / LockFileEx; fs-ext compiles its
-  # binding with node-gyp at install.
-  fs-ext: true
   # Store-index rewriting only needs msgpackr's portable JavaScript codec.
   msgpackr-extract: false
   # Pulled in by electron-builder. Its install script only builds the Windows

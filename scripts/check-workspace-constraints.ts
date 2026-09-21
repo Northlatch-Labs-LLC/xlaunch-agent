@@ -162,11 +162,11 @@ const packageFileExtras: Readonly<Record<string, readonly string[]>> = {
   '@xlaunch/sandbox-windows-acl': ['lib/runner.js', 'lib/types-*.js'],
   '@xlaunch/skill-badge': ['assets'],
   // Ordinary native containment ships a path-loaded runner and its shared
-  // runner chunk beside the existing node-pty permission repair.
+  // runner chunk. The node-pty permission repair runs at first terminal spawn
+  // (src/spawn-helper.ts), so no install script ships.
   '@xlaunch/subprocess-local': [
     'lib/runner.js',
     'lib/runner-*.js',
-    'scripts/ensure-spawn-helper.mjs',
   ],
 }
 

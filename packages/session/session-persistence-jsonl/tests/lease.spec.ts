@@ -84,24 +84,10 @@ vi.mock('node:fs/promises', async (importOriginal) => {
   }
 })
 
-vi.mock('fs-ext', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('fs-ext')>()
-  return {
-    ...actual,
-    flock: ((fd: number, flags: never, callback: (error: Error | null) => void) => {
-      if (refuse.flock) {
-        refuse.flock = false
-        callback(Object.assign(new Error('EACCES: injected flock refusal'), { code: 'EACCES' }))
-        return
-      }
-      if (refuse.flockBusy) {
-        refuse.flockBusy = false
-        callback(Object.assign(new Error('EWOULDBLOCK: injected contention'), { code: 'EWOULDBLOCK' }))
-        return
-      }
-      (actual.flock as (fd: number, flags: never, callback: (error: Error | null) => void) => void)(fd, flags, callback)
-    }) as typeof actual.flock,
-  }
+vi.mock('koffi', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('koffi')>()
+  const { refusingKoffi } = await import('./libc-refusal.ts')
+  return { ...actual, default: refusingKoffi(actual.default, refuse) }
 })
 
 const dirs: string[] = []

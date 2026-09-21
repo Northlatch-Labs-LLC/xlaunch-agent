@@ -38,6 +38,7 @@ import {
 import { launchWindowsJob, probeWindowsJob } from './windows-job.ts'
 import { targetEnvironment } from './runner-launch.ts'
 import { createProcessInspector } from './process-inspector.ts'
+import { ensureSpawnHelperExecutable } from './spawn-helper.ts'
 import type { ProcessInspector } from './process-inspector.ts'
 import { LocalTerminalHandle } from './terminal.ts'
 
@@ -257,6 +258,7 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
     }
     let terminal: nodePty.IPty
     try {
+      ensureSpawnHelperExecutable()
       terminal = nodePty.spawn(
         scope?.command ?? file,
         scope?.args ?? [...spec.argv.slice(1)],
