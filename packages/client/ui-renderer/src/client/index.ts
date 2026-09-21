@@ -12,6 +12,10 @@ import { buildRenderApp } from './app.tsx'
 import { SlotRegistry } from './registry.ts'
 
 export { SlotRegistry } from './registry.ts'
+// The client test runtime assembles a renderer outside a booted app; it takes
+// these from the compiled entry, since the package does not ship its sources.
+export { bindSnapshotSelector } from './bind.ts'
+export { createSlotRenderer } from './scoped-slots.tsx'
 export type { RootOwnerProps } from './registry.ts'
 
 export type {
