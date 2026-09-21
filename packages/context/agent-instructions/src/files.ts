@@ -142,26 +142,32 @@ async function statFile(
   return fileSystem === undefined ? nodeStatFile(path, signal) : fsStatFile(path, fileSystem, signal)
 }
 
-async function existsAsMarker(path: string, fileSystem?: FileSystem, signal?: AbortSignal): Promise<boolean> {
+/** A root-marker probe: found, looked and not there, or could not look. */
+type MarkerProbe = 'present' | 'absent' | 'unavailable'
+
+/** Host errors that mean the path is not there, as opposed to unreadable. */
+const ABSENT_CODES = new Set(['ENOENT', 'ENOTDIR'])
+
+async function probeMarker(path: string, fileSystem?: FileSystem, signal?: AbortSignal): Promise<MarkerProbe> {
   if (fileSystem !== undefined) {
     try {
       const target = await fileSystem.resolve(path, signalOptions(signal))
-      return await fileSystem.stat(target, signal) !== undefined
+      return await fileSystem.stat(target, signal) === undefined ? 'absent' : 'present'
     } catch {
       signal?.throwIfAborted()
-      // TODO(root-marker-unavailable): preserve provider failure separately from
-      // absence and stop discovery; continuing upward can cross into an ancestor project.
-      return false
+      // A provider reports a missing path as an undefined stat; a throw means
+      // it could not look.
+      return 'unavailable'
     }
   }
   try {
     signal?.throwIfAborted()
     await stat(path)
     signal?.throwIfAborted()
-    return true
-  } catch {
+    return 'present'
+  } catch (error: unknown) {
     signal?.throwIfAborted()
-    return false
+    return ABSENT_CODES.has((error as NodeJS.ErrnoException | null)?.code ?? '') ? 'absent' : 'unavailable'
   }
 }
 
@@ -171,7 +177,9 @@ async function existsAsMarker(path: string, fileSystem?: FileSystem, signal?: Ab
  * @param markers - child names that identify a project root.
  * @param fileSystem - optional provider used instead of host filesystem probes.
  * @param signal - cancellation for provider and host probes.
- * @returns the discovered project root, or `cwd` when no marker exists.
+ * @returns the discovered project root, or `cwd` when no marker exists or a
+ *   directory could not be probed: a failed look is not an absent marker, and
+ *   walking on past it could adopt an ancestor project as this one's root.
  */
 export async function findProjectRoot(
   cwd: string,
@@ -182,7 +190,9 @@ export async function findProjectRoot(
   let current = resolve(cwd)
   for (;;) {
     for (const marker of markers) {
-      if (await existsAsMarker(join(current, marker), fileSystem, signal)) return current
+      const probe = await probeMarker(join(current, marker), fileSystem, signal)
+      if (probe === 'present') return current
+      if (probe === 'unavailable') return resolve(cwd)
     }
     const parent = dirname(current)
     if (parent === current) return resolve(cwd)
