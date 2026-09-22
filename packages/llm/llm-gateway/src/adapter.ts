@@ -375,6 +375,78 @@ async function* guardedEvents(
   }
 }
 
+/**
+ * The retry code a refused request carries, so the route's policy can act on
+ * it. A 429 is `RATE_LIMIT`, which the policy retries after the provider's own
+ * delay; a 5xx is `SERVER`; a 401 or 403 is the caller's credential; anything
+ * else is the provider's word and is not retried.
+ * @param status - the HTTP status the provider answered with.
+ * @returns the stable failure code.
+ */
+function codeForStatus(status: number): string {
+  if (status === 401 || status === 403) return 'AUTHENTICATION'
+  if (status === 429) return 'RATE_LIMIT'
+  if (status >= 500) return 'SERVER'
+  return 'PROVIDER'
+}
+
+/**
+ * How long the provider asked to be left alone, in milliseconds from now.
+ *
+ * The Xlaunch Gateway puts an absolute `retryAtMs` in its error body — the
+ * soonest its benched keys come back — and stamps the matching `Retry-After`;
+ * other OpenAI-compatible providers send the header alone, as seconds or as an
+ * HTTP date. The body is read first because it is exact to the millisecond
+ * where the header is rounded to the second. A time already passed is no
+ * request at all, and the policy's own backoff applies.
+ * @param response - the refused response.
+ * @param detail - its body text, already read.
+ * @returns a positive delay, or undefined when the provider named none.
+ */
+function retryAfterOf(response: Response, detail: string): number | undefined {
+  const now = Date.now()
+  try {
+    const parsed: unknown = JSON.parse(detail)
+    const at = typeof parsed === 'object' && parsed !== null && 'error' in parsed
+      && typeof parsed.error === 'object' && parsed.error !== null && 'retryAtMs' in parsed.error
+      ? parsed.error.retryAtMs
+      : undefined
+    if (typeof at === 'number' && Number.isFinite(at) && at > now) return Math.ceil(at - now)
+  } catch {
+    // Not JSON, or not the gateway's shape: the header is the only word left.
+  }
+  const header = response.headers.get('retry-after')?.trim()
+  if (header === undefined || header.length === 0) return undefined
+  if (/^\d+$/u.test(header)) {
+    const seconds = Number(header)
+    return seconds > 0 ? seconds * 1000 : undefined
+  }
+  const date = Date.parse(header)
+  return Number.isFinite(date) && date > now ? Math.ceil(date - now) : undefined
+}
+
+/**
+ * Say when the provider will take the request again, in the words a person
+ * acts on, then the provider's own text whole.
+ * @param provider - the route that refused.
+ * @param status - the HTTP status it answered with.
+ * @param detail - its body text.
+ * @param retryAfterMs - the delay it asked for, if any.
+ * @returns the failure message.
+ */
+function describeRefusal(provider: string, status: number, detail: string, retryAfterMs: number | undefined): string {
+  const refusal = `${provider} returned ${String(status)}: ${detail}`
+  if (retryAfterMs === undefined) return refusal
+  const at = new Date(Date.now() + retryAfterMs).toISOString().replace(/\.\d{3}Z$/u, 'Z')
+  const minutes = Math.round(retryAfterMs / 60_000)
+  const wait = retryAfterMs < 90_000
+    ? `${String(Math.max(1, Math.round(retryAfterMs / 1000)))} s`
+    : minutes < 120
+      ? `${String(minutes)} min`
+      : `${String(Math.floor(minutes / 60))} h ${String(minutes % 60)} min`
+  return `${provider} has no capacity until ${at} (about ${wait}); ${refusal}`
+}
+
 function projectFinish(reason: string | undefined, sawToolCall: boolean): FinishReason {
   if (reason === 'tool_calls' || sawToolCall) return { kind: 'tool-calls' }
   if (reason === 'length') return { kind: 'max-tokens' }
@@ -509,9 +581,11 @@ export class GatewayAdapter extends LlmAdapter {
     }
     if (!response.ok || response.body === null) {
       const detail = response.body === null ? 'no response body' : (await response.text()).slice(0, 2000)
+      const retryAfterMs = retryAfterOf(response, detail)
       throw new LlmError(
-        `${options.provider} returned ${String(response.status)}: ${detail}`,
-        response.status === 401 || response.status === 403 ? 'AUTHENTICATION' : 'PROVIDER',
+        describeRefusal(options.provider, response.status, detail, retryAfterMs),
+        codeForStatus(response.status),
+        { status: response.status, ...retryAfterMs === undefined ? {} : { providerRetryAfterMs: retryAfterMs } },
       )
     }
 
