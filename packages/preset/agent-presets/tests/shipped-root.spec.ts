@@ -9,7 +9,7 @@
  * suite: the derived writable root is resolved in the constructor.
  */
 
-import { mkdtemp, readFile, rm } from 'node:fs/promises'
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath, pathToFileURL } from 'node:url'
@@ -89,7 +89,15 @@ describe('the shipped preset root', () => {
     const ctx = await roster({ includeUserRoot: false })
 
     const listed = await ctx.agentPresets.list()
-    expect(listed.map(preset => preset.id).sort()).toEqual(['cordis', 'minimal', 'ptc', 'standard'])
+    // The shipped set, named here so a preset cannot join or leave the product
+    // without the change being read. The directory is compared against the
+    // same names, so one added on disk and not named here fails as well.
+    const shipped = ['cordis', 'minimal', 'power', 'ptc', 'standard']
+    expect(listed.map(preset => preset.id).sort()).toEqual(shipped)
+    const onDisk = await readdir(join(dirname(fileURLToPath(import.meta.url)), '..', 'presets'), {
+      withFileTypes: true,
+    })
+    expect(onDisk.filter(entry => entry.isDirectory()).map(entry => entry.name).sort()).toEqual(shipped)
     expect(listed.every(preset => preset.trust === 'system')).toBe(true)
     // Not `broken === undefined`: health asks whether each row's package is
     // installed above the base, and the shipped rows name packages the

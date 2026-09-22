@@ -35,7 +35,11 @@ describe('xlaunch-base bundle', () => {
     // The shipped base mounts no telemetry exporter and only the gateway adapter.
     expect(rows.filter(row => row.id?.startsWith('session-telemetry'))).toHaveLength(0)
     expect(rows.filter(row => row.name?.startsWith('@xlaunch/llm-') && row.name !== '@xlaunch/llm-retry').map(row => row.id)).toEqual(['llm-gateway'])
-    expect(rows.find(row => row.id === 'llm-gateway')?.config).toMatchObject({ apiKeyEnv: 'XLAUNCH_API_KEY', api: 'openai-completions' })
+    // The base names no wire protocol: the adapter speaks exactly one, and its
+    // schema default is what the row gets. Naming one here would be a second
+    // place for that choice to drift from the protocol list.
+    expect(rows.find(row => row.id === 'llm-gateway')?.config).toMatchObject({ apiKeyEnv: 'XLAUNCH_API_KEY' })
+    expect(rows.find(row => row.id === 'llm-gateway')?.config).not.toHaveProperty('api')
     expect(rows.find(row => row.id === 'agent-default-model')?.config).toEqual({ provider: 'xlaunch', model: 'auto' })
     expect(rows.find(row => row.id === 'hmr')).toMatchObject({
       disabled: true,
