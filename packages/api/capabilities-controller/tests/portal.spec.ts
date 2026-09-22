@@ -54,8 +54,8 @@ afterEach(() => { setPortalEnv(original) })
 
 describe('customer portal address', () => {
   it('serves the address the composition names', async () => {
-    expect(await install({ url: 'https://agent.xlaunch.work/account' }))
-      .toEqual({ url: 'https://agent.xlaunch.work/account' })
+    expect(await install({ url: 'https://xlaunch.work/account' }))
+      .toEqual({ url: 'https://xlaunch.work/account' })
   })
 
   it('serves none when neither the composition nor the environment names one', async () => {
@@ -65,15 +65,15 @@ describe('customer portal address', () => {
 
   it('lets a deployment override the composition, including back to none', async () => {
     setPortalEnv('https://portal.example.test/billing')
-    expect(await install({ url: 'https://agent.xlaunch.work/account' }))
+    expect(await install({ url: 'https://xlaunch.work/account' }))
       .toEqual({ url: 'https://portal.example.test/billing' })
     setPortalEnv('')
-    expect(await install({ url: 'https://agent.xlaunch.work/account' })).toEqual({ url: '' })
+    expect(await install({ url: 'https://xlaunch.work/account' })).toEqual({ url: '' })
   })
 
   it('refuses an address a browser could not open as a link', () => {
     expect(() => { assertServiceablePortal({ url: '' }) }).not.toThrow()
-    expect(() => { assertServiceablePortal({ url: 'https://agent.xlaunch.work/account' }) }).not.toThrow()
+    expect(() => { assertServiceablePortal({ url: 'https://xlaunch.work/account' }) }).not.toThrow()
     expect(() => { assertServiceablePortal({ url: '/account' }) }).toThrow(TypeError)
     expect(() => { assertServiceablePortal({ url: 'javascript:alert(1)' }) }).toThrow(TypeError)
   })

@@ -161,7 +161,7 @@
         # Xlaunch's own product, so it names Xlaunch's portal; a deployment
         # running its own sets XLAUNCH_PORTAL_URL, and an empty value there
         # turns the row off. No payment is taken in the harness.
-        portalUrl: 'https://agent.xlaunch.work/account'
+        portalUrl: 'https://xlaunch.work/account'
 
     - id: cordis-host-runner
       name: '@xlaunch/cordis-host-runner'
