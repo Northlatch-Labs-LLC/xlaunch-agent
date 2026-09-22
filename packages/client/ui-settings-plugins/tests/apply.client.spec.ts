@@ -81,8 +81,14 @@ describe('ui-settings-plugins apply', () => {
 
     await ctx.plugin({ inject: [...inject], apply }).await()
 
-    const section = slots.entries('settings.section')[0]!
+    // Two sections ship from here, and Browser use sorts ahead of Plugins, so
+    // each is found by id rather than by position.
+    const sections = slots.entries('settings.section')
+    expect(sections.map(entry => entry.options.id).sort()).toEqual(['browser-use', 'plugins'])
+    const section = sections.find(entry => entry.options.id === 'plugins')!
     expect(section.options).toMatchObject({ id: 'plugins', order: 15 })
+    expect(sections.find(entry => entry.options.id === 'browser-use')!.options)
+      .toMatchObject({ id: 'browser-use', order: 12 })
     // The nav label is a locale-following thunk; owners resolve it at read time.
     expect(resolveSlotLabel(section.options.label)).toBe('插件')
     expect(slots.spec('settings.plugins.tab')).toMatchObject({ kind: 'list', scope: 'root' })
@@ -98,7 +104,7 @@ describe('ui-settings-plugins apply', () => {
     declareRoot(slots)
     await ctx.plugin({ inject: [...inject], apply }).await()
 
-    const section = slots.entries('settings.section')[0]!
+    const section = slots.entries('settings.section').find(entry => entry.options.id === 'plugins')!
     const sectionFace = (section.inject as unknown as () => PluginsSettingsSectionInjected)()
     const initialTabs = sectionFace.hooks.tabs.getSnapshot()
     expect(initialTabs).toEqual([
@@ -227,7 +233,7 @@ describe('ui-settings-plugins apply', () => {
 
     declareRoot(slots)
 
-    await vi.waitFor(() => { expect(slots.entries('settings.section')).toHaveLength(1) })
+    await vi.waitFor(() => { expect(slots.entries('settings.section')).toHaveLength(2) })
   })
 
   it('collapses every contribution on teardown', async () => {
