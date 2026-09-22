@@ -481,6 +481,24 @@ current(): SubagentModelSelectionSettings
 
 Source: [`packages/subagent/tool-subagent/src/model-selection-settings.ts`](../../packages/subagent/tool-subagent/src/model-selection-settings.ts)
 
+<a id="ctxsubagentproviderscontroller--subagentproviderscontroller"></a>
+
+### `ctx.subagentProvidersController` — `SubagentProvidersController`
+
+Host service backing the generated `ctx.remote.subagentProviders` namespace.
+
+```ts cordis-catalog
+/**
+ * List the registered subagent providers.
+ * @returns provider names in registration order.
+ * @throws RemoteError `subagent-providers/unavailable` when no registry is composed, so an
+ *   absent registry is never read as "no providers".
+ */
+@Remote async list(): Promise<SubagentProvidersValue>
+```
+
+Source: [`packages/api/capabilities-controller/src/subagent-providers.ts`](../../packages/api/capabilities-controller/src/subagent-providers.ts)
+
 <a id="ctxsubagents--subagentruntime"></a>
 
 ### `ctx.subagents` — `SubagentRuntime`

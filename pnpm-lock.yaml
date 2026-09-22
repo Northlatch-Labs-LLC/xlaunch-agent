@@ -46,9 +46,15 @@ importers:
       '@xlaunch/agent':
         specifier: workspace:^
         version: link:packages/core/agent
+      '@xlaunch/browser':
+        specifier: workspace:^
+        version: link:packages/browser/browser
       '@xlaunch/package-manifest':
         specifier: workspace:^
         version: link:packages/util/package-manifest
+      '@xlaunch/tool-browser':
+        specifier: workspace:^
+        version: link:packages/browser/tool-browser
       '@xlaunch/tool-session-query':
         specifier: workspace:^
         version: link:packages/session-query/tool-session-query

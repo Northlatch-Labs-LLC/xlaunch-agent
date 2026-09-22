@@ -274,6 +274,17 @@ export class BrowserRuntime extends Service implements BrowserService {
     return entry.page.locator(selector)
   }
 
+  /**
+   * Open a new page at `url` and return what it settled on.
+   *
+   * The page is owned: {@link pages} lists only its owner's pages, so two
+   * callers driving the same Chromium never see each other's tabs.
+   * @param owner - the caller these pages belong to.
+   * @param url - absolute http(s) address, refused otherwise.
+   * @returns the page's state once its DOM has committed.
+   * @throws {BrowserError} `BROWSER_URL_REFUSED` for an address policy rejects,
+   *   `BROWSER_NAVIGATION_TIMEOUT` when navigation never commits.
+   */
   async open(owner: string, url: string): Promise<PageState> {
     this.checkUrl(url)
     const context = await this.ensure()
@@ -285,6 +296,17 @@ export class BrowserRuntime extends Service implements BrowserService {
     return this.stateOf(entry)
   }
 
+  /**
+   * Point an already open page at another address.
+   *
+   * The refs from the last {@link read} are dropped, because the elements they
+   * named belong to the document being replaced.
+   * @param pageId - an open page.
+   * @param url - absolute http(s) address, refused otherwise.
+   * @returns the page's state once the new DOM has committed.
+   * @throws {BrowserError} `BROWSER_PAGE_NOT_FOUND`, `BROWSER_URL_REFUSED`, or
+   *   `BROWSER_NAVIGATION_TIMEOUT`.
+   */
   async navigate(pageId: PageId, url: string): Promise<PageState> {
     this.checkUrl(url)
     const entry = this.entryOf(pageId)
@@ -304,6 +326,19 @@ export class BrowserRuntime extends Service implements BrowserService {
     entry.refs.clear()
   }
 
+  /**
+   * Read the page as it stands: its text, its addressable controls, its
+   * address and its title, harvested in one evaluation so they describe the
+   * same instant.
+   *
+   * Each control comes back with a `ref` that {@link click} and {@link type}
+   * accept. A ref is only valid until the page changes, and a stale one is
+   * refused rather than silently addressing something else.
+   * @param pageId - an open page.
+   * @param maxChars - ceiling on harvested text; the result says when it was hit.
+   * @returns the page's text, its controls, and what was truncated.
+   * @throws {BrowserError} `BROWSER_PAGE_NOT_FOUND`.
+   */
   async read(pageId: PageId, maxChars: number): Promise<PageRead> {
     const entry = this.entryOf(pageId)
     // A read that follows a click may land while the next document is still
@@ -384,6 +419,14 @@ export class BrowserRuntime extends Service implements BrowserService {
     }
   }
 
+  /**
+   * Click a control by a ref from the latest {@link read}.
+   * @param pageId - an open page.
+   * @param ref - a ref the latest read handed out.
+   * @returns the page's state after the click.
+   * @throws {BrowserError} `BROWSER_PAGE_NOT_FOUND`, or `BROWSER_REF_STALE`
+   *   when the ref predates the current document.
+   */
   async click(pageId: PageId, ref: string): Promise<PageState> {
     const entry = this.entryOf(pageId)
     await this.locatorOf(entry, ref).click()
@@ -393,12 +436,30 @@ export class BrowserRuntime extends Service implements BrowserService {
     return this.stateOf(entry)
   }
 
+  /**
+   * Replace a field's contents with `text`.
+   *
+   * This fills the field rather than typing into it, so whatever it held is
+   * gone; use {@link typeText} to send keystrokes to whatever has focus.
+   * @param pageId - an open page.
+   * @param ref - a ref the latest read handed out.
+   * @param text - the field's new contents.
+   * @returns the page's state after the field is set.
+   * @throws {BrowserError} `BROWSER_PAGE_NOT_FOUND` or `BROWSER_REF_STALE`.
+   */
   async type(pageId: PageId, ref: string, text: string): Promise<PageState> {
     const entry = this.entryOf(pageId)
     await this.locatorOf(entry, ref).fill(text)
     return this.stateOf(entry)
   }
 
+  /**
+   * Press one key on the page's keyboard, whatever holds focus.
+   * @param pageId - an open page.
+   * @param key - a Playwright key name, such as `Enter` or `PageDown`.
+   * @returns the page's state after the key is handled.
+   * @throws {BrowserError} `BROWSER_PAGE_NOT_FOUND`.
+   */
   async press(pageId: PageId, key: string): Promise<PageState> {
     const entry = this.entryOf(pageId)
     await entry.page.keyboard.press(key)
@@ -406,6 +467,15 @@ export class BrowserRuntime extends Service implements BrowserService {
     return this.stateOf(entry)
   }
 
+  /**
+   * Click a viewport coordinate, for what a ref cannot name — a canvas, a map,
+   * an element drawn without any accessible handle.
+   * @param pageId - an open page.
+   * @param x - viewport x in CSS pixels, as {@link frame} captured it.
+   * @param y - viewport y in CSS pixels, as {@link frame} captured it.
+   * @returns the page's state after the click.
+   * @throws {BrowserError} `BROWSER_PAGE_NOT_FOUND`.
+   */
   async clickAt(pageId: PageId, x: number, y: number): Promise<PageState> {
     const entry = this.entryOf(pageId)
     await entry.page.mouse.click(x, y)
@@ -415,6 +485,14 @@ export class BrowserRuntime extends Service implements BrowserService {
     return this.stateOf(entry)
   }
 
+  /**
+   * Type `text` as keystrokes into whatever holds focus, leaving anything
+   * already there in place.
+   * @param pageId - an open page.
+   * @param text - the characters to send.
+   * @returns the page's state after the text is typed.
+   * @throws {BrowserError} `BROWSER_PAGE_NOT_FOUND`.
+   */
   async typeText(pageId: PageId, text: string): Promise<PageState> {
     const entry = this.entryOf(pageId)
     await entry.page.keyboard.type(text)
@@ -433,6 +511,13 @@ export class BrowserRuntime extends Service implements BrowserService {
     return { width: size.width, height: size.height }
   }
 
+  /**
+   * Capture the viewport as a PNG, with the size it was captured at so a
+   * coordinate in the image can be handed back to {@link clickAt}.
+   * @param pageId - an open page.
+   * @returns the page's state, the PNG as base64, and the viewport size.
+   * @throws {BrowserError} `BROWSER_PAGE_NOT_FOUND`.
+   */
   async frame(pageId: PageId): Promise<PageFrame> {
     const entry = this.entryOf(pageId)
     const png = await entry.page.screenshot({ type: 'png' })
@@ -443,6 +528,14 @@ export class BrowserRuntime extends Service implements BrowserService {
     }
   }
 
+  /**
+   * Capture the viewport as a JPEG, for a pane showing the page as it is
+   * driven. Lossy and much smaller than {@link frame}, which is the one to use
+   * when the image is read rather than watched.
+   * @param pageId - an open page.
+   * @returns the page's state, the JPEG as base64, and the viewport size.
+   * @throws {BrowserError} `BROWSER_PAGE_NOT_FOUND`.
+   */
   async liveFrame(pageId: PageId): Promise<PageLiveFrame> {
     const entry = this.entryOf(pageId)
     const jpeg = await entry.page.screenshot({ type: 'jpeg', quality: LIVE_FRAME_QUALITY })
@@ -453,6 +546,14 @@ export class BrowserRuntime extends Service implements BrowserService {
     }
   }
 
+  /**
+   * Close one page. Closing the last one also shuts Chromium down, so an idle
+   * harness holds no browser.
+   *
+   * A page that is already gone is not an error: closing twice is the same
+   * outcome as closing once.
+   * @param pageId - the page to close.
+   */
   async close(pageId: PageId): Promise<void> {
     const entry = this.openPages.get(pageId)
     this.openPages.delete(pageId)
@@ -460,6 +561,11 @@ export class BrowserRuntime extends Service implements BrowserService {
     if (this.openPages.size === 0 && this.launchIsStale()) await this.shutdown()
   }
 
+  /**
+   * The caller's own open pages, skipping any the browser has since closed.
+   * @param owner - the caller whose pages to list.
+   * @returns one state per live page, in no guaranteed order.
+   */
   async pages(owner: string): Promise<readonly PageState[]> {
     const live = [...this.openPages.values()].filter(
       entry => entry.owner === owner && !entry.page.isClosed(),

@@ -193,6 +193,22 @@ Types: [Agent](core.md)
 
 Source: [`packages/interaction/commands/src/index.ts`](../../packages/interaction/commands/src/index.ts)
 
+<a id="ctxusercommandscontroller--usercommandscontroller"></a>
+
+### `ctx.userCommandsController` — `UserCommandsController`
+
+Host service backing the generated `ctx.remote.userCommands` namespace.
+
+```ts cordis-catalog
+/**
+ * Report every configured command and whether the registry holds it.
+ * @returns the commands in their configured order.
+ */
+@Remote async status(): Promise<UserCommandsStatusValue>
+```
+
+Source: [`packages/api/capabilities-controller/src/user-commands.ts`](../../packages/api/capabilities-controller/src/user-commands.ts)
+
 <a id="commands-events"></a>
 
 ### `commands/*` events
@@ -214,4 +230,24 @@ A command was registered or unregistered. This is an unfiltered registry notific
 ```
 
 Source: [`packages/interaction/commands/src/types.ts`](../../packages/interaction/commands/src/types.ts)
+
+<a id="user-commands-events"></a>
+
+### `user-commands/*` events
+
+<a id="user-commandschange--emit"></a>
+
+#### `user-commands/change` — emit
+
+The set of user commands, or whether the registry holds one, changed.
+
+```ts cordis-catalog
+/**
+ * The set of user commands, or whether the registry holds one, changed.
+ * @mode emit
+ */
+'user-commands/change'(): void
+```
+
+Source: [`packages/api/capabilities-controller/src/types.ts`](../../packages/api/capabilities-controller/src/types.ts)
 <!-- END GENERATED cordis-surface -->

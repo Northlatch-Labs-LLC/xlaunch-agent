@@ -1,0 +1,47 @@
+# Memory
+
+The Memory subsystem is the instruction files the agent loads at the start of a session — `AGENTS.md`, `CLAUDE.md`, and their local overlays — listed, read and written from Settings. `ctx.memoryController` is the host owner of the `memory` Remote.
+
+This is not a general file API. The only paths it touches are the ones the instruction loader itself would load for the chosen project, plus the candidates in the project's own folder that do not exist yet, so a person can create one. A read or write naming any other path is refused, and the allowed set is recomputed on the host for every request.
+
+<!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
+
+<a id="cordis-surface"></a>
+
+## Cordis API
+
+Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
+
+<a id="ctxmemorycontroller--memorycontroller"></a>
+
+### `ctx.memoryController` — `MemoryController`
+
+Host service backing the generated `ctx.remote.memory` namespace.
+
+```ts cordis-catalog
+/**
+ * List the instruction files of one project, or the user-global file alone.
+ * @param request - the project's workspace, optional.
+ * @returns the files in the order the agent gives them precedence, existing or not.
+ */
+@Remote async files(request: MemoryFilesRequest): Promise<MemoryFilesValue>
+
+/**
+ * Read one instruction file.
+ * @param request - the project and the file's absolute path, as {@link files} listed it.
+ * @returns the file's text.
+ */
+@Remote async read(request: MemoryReadRequest): Promise<MemoryReadValue>
+
+/**
+ * Write one instruction file, creating it when absent. The write lands in a
+ * sibling temporary file first and is renamed into place, so a reader never
+ * sees half a file.
+ * @param request - the project, the file's absolute path, and the new text.
+ * @returns the file as it now stands.
+ */
+@Remote async write(request: MemoryWriteRequest): Promise<MemoryFileValue>
+```
+
+Source: [`packages/api/capabilities-controller/src/memory.ts`](../../packages/api/capabilities-controller/src/memory.ts)
+<!-- END GENERATED cordis-surface -->

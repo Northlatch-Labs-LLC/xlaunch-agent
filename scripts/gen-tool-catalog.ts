@@ -62,6 +62,8 @@ import * as ToolTodo from '@xlaunch/tool-todo'
 import * as ToolSubagent from '@xlaunch/tool-subagent'
 import { registerListSubagentModels } from '../packages/subagent/tool-subagent/src/list-models.ts'
 import * as ToolWeb from '@xlaunch/tool-web'
+import BrowserRuntime from '@xlaunch/browser'
+import * as ToolBrowser from '@xlaunch/tool-browser'
 import VmWorkflowEngine from '@xlaunch/workflow-worker-thread'
 import * as ToolRalph from '@xlaunch/tool-ralph'
 import * as ToolWorkflow from '@xlaunch/tool-workflow'
@@ -549,6 +551,21 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps.',
+  },
+  {
+    pkg: '@xlaunch/tool-browser',
+    dir: 'tool-browser',
+    source: 'packages/browser/tool-browser/src/index.ts',
+    requires: ['ctx.tools', 'ctx.browser'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      // Chromium starts on first use, so composing the runtime costs nothing
+      // here: the harvest needs the service to exist, not a browser to run.
+      await ctx.plugin(BrowserRuntime)
+      await ctx.plugin(ToolBrowser)
+    },
+    note:
+      'browser drives one real page through ctx.browser: the pane and the model act on the SAME page, so a ref from the latest result addresses what a person is looking at.',
   },
 ]
 

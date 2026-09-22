@@ -259,6 +259,18 @@ Host service backing `ctx.remote.skills` without activating a cold Agent.
  * @throws RemoteError when the Session cannot be inspected or no registry can serve it.
  */
 @Remote async list(request: SkillListRequest, signal: AbortSignal): Promise<SkillListValue>
+
+/**
+ * Read the whole catalog for one project folder as a new Session on the
+ * default agent preset would see it: every skill, whoever may invoke it,
+ * with the source and folder it came from. This is the management view, so
+ * it needs no Session.
+ * @param request - optional project folder selecting the project skill roots.
+ * @param signal - caller lifetime; aborts discovery.
+ * @returns every visible skill and whether discovery finished.
+ * @throws RemoteError when no registry is mounted or discovery fails.
+ */
+@Remote async catalog(request: SkillCatalogRequest, signal: AbortSignal): Promise<SkillCatalogValue>
 ```
 
 Source: [`packages/api/session-controller/src/skill-catalog.ts`](../../packages/api/session-controller/src/skill-catalog.ts)
@@ -270,6 +282,13 @@ Source: [`packages/api/session-controller/src/skill-catalog.ts`](../../packages/
 Layered registry of skill providers, the host+per-scope shape the tools registry established. A registration files into the layer of its calling context's scope (scopeOf): host rows and repository plugins land in the global layer, while a plugin mounted by an agent preset's standing composition lands in that preset's layer. A read merges the global layer with the viewing scope's chain — the nearest layer's entry wins a duplicate name outright, and the rank order decides duplicates only within one layer. It exposes sorted invocation-neutral summaries and loads full skill bodies on demand.
 
 ```ts cordis-catalog
+/**
+ * The user's extra skill folders. Local providers scan these beside their
+ * own roots, in every layer, so one preference reaches every agent preset.
+ * @returns absolute folder paths, in the order the user listed them.
+ */
+userSkillDirs(): readonly string[]
+
 /**
  * Register a borrowed same-process provider synchronously during plugin
  * apply, into the calling context's layer: a scoped context (an agent
@@ -348,5 +367,5 @@ A skill provider, runtime contribution, or provider-backed catalog may have chan
 'skills/change'(): void
 ```
 
-Source: [`packages/skill/skill/src/index.ts`](../../packages/skill/skill/src/index.ts)
+Source: [`packages/skill/skill/src/types.ts`](../../packages/skill/skill/src/types.ts)
 <!-- END GENERATED cordis-surface -->

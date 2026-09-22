@@ -503,6 +503,173 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'browser',
+    summary: 'The browser service.',
+    description: 'The browser service. Registered as `ctx.browser`.\n\nChromium is started on first use and shut down with the plugin. Pages are keyed by owner so one session\'s browsing never lands in another\'s window.',
+    methods: [
+      {
+        signature: 'async open(owner: string, url: string): Promise<PageState>',
+        description: 'Open a new page at `url` and return what it settled on.\n\nThe page is owned: pages lists only its owner\'s pages, so two callers driving the same Chromium never see each other\'s tabs.',
+        parameters: [{ name: 'owner', description: 'the caller these pages belong to.' }, { name: 'url', description: 'absolute http(s) address, refused otherwise.' }],
+        returns: 'the page\'s state once its DOM has committed.',
+        throws: ['{BrowserError} `BROWSER_URL_REFUSED` for an address policy rejects, `BROWSER_NAVIGATION_TIMEOUT` when navigation never commits.'],
+      },
+      {
+        signature: 'async navigate(pageId: PageId, url: string): Promise<PageState>',
+        description: 'Point an already open page at another address.\n\nThe refs from the last read are dropped, because the elements they named belong to the document being replaced.',
+        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'url', description: 'absolute http(s) address, refused otherwise.' }],
+        returns: 'the page\'s state once the new DOM has committed.',
+        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`, `BROWSER_URL_REFUSED`, or `BROWSER_NAVIGATION_TIMEOUT`.'],
+      },
+      {
+        signature: 'async read(pageId: PageId, maxChars: number): Promise<PageRead>',
+        description: 'Read the page as it stands: its text, its addressable controls, its address and its title, harvested in one evaluation so they describe the same instant.\n\nEach control comes back with a `ref` that click and type accept. A ref is only valid until the page changes, and a stale one is refused rather than silently addressing something else.',
+        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'maxChars', description: 'ceiling on harvested text; the result says when it was hit.' }],
+        returns: 'the page\'s text, its controls, and what was truncated.',
+        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`.'],
+      },
+      {
+        signature: 'async click(pageId: PageId, ref: string): Promise<PageState>',
+        description: 'Click a control by a ref from the latest read.',
+        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'ref', description: 'a ref the latest read handed out.' }],
+        returns: 'the page\'s state after the click.',
+        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`, or `BROWSER_REF_STALE` when the ref predates the current document.'],
+      },
+      {
+        signature: 'async type(pageId: PageId, ref: string, text: string): Promise<PageState>',
+        description: 'Replace a field\'s contents with `text`.\n\nThis fills the field rather than typing into it, so whatever it held is gone; use typeText to send keystrokes to whatever has focus.',
+        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'ref', description: 'a ref the latest read handed out.' }, { name: 'text', description: 'the field\'s new contents.' }],
+        returns: 'the page\'s state after the field is set.',
+        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND` or `BROWSER_REF_STALE`.'],
+      },
+      {
+        signature: 'async press(pageId: PageId, key: string): Promise<PageState>',
+        description: 'Press one key on the page\'s keyboard, whatever holds focus.',
+        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'key', description: 'a Playwright key name, such as `Enter` or `PageDown`.' }],
+        returns: 'the page\'s state after the key is handled.',
+        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`.'],
+      },
+      {
+        signature: 'async clickAt(pageId: PageId, x: number, y: number): Promise<PageState>',
+        description: 'Click a viewport coordinate, for what a ref cannot name — a canvas, a map, an element drawn without any accessible handle.',
+        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'x', description: 'viewport x in CSS pixels, as {@link frame} captured it.' }, { name: 'y', description: 'viewport y in CSS pixels, as {@link frame} captured it.' }],
+        returns: 'the page\'s state after the click.',
+        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`.'],
+      },
+      {
+        signature: 'async typeText(pageId: PageId, text: string): Promise<PageState>',
+        description: 'Type `text` as keystrokes into whatever holds focus, leaving anything already there in place.',
+        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'text', description: 'the characters to send.' }],
+        returns: 'the page\'s state after the text is typed.',
+        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`.'],
+      },
+      {
+        signature: 'async frame(pageId: PageId): Promise<PageFrame>',
+        description: 'Capture the viewport as a PNG, with the size it was captured at so a coordinate in the image can be handed back to clickAt.',
+        parameters: [{ name: 'pageId', description: 'an open page.' }],
+        returns: 'the page\'s state, the PNG as base64, and the viewport size.',
+        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`.'],
+      },
+      {
+        signature: 'async liveFrame(pageId: PageId): Promise<PageLiveFrame>',
+        description: 'Capture the viewport as a JPEG, for a pane showing the page as it is driven. Lossy and much smaller than frame, which is the one to use when the image is read rather than watched.',
+        parameters: [{ name: 'pageId', description: 'an open page.' }],
+        returns: 'the page\'s state, the JPEG as base64, and the viewport size.',
+        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`.'],
+      },
+      {
+        signature: 'async close(pageId: PageId): Promise<void>',
+        description: 'Close one page. Closing the last one also shuts Chromium down, so an idle harness holds no browser.\n\nA page that is already gone is not an error: closing twice is the same outcome as closing once.',
+        parameters: [{ name: 'pageId', description: 'the page to close.' }],
+      },
+      {
+        signature: 'async pages(owner: string): Promise<readonly PageState[]>',
+        description: 'The caller\'s own open pages, skipping any the browser has since closed.',
+        parameters: [{ name: 'owner', description: 'the caller whose pages to list.' }],
+        returns: 'one state per live page, in no guaranteed order.',
+      },
+    ],
+  },
+  {
+    key: 'browserController',
+    summary: 'Host service backing the generated `ctx.remote.browser` namespace.',
+    description: 'Host service backing the generated `ctx.remote.browser` namespace.',
+    methods: [
+      {
+        signature: '@Remote(\'list\') async list(request: BrowserListRequest): Promise<BrowserPagesValue>',
+        description: 'List the pages open for one surface.',
+        parameters: [{ name: 'request', description: 'the owning surface.' }],
+        returns: 'every open page\'s committed state.',
+      },
+      {
+        signature: '@Remote(\'open\') async open(request: BrowserOpenRequest): Promise<BrowserPageValue>',
+        description: 'Open a URL in a new page.',
+        parameters: [{ name: 'request', description: 'owning surface and absolute URL.' }],
+        returns: 'the page state once the document commits.',
+      },
+      {
+        signature: '@Remote(\'navigate\') async navigate(request: BrowserNavigateRequest): Promise<BrowserPageValue>',
+        description: 'Navigate an open page.',
+        parameters: [{ name: 'request', description: 'page and absolute URL.' }],
+        returns: 'the page state once the document commits.',
+      },
+      {
+        signature: '@Remote(\'read\') async read(request: BrowserPageRequest): Promise<BrowserReadValue>',
+        description: 'Read a page\'s text and addressable elements.',
+        parameters: [{ name: 'request', description: 'the page to read.' }],
+        returns: 'the read, capped for a pane rather than for mining.',
+      },
+      {
+        signature: '@Remote(\'click\') async click(request: BrowserClickRequest): Promise<BrowserPageValue>',
+        description: 'Click an element the latest read addressed.',
+        parameters: [{ name: 'request', description: 'page and element address.' }],
+        returns: 'the page state after the click settles.',
+      },
+      {
+        signature: '@Remote(\'type\') async type(request: BrowserTypeRequest): Promise<BrowserPageValue>',
+        description: 'Set an element\'s value.',
+        parameters: [{ name: 'request', description: 'page, element address, and replacement text.' }],
+        returns: 'the page state after the value is set.',
+      },
+      {
+        signature: '@Remote(\'press\') async press(request: BrowserPressRequest): Promise<BrowserPageValue>',
+        description: 'Press a key on the focused element.',
+        parameters: [{ name: 'request', description: 'page and key name.' }],
+        returns: 'the page state after the key settles.',
+      },
+      {
+        signature: '@Remote(\'clickAt\') async clickAt(request: BrowserClickAtRequest): Promise<BrowserPageValue>',
+        description: 'Click a viewport coordinate.\n\nThe pane\'s input is a point because an operator clicks what they see; refs remain the model\'s address space. Both land on the same page.',
+        parameters: [{ name: 'request', description: 'page and viewport coordinates.' }],
+        returns: 'the page state after the click settles.',
+      },
+      {
+        signature: '@Remote(\'typeText\') async typeText(request: BrowserTypeTextRequest): Promise<BrowserPageValue>',
+        description: 'Type into whatever currently has focus.',
+        parameters: [{ name: 'request', description: 'page and text.' }],
+        returns: 'the page state after the text lands.',
+      },
+      {
+        signature: '@Remote(\'frame\') async frame(request: BrowserPageRequest): Promise<BrowserFrameValue>',
+        description: 'Capture the viewport for the pane.',
+        parameters: [{ name: 'request', description: 'the page to capture.' }],
+        returns: 'the frame with PNG bytes as base64.',
+      },
+      {
+        signature: '@Remote(\'liveFrame\') async liveFrame(request: BrowserPageRequest): Promise<BrowserLiveFrameValue>',
+        description: 'Capture the viewport for a live view: lossy and small, for a pane that refreshes while it is on screen.',
+        parameters: [{ name: 'request', description: 'the page to capture.' }],
+        returns: 'the page state and a JPEG of its viewport.',
+      },
+      {
+        signature: '@Remote(\'close\') async close(request: BrowserPageRequest): Promise<BrowserClosedValue>',
+        description: 'Close a page.',
+        parameters: [{ name: 'request', description: 'the page to close.' }],
+        returns: 'the acknowledgement.',
+      },
+    ],
+  },
+  {
     key: 'clientModules',
     summary: 'The web plugin table service: incremental `xlaunch.client` scan + wire composition + bundle route + index injection rows.',
     description: 'The web plugin table service: incremental `xlaunch.client` scan + wire composition + bundle route + index injection rows. Construction runs the activation scan synchronously — a malformed declaration or missing bundle among the already-loaded entries aggregates into one loud throw (FAILED fiber; the boot activation audit reports it).',
@@ -639,6 +806,33 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'computerUse',
+    summary: 'The Computer Use service.',
+    description: 'The Computer Use service. Registered as `ctx.computerUse`.',
+    methods: [
+      {
+        signature: 'async status(signal?: AbortSignal): Promise<ComputerUseStatus>',
+        description: 'Report where Computer Use stands, asking the system for its consent.',
+        parameters: [{ name: 'signal', description: 'cancels the consent probe.' }],
+        returns: 'the status.',
+      },
+    ],
+  },
+  {
+    key: 'computerUseController',
+    summary: 'Host service backing the generated `ctx.remote.computerUse` namespace.',
+    description: 'Host service backing the generated `ctx.remote.computerUse` namespace.',
+    methods: [
+      {
+        signature: '@Remote async status(signal: AbortSignal): Promise<ComputerUseStatusValue>',
+        description: 'Report platform support, the switches, whether the tool is registered, and the operating system\'s consent answers.',
+        parameters: [{ name: 'signal', description: 'caller lifetime; cancels the consent probe.' }],
+        returns: 'the status.',
+        throws: ['RemoteError `computer-use/unavailable` when no engine is composed.'],
+      },
+    ],
+  },
+  {
     key: 'credentials',
     summary: 'Abstract credential service over two key spaces that answer two questions.',
     description: 'Abstract credential service over two key spaces that answer two questions.\n\nA CredentialRef answers "what is behind this environment-variable name", layered over the process environment, the provider-managed store, and `.env` files. One seam-wide rule binds that half: an empty stored value is absent everywhere — `resolve` skips it, `describe` reports it unconfigured — so a blank never masquerades as a configured secret.\n\nA CredentialKey answers "what credential does this plugin hold for this id". Nothing can layer here — an authorization grant has no environment to be read from — so presence of the record is the whole fact, and modifyRecord is the only write path because a correct write depends on the current value (a token refresh is read-decide-replace under one lock).',
@@ -770,6 +964,25 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'List file and directory candidates for one agent\'s working directory.',
         parameters: [{ name: 'agent', description: 'target agent whose session cwd bounds discovery.' }, { name: 'query', description: 'path text following `@` or `@"`.' }, { name: 'signal', description: 'caller cancellation.' }],
         returns: 'deterministic path-only candidates.',
+      },
+    ],
+  },
+  {
+    key: 'filesController',
+    summary: 'Host service backing the generated `ctx.remote.files` namespace.',
+    description: 'Host service backing the generated `ctx.remote.files` namespace.',
+    methods: [
+      {
+        signature: '@Remote(\'list\') async list(request: FilesListRequest): Promise<FilesListValue>',
+        description: 'List one directory of a workspace.',
+        parameters: [{ name: 'request', description: 'the workspace and the directory inside it.' }],
+        returns: 'the entries, directories first, and whether the listing was clipped.',
+      },
+      {
+        signature: '@Remote(\'read\') async read(request: FilesReadRequest): Promise<FilesReadValue>',
+        description: 'Read one text file of a workspace.',
+        parameters: [{ name: 'request', description: 'the workspace and the file inside it.' }],
+        returns: 'the file\'s text, clipped at the read ceiling, and its full size.',
       },
     ],
   },
@@ -969,6 +1182,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'hooksController',
+    summary: 'Host service backing the generated `ctx.remote.hooks` namespace.',
+    description: 'Host service backing the generated `ctx.remote.hooks` namespace.',
+    methods: [
+      {
+        signature: '@Remote async status(): Promise<HooksStatusValue>',
+        description: 'Report the events that can carry hooks, the configured groups, and whether the bridge that runs them is mounted.',
+        parameters: [],
+        returns: 'the hook configuration and the bridge state.',
+      },
+    ],
+  },
+  {
     key: 'invariants',
     summary: 'Package-owned invariant registry with global and regex-based selection.',
     description: 'Package-owned invariant registry with global and regex-based selection.',
@@ -1160,6 +1386,44 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'mcpServersController',
+    summary: 'Host service backing the generated `ctx.remote.mcpServers` namespace.',
+    description: 'Host service backing the generated `ctx.remote.mcpServers` namespace.',
+    methods: [
+      {
+        signature: '@Remote async status(): Promise<McpServersStatusValue>',
+        description: 'Report every configured server with its live connection state.',
+        parameters: [],
+        returns: 'the servers in their configured order.',
+      },
+    ],
+  },
+  {
+    key: 'memoryController',
+    summary: 'Host service backing the generated `ctx.remote.memory` namespace.',
+    description: 'Host service backing the generated `ctx.remote.memory` namespace.',
+    methods: [
+      {
+        signature: '@Remote async files(request: MemoryFilesRequest): Promise<MemoryFilesValue>',
+        description: 'List the instruction files of one project, or the user-global file alone.',
+        parameters: [{ name: 'request', description: 'the project\'s workspace, optional.' }],
+        returns: 'the files in the order the agent gives them precedence, existing or not.',
+      },
+      {
+        signature: '@Remote async read(request: MemoryReadRequest): Promise<MemoryReadValue>',
+        description: 'Read one instruction file.',
+        parameters: [{ name: 'request', description: 'the project and the file\'s absolute path, as {@link files} listed it.' }],
+        returns: 'the file\'s text.',
+      },
+      {
+        signature: '@Remote async write(request: MemoryWriteRequest): Promise<MemoryFileValue>',
+        description: 'Write one instruction file, creating it when absent. The write lands in a sibling temporary file first and is renamed into place, so a reader never sees half a file.',
+        parameters: [{ name: 'request', description: 'the project, the file\'s absolute path, and the new text.' }],
+        returns: 'the file as it now stands.',
+      },
+    ],
+  },
+  {
     key: 'messageFeedback',
     summary: 'Session-log service; cold operations never construct a Session or Agent.',
     description: 'Session-log service; cold operations never construct a Session or Agent.',
@@ -1240,6 +1504,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'what happened: `committed` (logged now), `queued` (awaiting the next accepted in-turn pre-step), `cancelled` (an opposite pending selection was cleared; the logged state already matches), or `noop` (already in that state).',
       },
     ],
+  },
+  {
+    key: 'portalSettings',
+    summary: 'Installs the `portal` settings section over the deployment\'s own address.',
+    description: 'Installs the `portal` settings section over the deployment\'s own address.',
+    methods: [],
   },
   {
     key: 'sandbox',
@@ -1759,6 +2029,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         returns: 'user-invocable skill metadata without loading skill bodies.',
         throws: ['RemoteError when the Session cannot be inspected or no registry can serve it.'],
       },
+      {
+        signature: '@Remote async catalog(request: SkillCatalogRequest, signal: AbortSignal): Promise<SkillCatalogValue>',
+        description: 'Read the whole catalog for one project folder as a new Session on the default agent preset would see it: every skill, whoever may invoke it, with the source and folder it came from. This is the management view, so it needs no Session.',
+        parameters: [{ name: 'request', description: 'optional project folder selecting the project skill roots.' }, { name: 'signal', description: 'caller lifetime; aborts discovery.' }],
+        returns: 'every visible skill and whether discovery finished.',
+        throws: ['RemoteError when no registry is mounted or discovery fails.'],
+      },
     ],
   },
   {
@@ -1994,6 +2271,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Layered registry of skill providers, the host+per-scope shape the tools registry established. A registration files into the layer of its calling context\'s scope (scopeOf): host rows and repository plugins land in the global layer, while a plugin mounted by an agent preset\'s standing composition lands in that preset\'s layer. A read merges the global layer with the viewing scope\'s chain — the nearest layer\'s entry wins a duplicate name outright, and the rank order decides duplicates only within one layer. It exposes sorted invocation-neutral summaries and loads full skill bodies on demand.',
     methods: [
       {
+        signature: 'userSkillDirs(): readonly string[]',
+        description: 'The user\'s extra skill folders. Local providers scan these beside their own roots, in every layer, so one preference reaches every agent preset.',
+        parameters: [],
+        returns: 'absolute folder paths, in the order the user listed them.',
+      },
+      {
         signature: 'registerProvider(create: (control: SkillProviderControl) => SkillProvider): () => void',
         description: 'Register a borrowed same-process provider synchronously during plugin apply, into the calling context\'s layer: a scoped context (an agent preset\'s standing mount) registers for that scope alone, an unscoped context registers globally. Duplicate names within one layer and reserved names throw; remote initialization belongs in `list()`. Fiber disposal unregisters the provider and invalidates catalog caches.',
         parameters: [{ name: 'create', description: 'synchronous factory receiving this registration\'s lifecycle and invalidation control.' }],
@@ -2097,6 +2380,20 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Read a detached selection preference for the next eligible Agent publication.',
         parameters: [],
         returns: 'the enabled state and exact allowed routes.',
+      },
+    ],
+  },
+  {
+    key: 'subagentProvidersController',
+    summary: 'Host service backing the generated `ctx.remote.subagentProviders` namespace.',
+    description: 'Host service backing the generated `ctx.remote.subagentProviders` namespace.',
+    methods: [
+      {
+        signature: '@Remote async list(): Promise<SubagentProvidersValue>',
+        description: 'List the registered subagent providers.',
+        parameters: [],
+        returns: 'provider names in registration order.',
+        throws: ['RemoteError `subagent-providers/unavailable` when no registry is composed, so an absent registry is never read as "no providers".'],
       },
     ],
   },
@@ -2566,6 +2863,19 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'userCommandsController',
+    summary: 'Host service backing the generated `ctx.remote.userCommands` namespace.',
+    description: 'Host service backing the generated `ctx.remote.userCommands` namespace.',
+    methods: [
+      {
+        signature: '@Remote async status(): Promise<UserCommandsStatusValue>',
+        description: 'Report every configured command and whether the registry holds it.',
+        parameters: [],
+        returns: 'the commands in their configured order.',
+      },
+    ],
+  },
+  {
     key: 'userQuestions',
     summary: '`ctx.userQuestions`: validation plus the scoped answerer waterfall.',
     description: '`ctx.userQuestions`: validation plus the scoped answerer waterfall.',
@@ -2978,6 +3288,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [],
   },
   {
+    name: 'computer-use/change',
+    mode: 'emit',
+    signature: '\'computer-use/change\'(): void',
+    summary: 'Computer Use was switched, or its tool was registered or withdrawn.',
+    description: 'Computer Use was switched, or its tool was registered or withdrawn.',
+    parameters: [],
+  },
+  {
     name: 'cordis/dynamic-package',
     mode: 'emit',
     signature: '\'cordis/dynamic-package\'(pkg: DynamicCordisPackage): void',
@@ -3090,6 +3408,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [{ name: 'payload', description: '.change - fresh current projection or clear tombstone.' }],
   },
   {
+    name: 'hooks/change',
+    mode: 'emit',
+    signature: '\'hooks/change\'(): void',
+    summary: 'The hook configuration or the state of the hook bridge changed.',
+    description: 'The hook configuration or the state of the hook bridge changed.',
+    parameters: [],
+  },
+  {
     name: 'llm/adapters-updated',
     mode: 'emit',
     signature: '\'llm/adapters-updated\'(): void',
@@ -3104,6 +3430,22 @@ export const EVENT_API: readonly EventApiEntry[] = [
     summary: 'Waterfall around every streaming model call (retry, replay, routing).',
     description: 'Waterfall around every streaming model call (retry, replay, routing). Bound to the LlmRuntime; call `next()` to reach the resolved adapter\'s stream, or yield your own chunks to short-circuit.',
     parameters: [{ name: 'options', description: 'the full request. A LOOP-built request carries the process-local {@link markAgentLoopRequest} identity and arrives deep-frozen (mutation throws): its content is a pure function of the session log (the reconstructability Agent Note), so listeners read it, never rewrite it. Hand-built calls do not carry that marker; their messages already obey the immutable creation contract.' }],
+  },
+  {
+    name: 'mcp-client/status',
+    mode: 'emit',
+    signature: '\'mcp-client/status\'(serverName: string, status: ConnectionStatus): void',
+    summary: 'One MCP server\'s connection changed state.',
+    description: 'One MCP server\'s connection changed state. Emitted on the context the server was mounted on, for management surfaces; nothing in the bridge itself depends on a listener.',
+    parameters: [{ name: 'serverName', description: 'the server\'s configured namespace.' }, { name: 'status', description: 'where its supervised connection stands now.' }],
+  },
+  {
+    name: 'mcp-servers/change',
+    mode: 'emit',
+    signature: '\'mcp-servers/change\'(): void',
+    summary: 'The set of managed MCP servers, or the state of one of them, changed.',
+    description: 'The set of managed MCP servers, or the state of one of them, changed. An unfiltered invalidation: consumers read the status again.',
+    parameters: [],
   },
   {
     name: 'session-telemetry/record',
@@ -3264,6 +3606,14 @@ export const EVENT_API: readonly EventApiEntry[] = [
     summary: 'Observe the frozen, lossless-JSON final outcome.',
     description: 'Observe the frozen, lossless-JSON final outcome. Listener failures are contained. Scope-filtered dispatch (`@xlaunch/scope`): keyed by `exec.agent`.',
     parameters: [{ name: 'exec', description: 'the execution object that traversed the pipeline.' }, { name: 'result', description: 'a deep-frozen snapshot of the final returned result.' }],
+  },
+  {
+    name: 'user-commands/change',
+    mode: 'emit',
+    signature: '\'user-commands/change\'(): void',
+    summary: 'The set of user commands, or whether the registry holds one, changed.',
+    description: 'The set of user commands, or whether the registry holds one, changed.',
+    parameters: [],
   },
   {
     name: 'user-questions/request',
@@ -3578,6 +3928,74 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type BrandedNumber<B extends string> = number & {\n    readonly [BRAND]: B;\n};',
   },
   {
+    name: 'BrowserClickAtRequest',
+    declaration: 'export interface BrowserClickAtRequest extends BrowserPageRequest {\n    readonly x: number;\n    readonly y: number;\n}',
+  },
+  {
+    name: 'BrowserClickRequest',
+    declaration: 'export interface BrowserClickRequest extends BrowserPageRequest {\n    readonly ref: string;\n}',
+  },
+  {
+    name: 'BrowserClosedValue',
+    declaration: 'export interface BrowserClosedValue {\n    readonly closed: true;\n}',
+  },
+  {
+    name: 'BrowserElementValue',
+    declaration: 'export interface BrowserElementValue {\n    readonly ref: string;\n    readonly role: string;\n    readonly name: string;\n    readonly value?: string;\n}',
+  },
+  {
+    name: 'BrowserFrameValue',
+    declaration: 'export interface BrowserFrameValue extends BrowserPageValue {\n    readonly pngBase64: string;\n    readonly width: number;\n    readonly height: number;\n}',
+  },
+  {
+    name: 'BrowserListRequest',
+    declaration: 'export interface BrowserListRequest {\n    readonly owner: string;\n}',
+  },
+  {
+    name: 'BrowserLiveFrameValue',
+    declaration: 'export interface BrowserLiveFrameValue extends BrowserPageValue {\n    readonly jpegBase64: string;\n    readonly width: number;\n    readonly height: number;\n}',
+  },
+  {
+    name: 'BrowserNavigateRequest',
+    declaration: 'export interface BrowserNavigateRequest extends BrowserPageRequest {\n    readonly url: string;\n}',
+  },
+  {
+    name: 'BrowserOpenRequest',
+    declaration: 'export interface BrowserOpenRequest {\n    readonly owner: string;\n    readonly url: string;\n}',
+  },
+  {
+    name: 'BrowserPageId',
+    declaration: 'export type BrowserPageId = string;',
+  },
+  {
+    name: 'BrowserPageRequest',
+    declaration: 'export interface BrowserPageRequest {\n    readonly pageId: BrowserPageId;\n}',
+  },
+  {
+    name: 'BrowserPagesValue',
+    declaration: 'export interface BrowserPagesValue {\n    readonly pages: readonly BrowserPageValue[];\n}',
+  },
+  {
+    name: 'BrowserPageValue',
+    declaration: 'export interface BrowserPageValue {\n    readonly pageId: BrowserPageId;\n    readonly url: string;\n    readonly title: string;\n}',
+  },
+  {
+    name: 'BrowserPressRequest',
+    declaration: 'export interface BrowserPressRequest extends BrowserPageRequest {\n    readonly key: string;\n}',
+  },
+  {
+    name: 'BrowserReadValue',
+    declaration: 'export interface BrowserReadValue extends BrowserPageValue {\n    readonly text: string;\n    readonly truncated: boolean;\n    readonly elements: readonly BrowserElementValue[];\n}',
+  },
+  {
+    name: 'BrowserTypeRequest',
+    declaration: 'export interface BrowserTypeRequest extends BrowserClickRequest {\n    readonly text: string;\n}',
+  },
+  {
+    name: 'BrowserTypeTextRequest',
+    declaration: 'export interface BrowserTypeTextRequest extends BrowserPageRequest {\n    readonly text: string;\n}',
+  },
+  {
     name: 'ClientArtifactBaseline',
     declaration: 'export interface ClientArtifactBaseline {\n    readonly path: string;\n    readonly mtimeMs: number;\n    readonly size: number;\n}',
   },
@@ -3670,12 +4088,24 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type CompositionRowEnablement = boolean | \'conditional\';',
   },
   {
+    name: 'ComputerUseStatus',
+    declaration: 'export interface ComputerUseStatus {\n    readonly platform: string;\n    readonly supported: boolean;\n    readonly enabled: boolean;\n    readonly confirmActions: boolean;\n    readonly toolRegistered: boolean;\n    readonly consent?: {\n        readonly ok: true;\n        readonly screenRecording: boolean;\n        readonly accessibility: boolean;\n    } | {\n        readonly ok: false;\n        readonly error: string;\n    };\n}',
+  },
+  {
+    name: 'ComputerUseStatusValue',
+    declaration: 'export interface ComputerUseStatusValue {\n    readonly platform: string;\n    readonly supported: boolean;\n    readonly enabled: boolean;\n    readonly confirmActions: boolean;\n    readonly toolRegistered: boolean;\n    readonly consent?: {\n        readonly ok: true;\n        readonly screenRecording: boolean;\n        readonly accessibility: boolean;\n    } | {\n        readonly ok: false;\n        readonly error: string;\n    };\n}',
+  },
+  {
     name: 'ConfinedArgv',
     declaration: 'export interface ConfinedArgv {\n    argv: string[];\n    enforcement: SandboxEnforcement;\n    denialSignatures: readonly string[];\n    runnerFailureRules: readonly RunnerFailureRule[];\n}',
   },
   {
     name: 'ConfinedSandboxMode',
     declaration: 'export type ConfinedSandboxMode = Exclude<SandboxMode, \'danger-full-access\'>;',
+  },
+  {
+    name: 'ConnectionStatus',
+    declaration: 'export type ConnectionStatus = {\n    readonly phase: \'connecting\';\n    readonly attempt: number;\n} | {\n    readonly phase: \'connected\';\n    readonly toolCount: number;\n} | {\n    readonly phase: \'retrying\';\n    readonly attempt: number;\n    readonly maxAttempts: number;\n    readonly delayMs: number;\n    readonly error?: string;\n} | {\n    readonly phase: \'stopped\';\n    readonly reason: string;\n    readonly error?: string;\n};',
   },
   {
     name: 'ContentBlock',
@@ -3886,6 +4316,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface EditGoalRequest {\n    readonly objective?: string;\n    readonly maxGoalRounds?: number;\n}',
   },
   {
+    name: 'ElementRef',
+    declaration: 'export interface ElementRef {\n    readonly ref: string;\n    readonly role: string;\n    readonly name: string;\n    readonly value?: string;\n    readonly inView: boolean;\n}',
+  },
+  {
     name: 'EncodedFileAttachment',
     declaration: 'export interface EncodedFileAttachment {\n    data: string;\n    name?: string;\n}',
   },
@@ -3924,6 +4358,26 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'FileReferenceCandidate',
     declaration: 'export interface FileReferenceCandidate {\n    path: string;\n    kind: \'file\' | \'directory\';\n}',
+  },
+  {
+    name: 'FilesEntryValue',
+    declaration: 'export interface FilesEntryValue {\n    readonly name: string;\n    readonly path: string;\n    readonly kind: \'file\' | \'directory\';\n    readonly size?: number;\n}',
+  },
+  {
+    name: 'FilesListRequest',
+    declaration: 'export interface FilesListRequest {\n    readonly workspaceId: string;\n    readonly path: string;\n}',
+  },
+  {
+    name: 'FilesListValue',
+    declaration: 'export interface FilesListValue {\n    readonly path: string;\n    readonly entries: readonly FilesEntryValue[];\n    readonly truncated: boolean;\n}',
+  },
+  {
+    name: 'FilesReadRequest',
+    declaration: 'export interface FilesReadRequest {\n    readonly workspaceId: string;\n    readonly path: string;\n}',
+  },
+  {
+    name: 'FilesReadValue',
+    declaration: 'export interface FilesReadValue {\n    readonly path: string;\n    readonly text: string;\n    readonly size: number;\n    readonly truncated: boolean;\n}',
   },
   {
     name: 'FileUploadReceiptId',
@@ -4036,6 +4490,18 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'GrantRecord',
     declaration: 'export interface GrantRecord {\n    readonly kind: \'grant\';\n    readonly payload: unknown;\n}',
+  },
+  {
+    name: 'HookCommandValue',
+    declaration: 'export interface HookCommandValue {\n    readonly command: string;\n    readonly runs: boolean;\n    readonly timeoutSec?: number;\n}',
+  },
+  {
+    name: 'HookGroupValue',
+    declaration: 'export interface HookGroupValue {\n    readonly event: string;\n    readonly index: number;\n    readonly matcher?: string;\n    readonly hooks: readonly HookCommandValue[];\n}',
+  },
+  {
+    name: 'HooksStatusValue',
+    declaration: 'export interface HooksStatusValue {\n    readonly events: readonly string[];\n    readonly matcherlessEvents: readonly string[];\n    readonly groups: readonly HookGroupValue[];\n    readonly bridge: {\n        readonly state: \'idle\';\n    } | {\n        readonly state: \'running\';\n    } | {\n        readonly state: \'failed\';\n        readonly error: string;\n    };\n}',
   },
   {
     name: 'ImageAttachmentLimits',
@@ -4286,6 +4752,42 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface ManualCompactAgentContext extends CompactionAgentContext {\n    runMaintenance<T>(task: (signal: AbortSignal) => Promise<T>): Promise<T>;\n}',
   },
   {
+    name: 'McpServersStatusValue',
+    declaration: 'export interface McpServersStatusValue {\n    readonly servers: readonly McpServerValue[];\n}',
+  },
+  {
+    name: 'McpServerStatusValue',
+    declaration: 'export type McpServerStatusValue = {\n    readonly phase: \'connecting\';\n    readonly attempt: number;\n} | {\n    readonly phase: \'connected\';\n    readonly toolCount: number;\n} | {\n    readonly phase: \'retrying\';\n    readonly attempt: number;\n    readonly maxAttempts: number;\n    readonly delayMs: number;\n    readonly error?: string;\n} | {\n    readonly phase: \'stopped\';\n    readonly reason: string;\n    readonly error?: string;\n};',
+  },
+  {
+    name: 'McpServerValue',
+    declaration: 'export interface McpServerValue {\n    readonly serverName: string;\n    readonly transport: \'stdio\' | \'streamable-http\';\n    readonly target: string;\n    readonly status: McpServerStatusValue;\n}',
+  },
+  {
+    name: 'MemoryFilesRequest',
+    declaration: 'export interface MemoryFilesRequest {\n    readonly workspaceId?: string;\n}',
+  },
+  {
+    name: 'MemoryFilesValue',
+    declaration: 'export interface MemoryFilesValue {\n    readonly files: readonly MemoryFileValue[];\n    readonly maxBytes: number;\n}',
+  },
+  {
+    name: 'MemoryFileValue',
+    declaration: 'export interface MemoryFileValue {\n    readonly path: string;\n    readonly displayPath: string;\n    readonly scope: \'user\' | \'project\';\n    readonly exists: boolean;\n    readonly bytes?: number;\n}',
+  },
+  {
+    name: 'MemoryReadRequest',
+    declaration: 'export interface MemoryReadRequest {\n    readonly workspaceId?: string;\n    readonly path: string;\n}',
+  },
+  {
+    name: 'MemoryReadValue',
+    declaration: 'export interface MemoryReadValue {\n    readonly path: string;\n    readonly content: string;\n}',
+  },
+  {
+    name: 'MemoryWriteRequest',
+    declaration: 'export interface MemoryWriteRequest {\n    readonly workspaceId?: string;\n    readonly path: string;\n    readonly content: string;\n}',
+  },
+  {
     name: 'Message',
     declaration: 'export interface Message {\n    readonly id: MessageId;\n    readonly role: \'system\' | \'user\' | \'assistant\';\n    readonly content: ContentBlock[];\n    readonly source: MessageSource;\n}',
   },
@@ -4424,6 +4926,26 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'OptionalSessionSeq',
     declaration: 'export type OptionalSessionSeq = SessionSeq | null;',
+  },
+  {
+    name: 'PageFrame',
+    declaration: 'export interface PageFrame extends PageState {\n    readonly pngBase64: string;\n    readonly width: number;\n    readonly height: number;\n}',
+  },
+  {
+    name: 'PageId',
+    declaration: 'export type PageId = string & {\n    readonly __brand: \'PageId\';\n};',
+  },
+  {
+    name: 'PageLiveFrame',
+    declaration: 'export interface PageLiveFrame extends PageState {\n    readonly jpegBase64: string;\n    readonly width: number;\n    readonly height: number;\n}',
+  },
+  {
+    name: 'PageRead',
+    declaration: 'export interface PageRead extends PageState {\n    readonly text: string;\n    readonly elements: readonly ElementRef[];\n    readonly truncated: boolean;\n    readonly elementsTruncated: boolean;\n}',
+  },
+  {
+    name: 'PageState',
+    declaration: 'export interface PageState {\n    readonly pageId: PageId;\n    readonly url: string;\n    readonly title: string;\n}',
   },
   {
     name: 'PermissionSelect',
@@ -5258,8 +5780,20 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface SkillCandidate extends SkillSummary {\n    readonly rank: number;\n    readonly locator: unknown;\n    readonly path?: string;\n    readonly metadata?: Readonly<Record<string, unknown>>;\n}',
   },
   {
+    name: 'SkillCatalogEntry',
+    declaration: 'export interface SkillCatalogEntry extends SkillEntry {\n    readonly userInvocable: boolean;\n    readonly source: string;\n    readonly provider: string;\n    readonly directory?: string;\n}',
+  },
+  {
+    name: 'SkillCatalogRequest',
+    declaration: 'export interface SkillCatalogRequest {\n    readonly cwd?: string;\n}',
+  },
+  {
     name: 'SkillCatalogSnapshot',
     declaration: 'export interface SkillCatalogSnapshot {\n    readonly skills: SkillSummary[];\n    readonly complete: boolean;\n}',
+  },
+  {
+    name: 'SkillCatalogValue',
+    declaration: 'export interface SkillCatalogValue {\n    readonly skills: readonly SkillCatalogEntry[];\n    readonly complete: boolean;\n}',
   },
   {
     name: 'SkillDefinition',
@@ -5392,6 +5926,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'SubagentProvider',
     declaration: 'export interface SubagentProvider {\n    readonly name: string;\n    readonly capabilities: SubagentCapabilities;\n    readonly inheritsParentContext: boolean;\n    readonly agentRouteDefaults?: Readonly<{\n        provider: string;\n        model: string;\n    }>;\n    start(request: ResolvedSubagentStartRequest): Promise<SubagentRun>;\n    prepareContinuable?(request: ContinuableCreateRequest): Promise<ContinuableCreateSpec>;\n}',
+  },
+  {
+    name: 'SubagentProvidersValue',
+    declaration: 'export interface SubagentProvidersValue {\n    readonly providers: readonly string[];\n}',
   },
   {
     name: 'SubagentResult',
@@ -5832,6 +6370,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'TypertTypeModel',
     declaration: 'export interface TypertTypeModel {\n    readonly name: string;\n    readonly declaration: string;\n}',
+  },
+  {
+    name: 'UserCommandsStatusValue',
+    declaration: 'export interface UserCommandsStatusValue {\n    readonly commands: readonly UserCommandValue[];\n}',
+  },
+  {
+    name: 'UserCommandValue',
+    declaration: 'export interface UserCommandValue {\n    readonly name: string;\n    readonly description: string;\n    readonly prompt: string;\n    readonly registered: boolean;\n    readonly error?: string;\n}',
   },
   {
     name: 'UserMessage',
