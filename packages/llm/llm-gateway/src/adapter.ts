@@ -18,6 +18,7 @@ import type {
   ResolvedRetryPolicy,
   FinishReason,
   GenerateOptions,
+  LlmFailure,
   LlmModelInfo,
   LlmResolvedModelInfo,
   Message,
@@ -26,7 +27,9 @@ import type {
   ToolCallId,
   ToolSchema,
 } from '@xlaunch/llm'
-import { LlmAdapter, LlmError, attributionHeaders, resolveRetryPolicy } from '@xlaunch/llm'
+import {
+  EMPTY_RESPONSE_CODE, LlmAdapter, LlmError, attributionHeaders, errorChain, resolveRetryPolicy,
+} from '@xlaunch/llm'
 import { DEFAULT_CONTEXT_WINDOW, DEFAULT_INPUT, DEFAULT_MAX_TOKENS } from './config.ts'
 import type { GatewayModelProfile, ResolvedGatewayRoute } from './config.ts'
 
@@ -259,7 +262,10 @@ function wireTools(tools: readonly ToolSchema[]): unknown[] {
  * @param body - the response body stream.
  * @returns each decoded chunk in arrival order.
  */
-async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<WireChunk> {
+async function* readEvents(
+  body: ReadableStream<Uint8Array>,
+  closed: { properly: boolean },
+): AsyncGenerator<WireChunk> {
   const decoder = new TextDecoder()
   let buffer = ''
   for await (const bytes of body as unknown as AsyncIterable<Uint8Array>) {
@@ -271,7 +277,10 @@ async function* readEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<Wir
       cut = buffer.indexOf('\n')
       if (!line.startsWith('data:')) continue
       const payload = line.slice(5).trim()
-      if (payload === '[DONE]') return
+      if (payload === '[DONE]') {
+        closed.properly = true
+        return
+      }
       try {
         yield JSON.parse(payload) as WireChunk
       } catch {
@@ -307,6 +316,65 @@ function projectUsage(usage: NonNullable<WireChunk['usage']>): TokenUsage {
  * @param sawToolCall - whether any tool call block was emitted.
  * @returns the harness finish reason.
  */
+/**
+ * Classify a failure of the transport itself, so the route's retry policy can
+ * act on it.
+ *
+ * Without this the raw error reaches the agent loop, which has no provider
+ * facts to read and flattens anything that is not an {@link LlmError} to
+ * `UNKNOWN` — a code no retry policy lists. A refused connection and a
+ * connection dropped mid-answer would then end the turn instead of being
+ * retried, which is the one thing this adapter's retry policy exists for.
+ *
+ * A caller who cancelled is not a failure to classify: their error passes
+ * through untouched.
+ *
+ * @param error - the caught value.
+ * @param timeout - the route's own deadline signal.
+ * @param caller - the caller's cancellation signal, when one was supplied.
+ * @throws the classified {@link LlmError}, or the original on cancellation.
+ */
+function failTransport(error: unknown, timeout: AbortSignal, caller: AbortSignal | undefined): never {
+  if (caller?.aborted === true) throw error
+  if (timeout.aborted) throw new LlmError(`Request timed out: ${errorChain(error)}`, 'TIMEOUT')
+  // The raw chain is kept whole after a phrase that says what happened: an
+  // operator reading "fetch failed: other side closed" alone cannot tell it
+  // from a fault of ours.
+  throw new LlmError(`Connection error: ${errorChain(error)}`, 'TRANSPORT')
+}
+
+/**
+ * Re-yield decoded events, classifying a failure of the body itself.
+ *
+ * Only the read is guarded: an error raised while translating a chunk is this
+ * adapter's own defect and must not be reported as a transport fault the
+ * harness will retry.
+ *
+ * @param body - the response body.
+ * @param closed - set when the provider closed the stream properly.
+ * @param timeout - the route's own deadline signal.
+ * @param caller - the caller's cancellation signal, when one was supplied.
+ * @returns the decoded events.
+ */
+async function* guardedEvents(
+  body: ReadableStream<Uint8Array>,
+  closed: { properly: boolean },
+  timeout: AbortSignal,
+  caller: AbortSignal | undefined,
+): AsyncGenerator<WireChunk> {
+  const events = readEvents(body, closed)[Symbol.asyncIterator]()
+  for (;;) {
+    let step: IteratorResult<WireChunk>
+    try {
+      step = await events.next()
+    } catch (error) {
+      failTransport(error, timeout, caller)
+    }
+    if (step.done === true) return
+    yield step.value
+  }
+}
+
 function projectFinish(reason: string | undefined, sawToolCall: boolean): FinishReason {
   if (reason === 'tool_calls' || sawToolCall) return { kind: 'tool-calls' }
   if (reason === 'length') return { kind: 'max-tokens' }
@@ -421,17 +489,24 @@ export class GatewayAdapter extends LlmAdapter {
     const signal = options.signal === undefined
       ? timeout
       : AbortSignal.any([options.signal, timeout])
-    const response = await fetch(`${route.baseURL.replace(/\/+$/u, '')}/chat/completions`, {
-      method: 'POST',
-      headers: {
-        ...attributionHeaders(),
-        ...route.headers,
-        'content-type': 'application/json',
-        ...apiKey === undefined ? {} : { authorization: `Bearer ${apiKey}` },
-      },
-      body: JSON.stringify(body),
-      signal,
-    })
+    let response: Response
+    try {
+      response = await fetch(`${route.baseURL.replace(/\/+$/u, '')}/chat/completions`, {
+        method: 'POST',
+        headers: {
+          ...attributionHeaders(),
+          ...route.headers,
+          'content-type': 'application/json',
+          ...apiKey === undefined ? {} : { authorization: `Bearer ${apiKey}` },
+        },
+        body: JSON.stringify(body),
+        signal,
+      })
+    } catch (error) {
+      // A refused connection, a reset, or the route's own deadline: none of
+      // these reach the provider, so none carries provider facts to report.
+      failTransport(error, timeout, options.signal)
+    }
     if (!response.ok || response.body === null) {
       const detail = response.body === null ? 'no response body' : (await response.text()).slice(0, 2000)
       throw new LlmError(
@@ -447,59 +522,71 @@ export class GatewayAdapter extends LlmAdapter {
     let usage: TokenUsage | undefined
     let finish: string | undefined
 
-    for await (const chunk of readEvents(response.body)) {
-      if (chunk.usage !== undefined && chunk.usage !== null) usage = projectUsage(chunk.usage)
-      const choice = chunk.choices?.[0]
-      if (choice === undefined) continue
-      if (choice.finish_reason !== undefined && choice.finish_reason !== null) finish = choice.finish_reason
-      const delta = choice.delta
-      if (delta === undefined) continue
+    const closed = { properly: false }
+    // A transport fault mid-answer is delivered in band, after the blocks and
+    // the accounting already read are closed: those chunks were really
+    // received, and dropping them would lose the attempt's own record of how
+    // far the answer got. Anything that is not a classified transport failure
+    // is this adapter's own defect and propagates.
+    let broken: LlmFailure | undefined
+    try {
+      for await (const chunk of guardedEvents(response.body, closed, timeout, options.signal)) {
+        if (chunk.usage !== undefined && chunk.usage !== null) usage = projectUsage(chunk.usage)
+        const choice = chunk.choices?.[0]
+        if (choice === undefined) continue
+        if (choice.finish_reason !== undefined && choice.finish_reason !== null) finish = choice.finish_reason
+        const delta = choice.delta
+        if (delta === undefined) continue
 
-      const thought = delta.reasoning_content ?? delta.reasoning
-      if (thought !== undefined && thought !== null && thought.length > 0) {
-        if (reasoning === undefined) {
-          reasoning = { index: next++, text: '' }
-          yield { type: 'block-start', index: reasoning.index, blockType: 'reasoning' }
-        }
-        reasoning.text += thought
-        yield { type: 'reasoning-delta', index: reasoning.index, text: thought }
-      }
-
-      if (delta.content !== undefined && delta.content !== null && delta.content.length > 0) {
-        if (text === undefined) {
-          text = { index: next++, text: '' }
-          yield { type: 'block-start', index: text.index, blockType: 'text' }
-        }
-        text.text += delta.content
-        yield { type: 'text-delta', index: text.index, text: delta.content }
-      }
-
-      for (const entry of delta.tool_calls ?? []) {
-        const key = entry.index ?? 0
-        let open = toolCalls.get(key)
-        if (open === undefined) {
-          open = {
-            index: next++,
-            id: (entry.id ?? `call_${String(key)}_${String(Date.now())}`) as ToolCallId,
-            name: '',
-            args: '',
+        const thought = delta.reasoning_content ?? delta.reasoning
+        if (thought !== undefined && thought !== null && thought.length > 0) {
+          if (reasoning === undefined) {
+            reasoning = { index: next++, text: '' }
+            yield { type: 'block-start', index: reasoning.index, blockType: 'reasoning' }
           }
-          toolCalls.set(key, open)
-          yield { type: 'block-start', index: open.index, blockType: 'tool-call' }
+          reasoning.text += thought
+          yield { type: 'reasoning-delta', index: reasoning.index, text: thought }
         }
-        if (entry.id !== undefined && entry.id.length > 0) open.id = entry.id as ToolCallId
-        const name = entry.function?.name
-        if (name !== undefined && name.length > 0) open.name = name
-        const args = entry.function?.arguments ?? ''
-        open.args += args
-        yield {
-          type: 'tool-call-delta',
-          index: open.index,
-          id: open.id,
-          ...name === undefined ? {} : { name },
-          argumentsDelta: args,
+
+        if (delta.content !== undefined && delta.content !== null && delta.content.length > 0) {
+          if (text === undefined) {
+            text = { index: next++, text: '' }
+            yield { type: 'block-start', index: text.index, blockType: 'text' }
+          }
+          text.text += delta.content
+          yield { type: 'text-delta', index: text.index, text: delta.content }
+        }
+
+        for (const entry of delta.tool_calls ?? []) {
+          const key = entry.index ?? 0
+          let open = toolCalls.get(key)
+          if (open === undefined) {
+            open = {
+              index: next++,
+              id: (entry.id ?? `call_${String(key)}_${String(Date.now())}`) as ToolCallId,
+              name: '',
+              args: '',
+            }
+            toolCalls.set(key, open)
+            yield { type: 'block-start', index: open.index, blockType: 'tool-call' }
+          }
+          if (entry.id !== undefined && entry.id.length > 0) open.id = entry.id as ToolCallId
+          const name = entry.function?.name
+          if (name !== undefined && name.length > 0) open.name = name
+          const args = entry.function?.arguments ?? ''
+          open.args += args
+          yield {
+            type: 'tool-call-delta',
+            index: open.index,
+            id: open.id,
+            ...name === undefined ? {} : { name },
+            argumentsDelta: args,
+          }
         }
       }
+    } catch (error) {
+      if (!(error instanceof LlmError)) throw error
+      broken = error.failure
     }
 
     if (reasoning !== undefined) {
@@ -516,6 +603,35 @@ export class GatewayAdapter extends LlmAdapter {
       }
     }
     if (usage !== undefined) yield { type: 'usage', usage }
+    // A body that simply stops, with no finish_reason and no [DONE], is a
+    // truncated answer. Reporting it as a clean stop would commit a half
+    // message as if the model had chosen to end there, so it is delivered as
+    // a transport failure the policy can retry — in band, because the blocks
+    // already read stay on the attempt.
+    // A completion that finished cleanly and carried nothing is not an answer.
+    // Committing it would end the turn with an empty assistant message, so it
+    // is reported as the code the retry policy already lists for it.
+    if (broken === undefined && finish !== undefined && next === 0) {
+      yield {
+        type: 'finish',
+        reason: {
+          kind: 'error',
+          failure: { message: 'model returned a completed response with no content', code: EMPTY_RESPONSE_CODE },
+        },
+      }
+      return
+    }
+    if (broken !== undefined) {
+      yield { type: 'finish', reason: { kind: 'error', failure: broken } }
+      return
+    }
+    if (finish === undefined && !closed.properly) {
+      yield {
+        type: 'finish',
+        reason: { kind: 'error', failure: { message: 'Stream ended without finish_reason', code: 'TRANSPORT' } },
+      }
+      return
+    }
     yield { type: 'finish', reason: projectFinish(finish, toolCalls.size > 0) }
   }
 }

@@ -1,7 +1,7 @@
 import { createUserMessage, expandAssistantStream } from '@xlaunch/llm'
 import { createServer } from 'node:http'
 import type { AddressInfo } from 'node:net'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import { Context } from '@xlaunch/cordis'
 import type { Agent } from '@xlaunch/agent'
 import AgentLoop from '@xlaunch/agent-loop'
@@ -31,13 +31,24 @@ async function start(
   return server
 }
 
+/** The key the mock server accepts. */
+const MOCK_KEY = 'mock-key'
+
 async function harness(
   baseURL: string,
   options: { streamIdleTimeoutMs?: number; initialDelayMs?: number } = {},
 ): Promise<Context> {
-  vi.stubEnv('XLAUNCH_API_KEY', 'mock-key')
   const ctx = new Context()
   await mountAgentLoopTestDependencies(ctx)
+  // The adapter resolves a route's key through the credentials service, not
+  // from the environment, so a stubbed variable never reaches it: without a
+  // provider mounted it sends no bearer token and every attempt dies at the
+  // mock server's 401, before any of the transport faults under test.
+  ctx.provide('credentials', {
+    resolve: (ref: string) => Promise.resolve(
+      ref === 'XLAUNCH_API_KEY' ? { value: MOCK_KEY, source: 'env' } : undefined,
+    ),
+  } as never)
   // The base bundle's declared `xlaunch` route, pointed at the fault server.
   await ctx.plugin(LlmGateway, {
     apiKeyEnv: 'XLAUNCH_API_KEY',
@@ -97,7 +108,7 @@ describe('bounded retry through the real gateway HTTP/SSE adapter', () => {
     let recoveryServer: Promise<MockLlmServer> | undefined
     context.on('session/event', (session, event) => {
       if (session !== agent.session || event.type !== 'llm/retry' || event.data.retry !== 1) return
-      recoveryServer = start(['success'], { port, apiKey: 'mock-key', successText: 'connected after retry' })
+      recoveryServer = start(['success'], { port, apiKey: MOCK_KEY, successText: 'connected after retry' })
     })
 
     await sendAndWait(context, agent)
@@ -113,15 +124,17 @@ describe('bounded retry through the real gateway HTTP/SSE adapter', () => {
     expect(finalAssistantText(agent)).toBe('connected after retry')
   })
 
-  // The gateway adapter closes every attempt with a usage chunk before the
-  // terminal finish, so a bare disconnect still records two chunks and a
-  // disconnect after one text block records four.
+  // The attempt records what the provider actually sent, and nothing else: a
+  // bare disconnect arrives before any chunk, so only the error finish is
+  // recorded; a disconnect after one text block records that block opening,
+  // its text, its close, and then the error finish. No accounting is invented
+  // for an attempt the provider never accounted for.
   it.each([
-    ['stream_disconnect', 2] as const,
+    ['stream_disconnect', 1] as const,
     ['partial_disconnect', 4] as const,
   ])('retries %s without committing failed chunks', async (behavior, failedChunkCount) => {
     const server = await start([behavior, 'success'], {
-      apiKey: 'mock-key',
+      apiKey: MOCK_KEY,
       partialText: 'discard me',
       chunkSize: 100,
       disconnectDelayMs: 20,
@@ -155,7 +168,7 @@ describe('bounded retry through the real gateway HTTP/SSE adapter', () => {
 
   it('retries a wire-valid content-less completion without committing an empty message', async () => {
     const server = await start(['empty', 'success'], {
-      apiKey: 'mock-key',
+      apiKey: MOCK_KEY,
       successText: 'recovered from empty',
     })
     context = await harness(server.baseURL)
@@ -182,7 +195,7 @@ describe('bounded retry through the real gateway HTTP/SSE adapter', () => {
 
   it('retries a clean partial EOF as TRANSPORT without committing the truncated text', async () => {
     const server = await start(['partial_eof', 'success'], {
-      apiKey: 'mock-key',
+      apiKey: MOCK_KEY,
       partialText: 'discarded clean eof',
       chunkSize: 100,
       successText: 'recovered after clean eof',
@@ -201,7 +214,9 @@ describe('bounded retry through the real gateway HTTP/SSE adapter', () => {
     expect(server.requests).toHaveLength(2)
     const attempt = agent.session.snapshotEvents().find(event => event.type === 'assistant/attempt' && event.data.turn === 1)
     const chunks = attempt?.type === 'assistant/attempt' ? expandAssistantStream(attempt.data.stream) : []
-    expect(chunks.map(entry => entry.chunk.type)).toEqual(['block-start', 'text-delta', 'block-end', 'usage', 'finish'])
+    // The mock ends the body without a terminal chunk, so it reports no usage
+    // and none is recorded.
+    expect(chunks.map(entry => entry.chunk.type)).toEqual(['block-start', 'text-delta', 'block-end', 'finish'])
     expect(chunks.at(-1)?.chunk).toMatchObject({
       type: 'finish',
       reason: { kind: 'error', failure: { message: 'Stream ended without finish_reason', code: 'TRANSPORT' } },
@@ -216,7 +231,7 @@ describe('bounded retry through the real gateway HTTP/SSE adapter', () => {
 
   it('turns a stalled body into TIMEOUT and succeeds on the next request', async () => {
     const server = await start(['stall', 'success'], {
-      apiKey: 'mock-key',
+      apiKey: MOCK_KEY,
       successText: 'recovered after timeout',
     })
     // This crosses the real HTTP idle timer, so leave scheduler slack between
@@ -237,7 +252,7 @@ describe('bounded retry through the real gateway HTTP/SSE adapter', () => {
 
   it('stops after the configured transport retry budget is exhausted', async () => {
     const server = await start(['connection_reset', 'connection_reset', 'connection_reset'], {
-      apiKey: 'mock-key',
+      apiKey: MOCK_KEY,
     })
     context = await harness(server.baseURL)
     const agent = await context.agentLoop.create(SessionId('wire-exhausted'), {

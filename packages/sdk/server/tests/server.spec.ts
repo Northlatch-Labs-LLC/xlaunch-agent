@@ -64,19 +64,28 @@ async function mockCompletionServer(): Promise<{ url: string; requests: unknown[
 /** Mount the composition's `xlaunch` route on the gateway adapter, pointed at the mock gateway when one is stubbed. */
 async function mountXlaunchRoute(ctx: Context): Promise<void> {
   await ctx.plugin(LlmGateway, {
-        displayName: 'Xlaunch',
-        apiKeyEnv: 'XLAUNCH_API_KEY',
-        baseURL: process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:9/v1',
-        models: [
-          { id: 'auto', reasoningEfforts: { high: 'high', max: 'max' } },
-          { id: 'fusion' },
-        ],
-      })
+    displayName: 'Xlaunch',
+    apiKeyEnv: 'XLAUNCH_API_KEY',
+    baseURL: process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:9/v1',
+    models: [
+      { id: 'auto', reasoningEfforts: { high: 'high', max: 'max' } },
+      { id: 'fusion' },
+    ],
+  })
 }
 
 async function makeHarness(storageDir: string) {
   const ctx = new Context()
   await mountAgentLoopTestDependencies(ctx)
+  // The adapter resolves a route's key through the credentials service rather
+  // than reading the environment itself, so a stubbed variable only reaches it
+  // through a provider. Without one the request carries no bearer token.
+  ctx.provide('credentials', {
+    resolve: (ref: string) => {
+      const value = process.env[ref]
+      return Promise.resolve(value === undefined || value === '' ? undefined : { value, source: 'env' })
+    },
+  } as never)
   await mountXlaunchRoute(ctx)
   await ctx.plugin(AgentLoop, { agents: [] })
   await ctx.plugin(SubagentRuntime)
