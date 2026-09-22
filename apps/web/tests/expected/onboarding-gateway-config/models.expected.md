@@ -30,7 +30,7 @@
       - group:
         - text: 自定义设置 API 地址
         - textbox "API 地址":
-          - /placeholder: http://127.0.0.1:3001/v1
+          - /placeholder: https://gateway.xlaunch.work/v1
         - region "模型目录":
           - text: 模型目录 已自定义模型目录
           - button "恢复默认模型"

@@ -58,7 +58,10 @@ function startHarness(): Promise<string> {
       env: {
         ...process.env,
         ELECTRON_RUN_AS_NODE: '1',
-        XLAUNCH_GATEWAY_URL: process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:3001/v1',
+        // No gateway address is forced here. The spread above already carries
+        // XLAUNCH_GATEWAY_URL when the launcher was told to override, and
+        // without one the harness uses its own settings and shipped default —
+        // an address chosen by the shell would silently outrank both.
       },
       stdio: ['ignore', 'pipe', 'pipe'],
     })

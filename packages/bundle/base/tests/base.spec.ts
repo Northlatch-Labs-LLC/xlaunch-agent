@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest'
 import * as yaml from 'js-yaml'
 import { entryListSchema } from '@xlaunch/cordis-plugin-include'
 import { evaluate } from '@xlaunch/cordis-plugin-loader'
+import { DEFAULT_BASE_URL } from '@xlaunch/llm-gateway'
 
 describe('xlaunch-base bundle', () => {
   it('declares a parseable patch list through the xlaunch.bundle.patch manifest field', () => {
@@ -40,6 +41,20 @@ describe('xlaunch-base bundle', () => {
     // place for that choice to drift from the protocol list.
     expect(rows.find(row => row.id === 'llm-gateway')?.config).toMatchObject({ apiKeyEnv: 'XLAUNCH_API_KEY' })
     expect(rows.find(row => row.id === 'llm-gateway')?.config).not.toHaveProperty('api')
+
+    // The address a fresh install reaches with nothing configured. It is
+    // written twice — here as the composition's fallback and in the adapter as
+    // its schema default — so the two are compared rather than trusted: a
+    // bundle that falls back somewhere the adapter does not know about is how
+    // an agent ends up talking to the wrong gateway with no error anywhere.
+    const baseURL = rows.find(row => row.id === 'llm-gateway')?.config?.['baseURL']
+    const fallback = /\?\?\s*'([^']+)'/.exec(
+      typeof baseURL === 'object' && baseURL !== null && '__jsExpr' in baseURL
+        ? String((baseURL as { __jsExpr: unknown }).__jsExpr)
+        : '',
+    )?.[1]
+    expect(fallback).toBe(DEFAULT_BASE_URL)
+    expect(new URL(DEFAULT_BASE_URL).protocol).toBe('https:')
     expect(rows.find(row => row.id === 'agent-default-model')?.config).toEqual({ provider: 'xlaunch', model: 'auto' })
     expect(rows.find(row => row.id === 'hmr')).toMatchObject({
       disabled: true,

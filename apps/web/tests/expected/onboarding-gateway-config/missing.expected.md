@@ -6,6 +6,6 @@
     - /placeholder: 输入 API 密钥
   - text: 网关地址（可选）
   - textbox "网关地址（可选）":
-    - /placeholder: http://127.0.0.1:3001/v1
+    - /placeholder: https://gateway.xlaunch.work/v1
   - button "稍后配置"
   - button "保存并继续" [disabled]
