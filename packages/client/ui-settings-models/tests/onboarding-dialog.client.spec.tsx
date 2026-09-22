@@ -27,21 +27,30 @@ function remoteFail(message: string) {
   return { ok: false as const, error: new RemoteError('gateway/internal', message, {}) }
 }
 
-const GatewayConfig = Schema.object({
-  providers: Schema.dict(Schema.object({
-    displayName: Schema.string(),
-    apiKeyEnv: Schema.string().role('credential-ref'),
-    baseURL: Schema.string(),
-    models: Schema.array(Schema.object({
-      id: Schema.string().required(),
-      name: Schema.string(),
-      contextWindow: Schema.number().step(1).min(1),
-    })),
+/** The fields one route profile carries, wherever the section keeps it. */
+const profileFields = {
+  displayName: Schema.string(),
+  apiKeyEnv: Schema.string().role('credential-ref'),
+  baseURL: Schema.string(),
+  models: Schema.array(Schema.object({
+    id: Schema.string().required(),
+    name: Schema.string(),
+    contextWindow: Schema.number().step(1).min(1),
   })),
+}
+
+/**
+ * The section as the adapter declares it: the gateway's own profile at the
+ * root, and the routes a person adds beside it under `providers`. The gateway
+ * is addressed by an empty settings path for exactly this reason.
+ */
+const GatewayConfig = Schema.object({
+  ...profileFields,
+  providers: Schema.dict(Schema.object({ ...profileFields })),
 })
 
 /** The shipped gateway endpoint, pinned by the base bundle. */
-const GATEWAY_BASE_URL = 'http://127.0.0.1:3001/v1'
+const GATEWAY_BASE_URL = 'https://gateway.xlaunch.work/v1'
 
 type AttentionSnapshot = Parameters<Parameters<GatewayOnboardingDialogProps['useSessionPendingInteraction']>[0]>[0]
 const noAttention: AttentionSnapshot = new Map()
@@ -54,7 +63,7 @@ function gatewayNamespace(apiKeyEnv: string | null): SettingsNamespaceView {
     models: [{ id: 'auto' }, { id: 'fusion' }],
     ...apiKeyEnv === null ? {} : { apiKeyEnv },
   }
-  const value = { providers: { xlaunch: profile } }
+  const value = { ...profile, providers: {} }
   return {
     ns: 'llm-gateway',
     schema: JSON.parse(JSON.stringify(GatewayConfig.toJSON())) as JsonValue,
@@ -111,7 +120,7 @@ function harness(options: {
             provider: 'xlaunch',
             displayName: 'Xlaunch Gateway',
             settingsNs: options.providerSettingsNs ?? 'llm-gateway',
-            settingsPath: ['providers', 'xlaunch'],
+            settingsPath: [],
             declared: true,
           }],
       )),
@@ -212,7 +221,7 @@ describe('GatewayOnboardingDialog', () => {
     expect(h.mutate).toHaveBeenCalledTimes(1)
     expect(h.mutate.mock.calls[0]).toEqual([
       'llm-gateway',
-      [{ op: 'set', path: ['providers', 'xlaunch', 'baseURL'], value: 'https://gateway.example/v1' }],
+      [{ op: 'set', path: ['baseURL'], value: 'https://gateway.example/v1' }],
       0,
     ])
     // Settings commit first, so the key write is what follows, not what races.

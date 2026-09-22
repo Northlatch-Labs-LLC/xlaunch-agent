@@ -26,7 +26,7 @@ function remoteFail<T>(message: string): RemoteAnswer<T> {
 }
 
 const DIRECTORY = [
-  { provider: 'xlaunch', displayName: 'Xlaunch Gateway', settingsNs: 'llm-gateway', settingsPath: ['providers', 'xlaunch'], active: true },
+  { provider: 'xlaunch', displayName: 'Xlaunch Gateway', settingsNs: 'llm-gateway', settingsPath: [], active: true },
   { provider: 'openai', displayName: 'openai', settingsNs: 'llm-gateway', settingsPath: ['providers', 'openai'], active: true },
   { provider: 'anthropic', displayName: 'anthropic', settingsNs: 'llm-gateway', settingsPath: ['providers', 'anthropic'], active: false },
   { provider: 'ghost', displayName: 'Ghost', settingsNs: '', settingsPath: [], active: true },
@@ -36,9 +36,15 @@ const NAMESPACES = [
   {
     ns: 'llm-gateway',
     schema: {},
-    value: { apiKeyEnv: 'XLAUNCH_API_KEY', baseURL: 'http://127.0.0.1:3001/v1' },
-        openai: { apiKeyEnv: 'OPENAI_API_KEY' },
-    base: { apiKeyEnv: 'XLAUNCH_API_KEY', baseURL: 'http://127.0.0.1:3001/v1' },
+    // The effective layer: the gateway profile at the section root, and the
+    // user's own route under `providers`. A route missing from `value` is a
+    // route the page reads as unconfigured, whatever `user` holds.
+    value: {
+      apiKeyEnv: 'XLAUNCH_API_KEY',
+      baseURL: 'https://gateway.xlaunch.work/v1',
+      providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY' } },
+    },
+    base: { apiKeyEnv: 'XLAUNCH_API_KEY', baseURL: 'https://gateway.xlaunch.work/v1' },
     user: { providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY' } } },
     applies: 'live' as const,
     secrets: [],

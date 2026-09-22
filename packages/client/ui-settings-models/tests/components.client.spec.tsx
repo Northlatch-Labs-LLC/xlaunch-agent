@@ -48,10 +48,15 @@ const GatewayConfig = Schema.object({
 })
 
 /** The shipped gateway profile, pinned by the base bundle rather than the user. */
+/**
+ * The gateway profile as the section actually carries it: at the root of
+ * `llm-gateway`, not under `providers`. `providers` is the dict of the routes
+ * a person adds beside it, which is why the gateway's own settingsPath is [].
+ */
 const GATEWAY_PROFILE = {
   displayName: 'Xlaunch Gateway',
   apiKeyEnv: 'XLAUNCH_API_KEY',
-  baseURL: 'http://127.0.0.1:3001/v1',
+  baseURL: 'https://gateway.xlaunch.work/v1',
   models: [{ id: 'auto', name: 'Auto' }, { id: 'fusion', name: 'Fusion' }],
 }
 
@@ -71,13 +76,13 @@ function wireNamespaces(): SettingsNamespaceView[] {
       ns: 'llm-gateway',
       schema: JSON.parse(JSON.stringify(GatewayConfig.toJSON())) as JsonValue,
       value: {
+        ...GATEWAY_PROFILE,
         providers: {
-          xlaunch: GATEWAY_PROFILE,
           openai: { apiKeyEnv: 'OPENAI_API_KEY', baseURL: 'https://proxy', headers: { 'X-Team': 'a' } },
           zombie: {},
         },
       },
-      base: { providers: { xlaunch: GATEWAY_PROFILE } },
+      base: { ...GATEWAY_PROFILE },
       user: { providers: { openai: { apiKeyEnv: 'OPENAI_API_KEY', baseURL: 'https://proxy', headers: { 'X-Team': 'a' } }, zombie: {} } },
       applies: 'live',
       secrets: [],
@@ -131,7 +136,7 @@ function scriptedFace(overrides: {
         { id: 'openai', name: 'openai' },
       ]))),
       listConfigurableProviders: vi.fn(() => Promise.resolve(remoteOk([
-        { provider: 'xlaunch', displayName: 'Xlaunch Gateway', settingsNs: 'llm-gateway', settingsPath: ['providers', 'xlaunch'], declared: true, active: true },
+        { provider: 'xlaunch', displayName: 'Xlaunch Gateway', settingsNs: 'llm-gateway', settingsPath: [], declared: true, active: true },
         { provider: 'openai', displayName: 'openai', settingsNs: 'llm-gateway', settingsPath: ['providers', 'openai'], active: true },
         { provider: 'anthropic', displayName: 'anthropic', settingsNs: 'llm-gateway', settingsPath: ['providers', 'anthropic'], active: false },
         { provider: 'zombie', displayName: 'zombie', settingsNs: 'llm-gateway', settingsPath: ['providers', 'zombie'], active: false },
@@ -312,7 +317,7 @@ describe('ModelsSection', () => {
     const { renderSlot, face, controller } = await mountSection()
     fireEvent.click(screen.getByRole('button', { name: en.add }))
     const directory = [
-      { provider: 'xlaunch', displayName: 'Xlaunch Gateway', settingsNs: 'llm-gateway', settingsPath: ['providers', 'xlaunch'], declared: true, active: true },
+      { provider: 'xlaunch', displayName: 'Xlaunch Gateway', settingsNs: 'llm-gateway', settingsPath: [], declared: true, active: true },
       { provider: 'openai', displayName: 'openai', settingsNs: 'llm-gateway', settingsPath: ['providers', 'openai'], active: true },
     ].map(({ active: _active, ...entry }) => entry)
     face.llm.listConfigurableProviders.mockImplementation(() => Promise.resolve(remoteOk(directory)))
@@ -397,7 +402,7 @@ describe('ModelsSection', () => {
 
   it('decides setup need from the joined credential state and the first-run posture', () => {
     const entry = {
-      provider: 'xlaunch', displayName: 'Xlaunch Gateway', settingsNs: 'llm-gateway', settingsPath: ['providers', 'xlaunch'], active: true,
+      provider: 'xlaunch', displayName: 'Xlaunch Gateway', settingsNs: 'llm-gateway', settingsPath: [], active: true,
     }
     const row = (credential: ProviderRow['credential']): ProviderRow => ({
       entry,
@@ -525,15 +530,16 @@ describe('ModelsSection', () => {
     const baseURL = screen.getByLabelText<HTMLInputElement>(en.baseUrl)
     // The bundle pins the gateway profile, so the effective endpoint is the
     // placeholder and the user layer starts empty.
-    expect(baseURL.placeholder).toBe('http://127.0.0.1:3001/v1')
+    expect(baseURL.placeholder).toBe('https://gateway.xlaunch.work/v1')
     expect(baseURL.value).toBe('')
     fireEvent.change(baseURL, { target: { value: 'https://next2' } })
     fireEvent.click(screen.getByText(en.apply))
     await waitFor(() => { expect(mutate).toHaveBeenCalledTimes(1) })
-    // Only the field that actually changed travels, addressed at the profile.
+    // Only the field that actually changed travels, addressed at the profile —
+    // which for the gateway is the section root, not a route under `providers`.
     expect(mutate.mock.calls[0]).toEqual([
       'llm-gateway',
-      [{ op: 'set', path: ['providers', 'xlaunch', 'baseURL'], value: 'https://next2' }],
+      [{ op: 'set', path: ['baseURL'], value: 'https://next2' }],
       0,
     ])
   })

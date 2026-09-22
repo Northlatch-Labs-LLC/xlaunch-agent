@@ -12,7 +12,7 @@ function row(overrides: Partial<ProviderRow> = {}): ProviderRow {
       provider: 'xlaunch',
       displayName: 'Xlaunch Gateway',
       settingsNs: 'llm-gateway',
-      settingsPath: ['providers', 'xlaunch'],
+      settingsPath: [],
       active: true,
     },
     configured: true,

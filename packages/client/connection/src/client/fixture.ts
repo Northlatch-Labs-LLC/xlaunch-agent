@@ -1847,8 +1847,8 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
           namespaces: [{
             ns: 'llm-gateway',
             schema: {},
-            value: { apiKeyEnv: 'XLAUNCH_API_KEY', baseURL: 'http://127.0.0.1:3001/v1' },
-            base: { apiKeyEnv: 'XLAUNCH_API_KEY', baseURL: 'http://127.0.0.1:3001/v1' },
+            value: { apiKeyEnv: 'XLAUNCH_API_KEY', baseURL: 'https://gateway.xlaunch.work/v1' },
+            base: { apiKeyEnv: 'XLAUNCH_API_KEY', baseURL: 'https://gateway.xlaunch.work/v1' },
             applies: 'live',
             secrets: [],
             revision: 0,
@@ -3660,7 +3660,7 @@ function createFixtureWorld(options: FixtureOptions): FixtureWorld {
         case 'llm/listConfigurableProviders': return Promise.resolve({
           ok: true,
           value: [
-            { provider: 'xlaunch', displayName: 'Xlaunch Gateway', settingsNs: 'llm-gateway', settingsPath: ['providers', 'xlaunch'], declared: true },
+            { provider: 'xlaunch', displayName: 'Xlaunch Gateway', settingsNs: 'llm-gateway', settingsPath: [], declared: true },
             { provider: 'openai', displayName: 'openai', settingsNs: 'llm-gateway', settingsPath: ['providers', 'openai'], declared: false },
             { provider: 'anthropic', displayName: 'anthropic', settingsNs: 'llm-gateway', settingsPath: ['providers', 'anthropic'], declared: false },
             { provider: 'acme-gateway', displayName: 'Acme Gateway', settingsNs: 'llm-gateway', settingsPath: ['providers', 'acme-gateway'], declared: true },
