@@ -93,10 +93,10 @@ The Xlaunch Gateway route and key-backed agent demos read credentials from the e
 
 ```sh
 XLAUNCH_API_KEY=sk-...
-XLAUNCH_GATEWAY_URL=http://127.0.0.1:3001/v1 # optional
+XLAUNCH_GATEWAY_URL=http://127.0.0.1:3001/v1 # optional; a gateway checkout running locally
 ```
 
-`XLAUNCH_GATEWAY_URL` is optional and defaults to the local Xlaunch Gateway sidecar at `http://127.0.0.1:3001/v1`. Never commit real credentials. The real-API e2e suites self-skip when `XLAUNCH_API_KEY` is not set.
+`XLAUNCH_GATEWAY_URL` is optional and defaults to the Xlaunch Gateway at `https://gateway.xlaunch.work/v1`; set it to `http://127.0.0.1:3001/v1` to work against a gateway checkout running locally. Never commit real credentials. The real-API e2e suites self-skip when `XLAUNCH_API_KEY` is not set.
 
 ### Git integrations
 

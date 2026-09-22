@@ -36,7 +36,7 @@ export type GatewayProtocol = typeof PROTOCOLS[number]
 export const DEFAULT_PROTOCOL: GatewayProtocol = 'openai-chat'
 
 /** Address used when the settings document names none. */
-export const DEFAULT_BASE_URL = 'http://127.0.0.1:3001/v1'
+export const DEFAULT_BASE_URL = 'https://gateway.xlaunch.work/v1'
 
 /** Credential reference used when the settings document names none. */
 export const DEFAULT_API_KEY_ENV = 'XLAUNCH_API_KEY'

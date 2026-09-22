@@ -4,7 +4,7 @@ This guide assumes you started the Web UI through the [root README](../../../REA
 
 ## Configure the Xlaunch Gateway
 
-Open **Settings → Models**. The Xlaunch Gateway card exposes one API-key field (`XLAUNCH_API_KEY`); enter the key and save it. The `xlaunch` route reaches the Gateway sidecar at `http://127.0.0.1:3001/v1`; `XLAUNCH_GATEWAY_URL` overrides that address.
+Open **Settings → Models**. The Xlaunch Gateway card exposes one API-key field (`XLAUNCH_API_KEY`); enter the key and save it. The `xlaunch` route reaches the Xlaunch Gateway at `https://gateway.xlaunch.work/v1`; `XLAUNCH_GATEWAY_URL` overrides that address with a gateway you run yourself.
 
 ![The Models page: the Xlaunch Gateway card, with Add provider and Add a custom provider below it](providers-models-page.png)
 

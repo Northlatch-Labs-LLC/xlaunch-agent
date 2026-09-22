@@ -63,11 +63,20 @@ describe('xlaunch-sdk-minimal bundle', () => {
       config: { maxTokensAsSuccess: false },
     })
     expect(rows.find(row => row.id === 'llm-gateway')?.config).toEqual({
-          displayName: 'Xlaunch Gateway',
-          apiKeyEnv: 'XLAUNCH_API_KEY',
-          baseURL: { __jsExpr: "process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:3001/v1'" },
-          models: [{ id: 'auto' }],
-        })
+      displayName: 'Xlaunch Gateway',
+      apiKeyEnv: 'XLAUNCH_API_KEY',
+      baseURL: { __jsExpr: "process.env.XLAUNCH_GATEWAY_URL ?? 'https://gateway.xlaunch.work/v1'" },
+      // The one profile this bundle ships, stated in full: a row naming fewer
+      // fields than the model needs reaches the adapter as a model it cannot
+      // size a request for.
+      models: [{
+        id: 'auto',
+        name: 'Auto',
+        contextWindow: { __jsExpr: 'Number(process.env.XLAUNCH_CONTEXT_WINDOW ?? 128000)' },
+        maxTokens: 8192,
+        input: ['text', 'image'],
+      }],
+    })
     expect(rows.find(row => row.id === 'system-prompt')?.config).toEqual({
       includeHarnessIdentity: false,
       includeRuntimeContext: false,

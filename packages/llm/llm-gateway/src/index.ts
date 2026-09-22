@@ -11,7 +11,7 @@
  * Configure it in `$XLAUNCH_HOME/settings.yaml`:
  *
  *     llm-gateway:
- *       baseURL: http://127.0.0.1:3001/v1
+ *       baseURL: https://gateway.xlaunch.work/v1
  *       apiKeyEnv: XLAUNCH_API_KEY
  *       models:
  *         - id: auto

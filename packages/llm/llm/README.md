@@ -41,7 +41,7 @@ Mount the service and at least one adapter, then select the provider by name in 
       xlaunch:
         apiKeyEnv: XLAUNCH_API_KEY
         api: openai-completions
-        baseURL: http://127.0.0.1:3001/v1
+        baseURL: https://gateway.xlaunch.work/v1
         models:
           - id: auto
           - id: fusion

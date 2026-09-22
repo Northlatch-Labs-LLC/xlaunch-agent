@@ -100,7 +100,7 @@
       config:
         displayName: Xlaunch Gateway
         apiKeyEnv: XLAUNCH_API_KEY
-        baseURL: !!js process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:3001/v1'
+        baseURL: !!js process.env.XLAUNCH_GATEWAY_URL ?? 'https://gateway.xlaunch.work/v1'
         models:
           - id: auto
             name: Auto

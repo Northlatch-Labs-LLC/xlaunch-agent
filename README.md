@@ -35,7 +35,7 @@ pnpm xlaunch web
 
 ## Model access through the Xlaunch Gateway
 
-Xlaunch talks to models through the Xlaunch Gateway sidecar. The default model route is named `xlaunch` and points at `http://127.0.0.1:3001/v1`, authenticating with `XLAUNCH_API_KEY`. Set `XLAUNCH_GATEWAY_URL` to point the route at a gateway running elsewhere. The route is served by the `llm-gateway` adapter; see the [providers guide](docs/user/guide/providers.md) for other routes and the `auto` model selection.
+Xlaunch talks to models through the Xlaunch Gateway. The default model route is named `xlaunch` and points at `https://gateway.xlaunch.work/v1`, authenticating with `XLAUNCH_API_KEY`, so a fresh install needs a key and nothing else. Set `XLAUNCH_GATEWAY_URL` to point the route at a gateway you run yourself. The route is served by the `llm-gateway` adapter; see the [providers guide](docs/user/guide/providers.md) for other routes and the `auto` model selection.
 
 ## Profiles
 

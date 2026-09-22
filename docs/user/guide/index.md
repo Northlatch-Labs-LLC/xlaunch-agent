@@ -4,7 +4,7 @@ Start the Web UI through the [root README](../../../README.md#run); the command 
 
 ## Configure a model
 
-Open **Settings → Models**, enter your Xlaunch Gateway API key (`XLAUNCH_API_KEY`), and save it. The `xlaunch` route reaches the Xlaunch Gateway sidecar at `http://127.0.0.1:3001/v1` (override it with `XLAUNCH_GATEWAY_URL`) and becomes usable immediately without restarting the server.
+Open **Settings → Models**, enter your Xlaunch Gateway API key (`XLAUNCH_API_KEY`), and save it. The `xlaunch` route reaches the Xlaunch Gateway at `https://gateway.xlaunch.work/v1` (override it with `XLAUNCH_GATEWAY_URL` to reach one you run yourself) and becomes usable immediately without restarting the server.
 
 The [model configuration guide](./providers.md) covers other providers and custom OpenAI-compatible endpoints.
 

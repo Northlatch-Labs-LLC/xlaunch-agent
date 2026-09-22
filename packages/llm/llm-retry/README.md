@@ -38,7 +38,7 @@ Choose it when a composition runs the agent loop and wants durable request recov
       xlaunch:
         apiKeyEnv: XLAUNCH_API_KEY
         api: openai-completions
-        baseURL: http://127.0.0.1:3001/v1
+        baseURL: https://gateway.xlaunch.work/v1
         models:
           - id: auto
         retryPolicy:
