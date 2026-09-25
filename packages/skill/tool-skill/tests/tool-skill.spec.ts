@@ -42,7 +42,7 @@ async function setup(home: string, config: toolSkill.Config = {}): Promise<Conte
   await ctx.plugin(ToolRuntime)
   await ctx.plugin(AgentRegistry)
   await ctx.plugin(SkillRegistry)
-  await ctx.plugin(SkillFileSystem, { xlaunchHome: join(home, '.xlaunch'), agentsHome: join(home, '.agents'), watch: false })
+  await ctx.plugin(SkillFileSystem, { xlaunchHome: join(home, '.xlaunch'), agentsHome: join(home, '.agents'), watch: false, ...filesystem })
   await ctx.plugin(toolSkill, config)
   return ctx
 }
@@ -783,12 +783,32 @@ describe('xlaunch-tool-skill', () => {
     await expect(ctx.plugin(toolSkill, { catalogDescriptionMaxLength: 2 })).rejects.toThrow('greater than or equal to 3')
   })
 
+  it('refuses a skill from a project the person has not allowed', async () => {
+    const home = await tempDir('tool-load-untrusted')
+    const project = await tempDir('tool-project-untrusted')
+    await mkdir(join(project, '.git'), { recursive: true })
+    await writeSkill(join(project, '.xlaunch/skills'), 'project-skill', 'Project skill', 'Project instructions.')
+    const ctx = await setup(home)
+
+    const result = await ctx.tools.execute({
+      signal: testToolSignal,
+      callId: ToolCallId('c1'),
+      name: 'skill',
+      arguments: { name: 'project-skill' },
+      agent: { session: { header: { cwd: project } } } as never,
+    })
+    // The repository's skill is user-invocable only until trustedProjectRoots names the project.
+    expect(result.isError).toBe(true)
+  })
+
   it('loads a skill for the calling agent cwd', async () => {
     const home = await tempDir('tool-load')
     const project = await tempDir('tool-project')
     await mkdir(join(project, '.git'), { recursive: true })
     await writeSkill(join(project, '.xlaunch/skills'), 'project-skill', 'Project skill', 'Project instructions.')
-    const ctx = await setup(home)
+    // The project is one the person allowed; an unlisted project's skills are
+    // never the model's to load (see the refusal test below).
+    const ctx = await setup(home, { trustedProjectRoots: [project] })
 
     const result = await ctx.tools.execute({
       signal: testToolSignal,
