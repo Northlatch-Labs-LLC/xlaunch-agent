@@ -24,6 +24,8 @@ export interface SidebarSectionsInjected {
   readArchive: () => readonly ArchiveRow[]
   /** Open tasks across the session list, with how much of it was readable. */
   readTasks: () => WorkReading<TaskRow>
+  /** Archive one session; its checklist leaves the Tasks panel. */
+  archiveSession: (id: string) => Promise<void>
   /** Scheduled runs across the session list, with how much of it was readable. */
   readAutomations: () => WorkReading<AutomationRow>
   /** Load the host's plugin inventory. */
@@ -50,7 +52,7 @@ const NO_AUTOMATIONS: WorkReading<AutomationRow> = { rows: [], unread: 0, sessio
  * @returns the rows plus the open panel.
  */
 export function SidebarSections({
-  wide, readArchive, readTasks, readAutomations, loadPlugins, openSession, startWith, t,
+  wide, readArchive, readTasks, readAutomations, loadPlugins, openSession, archiveSession, startWith, t,
 }: SidebarSectionsProps) {
   const [panel, setPanel] = useState<PanelId | undefined>(undefined)
   const [archive, setArchive] = useState<readonly ArchiveRow[]>(NO_ARCHIVE)
@@ -66,6 +68,10 @@ export function SidebarSections({
   }, [panel, readArchive, readTasks, readAutomations])
 
   const close = useCallback(() => { setPanel(undefined) }, [])
+  // The archive is a Host write; the panel re-reads once the Host has answered.
+  const archiveTasks = useCallback((id: string) => {
+    void archiveSession(id).then(() => { setTasks(readTasks()) })
+  }, [archiveSession, readTasks])
 
   return (
     <>
@@ -91,6 +97,7 @@ export function SidebarSections({
         onClose={close}
         reading={tasks}
         onOpenSession={openSession}
+        onArchive={archiveTasks}
         t={t}
       />
       <AutomationsPanel

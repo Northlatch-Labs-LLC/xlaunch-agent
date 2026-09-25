@@ -116,7 +116,14 @@ export function apply(ctx: ClientContext): void {
     if (values === undefined || !('todos' in values)) return undefined
     return (values.todos ?? [])
       .filter(todo => todo.status !== 'completed')
-      .map(todo => ({ sessionId: id, sessionTitle: summary.displayTitle, content: todo.content, status: todo.status }))
+      .map(todo => ({
+        sessionId: id,
+        sessionTitle: summary.displayTitle,
+        ...summary.cwd === undefined ? {} : { cwd: summary.cwd },
+        running: summary.running,
+        content: todo.content,
+        status: todo.status,
+      }))
   })
   const readAutomations = (): WorkReading<AutomationRow> => readAcross((summary, id) => {
     const values = summary.projectionValues
@@ -201,6 +208,7 @@ export function apply(ctx: ClientContext): void {
         readAutomations,
         loadPlugins,
         openSession: (id) => { ctx.sessions.open(id as SessionId) },
+        archiveSession: id => ctx.workspaces.archiveSession(id as SessionId),
         startWith: request => ctx.conversation.startWith(request),
       }),
     }, SidebarSections),

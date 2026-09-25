@@ -23,6 +23,10 @@ import css from './RailPanels.module.css'
 export interface TaskRow {
   readonly sessionId: string
   readonly sessionTitle: string
+  /** The project folder the session worked in, when the host knows it. */
+  readonly cwd?: string
+  /** Whether the session's agent is running now; a checklist of an ended session is history. */
+  readonly running: boolean
   readonly content: string
   readonly status: string
 }
@@ -65,12 +69,18 @@ export type PluginReading =
 type T = TranslateNS<'start.points'>
 
 /** Group rows under the session they belong to, keeping first-seen order. */
-function bySession<Row extends { sessionId: string; sessionTitle: string }>(
+function bySession<Row extends { sessionId: string; sessionTitle: string; cwd?: string; running?: boolean }>(
   rows: readonly Row[],
-): { sessionId: string; title: string; rows: Row[] }[] {
-  const groups = new Map<string, { sessionId: string; title: string; rows: Row[] }>()
+): { sessionId: string; title: string; cwd?: string; running: boolean; rows: Row[] }[] {
+  const groups = new Map<string, { sessionId: string; title: string; cwd?: string; running: boolean; rows: Row[] }>()
   for (const row of rows) {
-    const group = groups.get(row.sessionId) ?? { sessionId: row.sessionId, title: row.sessionTitle, rows: [] }
+    const group = groups.get(row.sessionId) ?? {
+      sessionId: row.sessionId,
+      title: row.sessionTitle,
+      ...row.cwd === undefined ? {} : { cwd: row.cwd },
+      running: row.running ?? true,
+      rows: [],
+    }
     group.rows.push(row)
     groups.set(row.sessionId, group)
   }
@@ -87,19 +97,31 @@ function Coverage({ reading, t }: { reading: WorkReading<unknown>; t: T }) {
   )
 }
 
+/** The last segment of a folder path, for a label; the full path stays in the title. */
+function folderName(path: string): string {
+  const parts = path.split(/[\\/]/).filter(part => part !== '')
+  return parts[parts.length - 1] ?? path
+}
+
 /**
- * Render the Tasks panel: open todos across sessions.
- * @param props - open state, close action, the reading, the reopen action and the locale seat.
+ * Render the Tasks panel: the agents' own checklists, session by session,
+ * filtered to one project folder on request. Nothing here runs: a checklist
+ * is what an agent wrote down, so the two actions are to open the session
+ * or to archive it, which takes its checklist off this panel.
+ * @param props - open state, close action, the reading, the open and archive actions, and the locale seat.
  * @returns the dialog.
  */
-export function TasksPanel({ open, onClose, reading, onOpenSession, t }: {
+export function TasksPanel({ open, onClose, reading, onOpenSession, onArchive, t }: {
   open: boolean
   onClose: () => void
   reading: WorkReading<TaskRow>
   onOpenSession: (id: string) => void
+  onArchive: (id: string) => void
   t: T
 }) {
-  const groups = bySession(reading.rows)
+  const [folder, setFolder] = useState<string>('')
+  const folders = [...new Set(reading.rows.map(row => row.cwd).filter((cwd): cwd is string => cwd !== undefined))].sort()
+  const groups = bySession(folder === '' ? reading.rows : reading.rows.filter(row => row.cwd === folder))
   return (
     <Modal
       open={open}
@@ -109,16 +131,32 @@ export function TasksPanel({ open, onClose, reading, onOpenSession, t }: {
       description={t('panel.tasks.intro')}
       contentClassName={css['content'] ?? ''}
     >
+      {folders.length > 1 ? (
+        <label className={css['filter']}>
+          <span>{t('panel.tasks.folder')}</span>
+          <select id="tasks-folder" value={folder} onChange={(event) => { setFolder(event.target.value) }}>
+            <option value="">{t('panel.tasks.folder.all')}</option>
+            {folders.map(path => <option key={path} value={path} title={path}>{folderName(path)}</option>)}
+          </select>
+        </label>
+      ) : null}
       {groups.length === 0 ? <p className={css['note']}>{t('panel.tasks.railEmpty')}</p> : null}
       {groups.map(group => (
         <section key={group.sessionId} className={css['group']}>
-          <button
-            type="button"
-            className={css['groupTitle']}
-            onClick={() => { onOpenSession(group.sessionId); onClose() }}
-          >
-            {group.title}
-          </button>
+          <div className={css['head']}>
+            <button
+              type="button"
+              className={css['groupTitle']}
+              onClick={() => { onOpenSession(group.sessionId); onClose() }}
+            >
+              {group.title}
+            </button>
+            {group.running ? null : <span className={css['status']}>{t('panel.tasks.ended')}</span>}
+            <button type="button" className={css['rowButton']} onClick={() => { onArchive(group.sessionId) }}>
+              {t('panel.tasks.archive')}
+            </button>
+          </div>
+          {group.cwd === undefined ? null : <p className={css['note']} title={group.cwd}>{folderName(group.cwd)}</p>}
           <ul className={css['list']}>
             {group.rows.map((task, index) => (
               <li key={`${index}-${task.content}`} className={css['task']} data-status={task.status}>
