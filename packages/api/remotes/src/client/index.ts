@@ -14,7 +14,6 @@ import sessionReferencesRemote from '@xlaunch/session-reference/remote'
 import subagentsRemote from '@xlaunch/subagent/remote'
 import sessionRemote from '@xlaunch/api-session-controller/remote'
 import workspaceRemote from '@xlaunch/api-workspace-controller/remote'
-import browserRemote from '@xlaunch/api-browser-controller/remote'
 import filesRemote from '@xlaunch/api-files-controller/remote'
 import capabilitiesRemote from '@xlaunch/api-capabilities-controller/remote'
 import type { ClientRemote } from '@xlaunch/api-gateway/client'
@@ -36,7 +35,6 @@ export type {} from '@xlaunch/api-session-controller/remote'
 export type * from '@xlaunch/api-session-controller/types'
 export type {} from '@xlaunch/api-workspace-controller/remote'
 export type * from '@xlaunch/api-workspace-controller/types'
-export type {} from '@xlaunch/api-browser-controller/remote'
 export type {} from '@xlaunch/api-files-controller/remote'
 export type {} from '@xlaunch/api-capabilities-controller/remote'
 export type {} from '@xlaunch/api-capabilities-controller/types'
@@ -52,7 +50,6 @@ export type {} from '@xlaunch/cordis-host-runner/types'
 export type {} from '@xlaunch/credentials/types'
 export type {} from '@xlaunch/llm/types'
 export type {} from '@xlaunch/skill/types'
-export type {} from '@xlaunch/computer-use/types'
 export type {} from '@xlaunch/agent-presets/types'
 export type {} from '@xlaunch/settings/types'
 export type {} from '@xlaunch/user-approval/types'
@@ -157,7 +154,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     for (const contribution of [
       agentPresetsRemote, commandsRemote, settingsControllerRemote, goalsRemote, llmRemote, dynamicRemote,
       pluginInventoryRemote, messageFeedbackRemote, fileUploadsRemote, sessionReferencesRemote,
-      subagentsRemote, sessionRemote, workspaceRemote, browserRemote, filesRemote, capabilitiesRemote,
+      subagentsRemote, sessionRemote, workspaceRemote, filesRemote, capabilitiesRemote,
     ]) {
       disposers.push(await ctx.remote.$mount(contribution))
     }

@@ -8,8 +8,6 @@
 
 // Type-only: declares the capability change events forwarded below.
 import type {} from '@xlaunch/api-capabilities-controller/types'
-// Type-only: declares the `computer-use/change` Host event forwarded below.
-import type {} from '@xlaunch/computer-use/types'
 import type {} from '@xlaunch/api-session-controller/remote-events'
 // Type-only: declares the `skills/change` Host event forwarded below.
 import type {} from '@xlaunch/skill/types'
@@ -28,7 +26,6 @@ export const API_REMOTE_FORWARDED_EVENTS = [
   { event: 'api-session/removed', mode: 'emit' },
   { event: 'api-session/status', mode: 'emit' },
   { event: 'commands/change', mode: 'emit' },
-  { event: 'computer-use/change', mode: 'emit' },
   { event: 'credentials/reference-updated', mode: 'emit' },
   { event: 'cordis/request-run', mode: 'emit' },
   { event: 'cordis/request-run-resolved', mode: 'emit' },

@@ -32,13 +32,10 @@
     "@xlaunch/acp-app": "workspace:^",
     "@xlaunch/agent-instructions": "workspace:^",
     "@xlaunch/agent-tool-presentation": "workspace:^",
-    "@xlaunch/api-browser-controller": "workspace:^",
     "@xlaunch/api-files-controller": "workspace:^",
     "@xlaunch/app-boot": "workspace:^",
     "@xlaunch/base": "workspace:^",
-    "@xlaunch/browser": "workspace:^",
     "@xlaunch/client-ui-agent-preset": "workspace:^",
-    "@xlaunch/client-ui-browser": "workspace:^",
     "@xlaunch/client-ui-cordis": "workspace:^",
     "@xlaunch/client-ui-workbench": "workspace:^",
     "@xlaunch/client-ui-workbench-files": "workspace:^",
@@ -83,7 +80,6 @@
     "@xlaunch/tool-ask-user": "workspace:^",
     "@xlaunch/tool-bash": "workspace:^",
     "@xlaunch/tool-bash-persistent": "workspace:^",
-    "@xlaunch/tool-browser": "workspace:^",
     "@xlaunch/tool-cordis": "workspace:^",
     "@xlaunch/tool-fs": "workspace:^",
     "@xlaunch/tool-fs-search": "workspace:^",
@@ -107,8 +103,7 @@
     "js-yaml": "^4.2.0",
     "node-addon-require-builtin": "^0.1.4",
     "@xlaunch/api-capabilities-controller": "workspace:^",
-    "@xlaunch/hook-protocol": "workspace:^",
-    "@xlaunch/computer-use": "workspace:^"
+    "@xlaunch/hook-protocol": "workspace:^"
   },
   "devDependencies": {
     "@agentclientprotocol/sdk": "1.4.0",

@@ -6,7 +6,6 @@
     "tsBuildInfoFile": "lib/tsconfig.host.tsbuildinfo"
   },
   "files": [
-    "src/computer-use.ts",
     "src/hooks.ts",
     "src/index.ts",
     "src/mcp-servers.ts",
@@ -49,9 +48,6 @@
     },
     {
       "path": "../../subagent/subagent"
-    },
-    {
-      "path": "../../computer/computer-use"
     }
   ]
 }

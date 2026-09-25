@@ -63,15 +63,6 @@
     sampleOverCapGlobResults: false
 
 
-# ── the browser ────────────────────────────────────────────────────────────
-
-# One action-discriminated tool rather than six named ones: the whole browsing
-# capability costs 607 bytes of description, about what a single ordinary tool
-# costs, instead of the several thousand six separate tools would add to every
-# request.
-- id: tool-browser
-  name: '@xlaunch/tool-browser'
-
 # ── background jobs ────────────────────────────────────────────────────────
 
 # Only the model-facing controls. The task REGISTRY stays on the host plane:

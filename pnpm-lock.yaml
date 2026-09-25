@@ -148,9 +148,6 @@ importers:
       '@xlaunch/agent-tool-presentation':
         specifier: workspace:^
         version: link:../../packages/core/agent-tool-presentation
-      '@xlaunch/api-browser-controller':
-        specifier: workspace:^
-        version: link:../../packages/api/browser-controller
       '@xlaunch/api-capabilities-controller':
         specifier: workspace:^
         version: link:../../packages/api/capabilities-controller
@@ -163,15 +160,9 @@ importers:
       '@xlaunch/base':
         specifier: workspace:^
         version: link:../../packages/bundle/base
-      '@xlaunch/browser':
-        specifier: workspace:^
-        version: link:../../packages/browser/browser
       '@xlaunch/client-ui-agent-preset':
         specifier: workspace:^
         version: link:../../packages/client/ui-agent-preset
-      '@xlaunch/client-ui-browser':
-        specifier: workspace:^
-        version: link:../../packages/client/ui-browser
       '@xlaunch/client-ui-cordis':
         specifier: workspace:^
         version: link:../../packages/extensions/ui-cordis
@@ -196,9 +187,6 @@ importers:
       '@xlaunch/compaction-tool-result-pruner':
         specifier: workspace:^
         version: link:../../packages/compaction/compaction-tool-result-pruner
-      '@xlaunch/computer-use':
-        specifier: workspace:^
-        version: link:../../packages/computer/computer-use
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../vendor/cordis
@@ -310,9 +298,6 @@ importers:
       '@xlaunch/tool-bash-persistent':
         specifier: workspace:^
         version: link:../../packages/shell/tool-bash-persistent
-      '@xlaunch/tool-browser':
-        specifier: workspace:^
-        version: link:../../packages/browser/tool-browser
       '@xlaunch/tool-cordis':
         specifier: workspace:^
         version: link:../../packages/extensions/tool-cordis
@@ -708,9 +693,6 @@ importers:
       '@xlaunch/commands':
         specifier: workspace:^
         version: link:../../interaction/commands
-      '@xlaunch/computer-use':
-        specifier: workspace:^
-        version: link:../../computer/computer-use
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
@@ -810,9 +792,6 @@ importers:
       '@xlaunch/agent-presets':
         specifier: workspace:^
         version: link:../../preset/agent-presets
-      '@xlaunch/api-browser-controller':
-        specifier: workspace:^
-        version: link:../browser-controller
       '@xlaunch/api-capabilities-controller':
         specifier: workspace:^
         version: link:../capabilities-controller
@@ -840,9 +819,6 @@ importers:
       '@xlaunch/commands':
         specifier: workspace:^
         version: link:../../interaction/commands
-      '@xlaunch/computer-use':
-        specifier: workspace:^
-        version: link:../../computer/computer-use
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
@@ -1577,6 +1553,12 @@ importers:
       '@xlaunch/agent-presets':
         specifier: workspace:^
         version: link:../../preset/agent-presets
+      '@xlaunch/api-capabilities-controller':
+        specifier: workspace:^
+        version: link:../../api/capabilities-controller
+      '@xlaunch/api-files-controller':
+        specifier: workspace:^
+        version: link:../../api/files-controller
       '@xlaunch/api-remotes':
         specifier: workspace:^
         version: link:../../api/remotes
@@ -1718,6 +1700,12 @@ importers:
       '@xlaunch/client-ui-user-questions':
         specifier: workspace:^
         version: link:../../client/ui-user-questions
+      '@xlaunch/client-ui-workbench':
+        specifier: workspace:^
+        version: link:../../client/ui-workbench
+      '@xlaunch/client-ui-workbench-files':
+        specifier: workspace:^
+        version: link:../../client/ui-workbench-files
       '@xlaunch/client-ui-workflow-run':
         specifier: workspace:^
         version: link:../../client/ui-workflow-run
@@ -1769,6 +1757,9 @@ importers:
       '@xlaunch/message-feedback':
         specifier: workspace:^
         version: link:../../feedback/message-feedback
+      '@xlaunch/schedule':
+        specifier: workspace:^
+        version: link:../../schedule/schedule
       '@xlaunch/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
@@ -1787,6 +1778,9 @@ importers:
       '@xlaunch/subprocess':
         specifier: workspace:^
         version: link:../../subprocess/subprocess
+      '@xlaunch/time-context':
+        specifier: workspace:^
+        version: link:../../context/time-context
       '@xlaunch/tool-subagent':
         specifier: workspace:^
         version: link:../../subagent/tool-subagent

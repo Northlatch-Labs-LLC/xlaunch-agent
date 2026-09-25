@@ -67,9 +67,6 @@
     },
     {
       "path": "../capabilities-controller/tsconfig.host.json"
-    },
-    {
-      "path": "../../computer/computer-use"
     }
   ]
 }

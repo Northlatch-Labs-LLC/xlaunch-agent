@@ -88,9 +88,6 @@
     },
     {
       "path": "../capabilities-controller/tsconfig.client.json"
-    },
-    {
-      "path": "../../computer/computer-use"
     }
   ]
 }

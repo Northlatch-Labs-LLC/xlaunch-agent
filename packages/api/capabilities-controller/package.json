@@ -51,8 +51,7 @@
     "@xlaunch/commands": "workspace:^",
     "@xlaunch/subagent": "workspace:^",
     "@xlaunch/workspace": "workspace:^",
-    "@xlaunch/llm": "workspace:^",
-    "@xlaunch/computer-use": "workspace:^"
+    "@xlaunch/llm": "workspace:^"
   },
   "dependencies": {
     "@xlaunch/typert-protocol": "workspace:^",
@@ -71,7 +70,6 @@
     "@xlaunch/commands": "workspace:^",
     "@xlaunch/subagent": "workspace:^",
     "@xlaunch/workspace": "workspace:^",
-    "@xlaunch/llm": "workspace:^",
-    "@xlaunch/computer-use": "workspace:^"
+    "@xlaunch/llm": "workspace:^"
   }
 }
