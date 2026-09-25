@@ -14,6 +14,7 @@
     "dist:win": "npm run build:main && electron-builder --win --x64 --publish never",
     "dist:linux": "npm run build:main && electron-builder --linux --x64 --publish never",
     "payload": "node scripts/payload.mjs",
+    "runtime": "node scripts/runtime.mjs",
     "dist:arm64": "npm run build:main && electron-builder --mac --arm64 --publish never"
   },
   "devDependencies": {

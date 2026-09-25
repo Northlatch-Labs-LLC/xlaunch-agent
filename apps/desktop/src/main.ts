@@ -1,9 +1,9 @@
 /**
  * The Xlaunch desktop shell. Electron boots the harness Web application as a
- * child process, reads the authenticated local URL it prints, and shows that
- * one page in a window. The child owns the whole plugin tree, so the shell
- * stays a launcher: it never imports harness packages and never speaks the
- * harness protocol itself.
+ * child process on the Node runtime the app ships, reads the authenticated
+ * local URL it prints, and shows that one page in a window. The child owns the
+ * whole plugin tree, so the shell stays a launcher: it never imports harness
+ * packages and never speaks the harness protocol itself.
  *
  * @module xlaunch-desktop/main
  */
@@ -45,26 +45,42 @@ function resolveHarnessEntry(): string {
 }
 
 /**
+ * Locate the Node binary that runs the harness. A packaged app carries the
+ * release pinned in runtime.json under its resources; a development run uses
+ * the `node` on the PATH, the same one that built the repository.
+ * @returns the binary path, or the bare command for a development run.
+ * @throws when the packaged runtime is missing, which means the app was built
+ *   without `scripts/runtime.mjs`.
+ */
+function resolveNode(): string {
+  if (!app.isPackaged) return process.platform === 'win32' ? 'node.exe' : 'node'
+  const path = process.platform === 'win32'
+    ? join(process.resourcesPath, 'node', 'node.exe')
+    : join(process.resourcesPath, 'node', 'bin', 'node')
+  if (!existsSync(path)) throw new Error(`the packaged Node runtime is missing at ${path}`)
+  return path
+}
+
+/**
  * Start the harness Web application and resolve once it publishes its URL.
- * Electron's bundled Node runs the child, so no separate Node install is
- * required on the user's machine.
+ * The app's own Node runs the child, so no Node install is required on the
+ * user's machine and the harness meets the release it was tested on.
  * @returns the authenticated local URL to load.
  */
 function startHarness(): Promise<string> {
   const entry = resolveHarnessEntry()
+  const node = resolveNode()
   return new Promise<string>((resolvePromise, reject) => {
     // The child's cwd is the payload root (or the repository's apps/ in a
     // development run): a folder that exists and is not a person's project.
-    const proc = spawn(process.execPath, [entry, 'web', '--no-open'], {
+    const proc = spawn(node, [entry, 'web', '--no-open'], {
       cwd: entry.includes(`${sep}node_modules${sep}`) ? entry.slice(0, entry.indexOf(`${sep}node_modules${sep}`)) : dirname(dirname(dirname(entry))),
-      env: {
-        ...process.env,
-        ELECTRON_RUN_AS_NODE: '1',
-        // No gateway address is forced here. The spread above already carries
-        // XLAUNCH_GATEWAY_URL when the launcher was told to override, and
-        // without one the harness uses its own settings and shipped default —
-        // an address chosen by the shell would silently outrank both.
-      },
+      // The environment passes through unchanged. No gateway address is forced
+      // here: it already carries XLAUNCH_GATEWAY_URL when the launcher was told
+      // to override, and without one the harness uses its own settings and
+      // shipped default — an address chosen by the shell would silently outrank
+      // both.
+      env: process.env,
       stdio: ['ignore', 'pipe', 'pipe'],
     })
     child = proc

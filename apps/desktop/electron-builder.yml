@@ -8,15 +8,22 @@ files:
   - build/**/*
   - package.json
 # The harness ships beside the shell as a plain npm install of the packed
-# release (apps/desktop/payload, built by scripts/payload.mjs): the same tree a
-# customer gets from the registry, so the packaged app needs no Node install
-# and no repository checkout.
+# release (apps/desktop/payload/harness, built by scripts/payload.mjs): the
+# same tree a customer gets from the registry, so the packaged app needs no
+# Node install and no repository checkout. The install is one level below the
+# copied root on purpose: electron-builder drops a `node_modules` that is the
+# root of `from` before any filter runs.
 extraResources:
   - from: payload
-    to: harness
     filter:
-      - package.json
-      - node_modules/**/*
+      - harness/package.json
+      - harness/node_modules/**/*
+  # The Node runtime the harness runs on (scripts/runtime.mjs, pinned in
+  # runtime.json). The harness is built and tested on Node; Electron's embedded
+  # Node is another release with another ABI, and the loader's native addon
+  # refuses it.
+  - from: runtime/current
+    to: node
 mac:
   category: public.app-category.developer-tools
   target:
