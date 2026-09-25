@@ -14,7 +14,7 @@ describe('BootPage', () => {
   it('draws the loading skeleton before any plugin state arrives', () => {
     const { el } = mount()
     expect(el.firstElementChild?.getAttribute('data-xlaunch-boot')).toBe('')
-    expect(el.textContent).toContain('HARNESS')
+    expect(el.querySelector('svg[aria-label="Xlaunch agent"]')).not.toBeNull()
     expect(el.textContent).toContain('Loading plugins…')
   })
 

@@ -26,6 +26,7 @@
   "devDependencies": {
     "@xlaunch/cordis-plugin-loader": "workspace:^",
     "@xlaunch/client-modules": "workspace:^",
+    "@xlaunch/client-ui-brand-official": "workspace:^",
     "@xlaunch/client-store": "workspace:^",
     "@xlaunch/client-ui-renderer": "workspace:^",
     "@xlaunch/client-ui-primitives": "workspace:^",

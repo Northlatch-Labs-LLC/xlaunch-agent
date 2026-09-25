@@ -4099,6 +4099,9 @@ importers:
       '@xlaunch/client-store':
         specifier: workspace:^
         version: link:../store
+      '@xlaunch/client-ui-brand-official':
+        specifier: workspace:^
+        version: link:../ui-brand-official
       '@xlaunch/client-ui-primitives':
         specifier: workspace:^
         version: link:../ui-primitives

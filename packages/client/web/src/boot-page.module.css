@@ -7,6 +7,7 @@
   --xlaunch-boot-label-tertiary: #81858c;
   --xlaunch-boot-border: rgb(0 0 0 / 10%);
   --xlaunch-boot-brand: #0f1115;
+  --xlaunch-boot-accent: #1a7d48;
 
   height: 100%;
   display: grid;
@@ -21,6 +22,7 @@
   --xlaunch-boot-label-tertiary: #adb2b8;
   --xlaunch-boot-border: rgb(255 255 255 / 12%);
   --xlaunch-boot-brand: #f9fafb;
+  --xlaunch-boot-accent: #45c580;
 }
 
 .card {
@@ -31,11 +33,17 @@
 }
 
 .wordmark {
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  color: var(--xl-alias-label-primary, var(--xlaunch-boot-label-primary));
+  display: block;
+  height: 24px;
+  width: auto;
+}
+
+.wordmarkX {
+  fill: var(--xlaunch-boot-accent);
+}
+
+.wordmarkWord {
+  fill: var(--xl-alias-label-primary, var(--xlaunch-boot-label-primary));
 }
 
 .hint {

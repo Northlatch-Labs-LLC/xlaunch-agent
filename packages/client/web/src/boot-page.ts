@@ -5,6 +5,7 @@
  */
 import type { LoaderEntryState } from './loader-status.ts'
 import css from './boot-page.module.css'
+import { lockupSvg } from './boot-lockup.ts'
 
 /** Create a div with one module class and optional text. */
 function div(className: string | undefined, text?: string): HTMLDivElement {
@@ -18,7 +19,7 @@ function div(className: string | undefined, text?: string): HTMLDivElement {
 export class BootPage {
   private readonly root: HTMLDivElement
   private readonly card: HTMLDivElement
-  private readonly wordmark: HTMLDivElement
+  private readonly wordmark: SVGSVGElement
   private readonly spinner: HTMLDivElement
   private readonly hint: HTMLDivElement
   private readonly states = new Map<string, LoaderEntryState>()
@@ -34,7 +35,7 @@ export class BootPage {
     this.root = div(css.boot)
     this.root.dataset.xlaunchBoot = ''
     this.card = div(css.card)
-    this.wordmark = div(css.wordmark, 'HARNESS')
+    this.wordmark = lockupSvg(css.wordmark, { x: css.wordmarkX, word: css.wordmarkWord })
     this.spinner = div(css.spinner)
     this.spinner.dataset.xlaunchBootSpinner = ''
     this.hint = div(css.hint, 'Loading plugins…')
