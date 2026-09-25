@@ -385,7 +385,9 @@ Run a read-only query explicitly declared by an Inspect Provider. platform, prov
       "description": "Exact method name declared by the Provider manifest."
     },
     "input": {
-      "description": "Optional query input; it must satisfy the method input schema."
+      "type": "object",
+      "description": "Optional query input, an object satisfying the method input schema.",
+      "additionalProperties": true
     }
   },
   "required": [

@@ -31,6 +31,21 @@ function requireAgent(exec: ToolExecution): Agent {
 }
 
 /** Register the Cordis tools and explicit `@pluginId` context injection. */
+
+/**
+ * Parameters of `cordis_inspect_query`. Every inspect method declares an
+ * object input schema, so `input` is declared as an object on the wire too: a
+ * `json` parameter loses its type in the wire projection, and a model then
+ * sends the object JSON-encoded as a string, which the provider rejects with
+ * `"input" must be an object`.
+ */
+export const INSPECT_QUERY_PARAMETERS = {
+  platform: { type: 'string', required: true, enum: ['host', 'client'], description: 'Runtime platform that owns the Provider.' },
+  provider: { type: 'string', required: true, description: 'Exact Provider ID returned by cordis_inspect_list.' },
+  method: { type: 'string', required: true, description: 'Exact method name declared by the Provider manifest.' },
+  input: { type: 'object', additionalProperties: true, description: 'Optional query input, an object satisfying the method input schema.' },
+} as const
+
 export function apply(ctx: Context): void {
   ctx.systemPrompt.section({
     name: 'tool:cordis',
@@ -72,12 +87,7 @@ export function apply(ctx: Context): void {
       + 'the compact signature directory, then query the exact service or event for its structured contract and '
       + 'referenced types. For Slots.listSubTree, query without root to navigate the compact tree, then query the '
       + 'exact root for its complete registration contract and props.',
-    parameters: {
-      platform: { type: 'string', required: true, enum: ['host', 'client'], description: 'Runtime platform that owns the Provider.' },
-      provider: { type: 'string', required: true, description: 'Exact Provider ID returned by cordis_inspect_list.' },
-      method: { type: 'string', required: true, description: 'Exact method name declared by the Provider manifest.' },
-      input: { type: 'json', description: 'Optional query input; it must satisfy the method input schema.' },
-    },
+    parameters: INSPECT_QUERY_PARAMETERS,
     output: {
       schema: { type: 'json' },
       render: (_args, value) => [{ type: 'text', text: JSON.stringify(value, null, 2) }],
