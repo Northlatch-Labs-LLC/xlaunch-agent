@@ -19,7 +19,7 @@ xlaunch web
 
 ## Experimental
 
-Xlaunch is experimental software and moves fast: behaviour and configuration can change between releases. Read the [safety notice](SAFETY.md) before you run it; the agent can run commands on your computer.
+Xlaunch is experimental software and moves fast: behaviour and configuration can change between releases. Read the [safety notice](SAFETY.md) before you run it; the agent can run commands on your computer. To report a security issue, see [SECURITY.md](SECURITY.md); the [threat model](docs/security/threat-model.md) and [hardening guide](docs/security/hardening.md) describe the controls.
 
 ## Run from a checkout
 
