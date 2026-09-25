@@ -268,6 +268,20 @@ export interface SkillCatalogValue {
   readonly complete: boolean
 }
 
+/** Request to delete one skill's files from a folder the person owns. */
+export interface SkillRemoveRequest {
+  /** The skill's name as the catalog lists it. */
+  readonly name: string
+  /** Project folder the catalog was read for, so the same winner is resolved. */
+  readonly cwd?: string
+}
+
+/** What was deleted. */
+export interface SkillRemoveValue {
+  /** The file or folder that no longer exists. */
+  readonly removed: string
+}
+
 /** Session list request. */
 export interface SessionListRequest {
   readonly cursor?: string

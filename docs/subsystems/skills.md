@@ -261,6 +261,18 @@ Host service backing `ctx.remote.skills` without activating a cold Agent.
 @Remote async list(request: SkillListRequest, signal: AbortSignal): Promise<SkillListValue>
 
 /**
+ * Delete one skill's files, when they sit in a folder the person owns: the
+ * harness's own user root, the shared agents home, or a folder they added.
+ * Anything else is refused by name, with the source that owns it. The
+ * filesystem watcher drops the catalog once the files are gone.
+ * @param request - the skill's name and the project folder it was listed for.
+ * @param signal - caller lifetime; aborts the catalog read.
+ * @returns the file or folder that was deleted.
+ * @throws RemoteError when the skill is unknown, not the person's, or the delete fails.
+ */
+@Remote async remove(request: SkillRemoveRequest, signal: AbortSignal): Promise<SkillRemoveValue>
+
+/**
  * Read the whole catalog for one project folder as a new Session on the
  * default agent preset would see it: every skill, whoever may invoke it,
  * with the source and folder it came from. This is the management view, so
@@ -288,6 +300,18 @@ Layered registry of skill providers, the host+per-scope shape the tools registry
  * @returns absolute folder paths, in the order the user listed them.
  */
 userSkillDirs(): readonly string[]
+
+/**
+ * Whether local providers scan the shared agents home beside the harness's own roots.
+ * @returns the person's choice; false until they opt in.
+ */
+scanAgentsHome(): boolean
+
+/**
+ * The skills the person turned off.
+ * @returns their names; a catalog carries them with both invocation flags false.
+ */
+disabledSkills(): ReadonlySet<string>
 
 /**
  * Register a borrowed same-process provider synchronously during plugin

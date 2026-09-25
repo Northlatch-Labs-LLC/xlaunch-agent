@@ -1,5 +1,7 @@
 /** Session-addressed, cold-readable skill catalog Remote. */
 
+import { rm } from 'node:fs/promises'
+import { dirname } from 'node:path'
 import type { Context } from '@xlaunch/cordis'
 import type {} from '@xlaunch/agent-presets/types'
 import type { SessionId } from '@xlaunch/session'
@@ -7,7 +9,9 @@ import { SessionQueryError } from '@xlaunch/session-query'
 import { isUserInvocable } from '@xlaunch/skill'
 import type { ScopeKey } from '@xlaunch/scope'
 import { Remote, RemoteError, TypertRemoteService } from '@xlaunch/typert-protocol'
-import type { SkillCatalogRequest, SkillCatalogValue, SkillListRequest, SkillListValue } from './types.ts'
+import type {
+  SkillCatalogRequest, SkillCatalogValue, SkillListRequest, SkillListValue, SkillRemoveRequest, SkillRemoveValue,
+} from './types.ts'
 
 declare module '@xlaunch/cordis' {
   interface Context {
@@ -15,6 +19,23 @@ declare module '@xlaunch/cordis' {
     sessionSkillCatalog: SessionSkillCatalog
   }
 }
+
+declare module '@xlaunch/typert-protocol' {
+  /** Skill-removal refusals the Settings page can branch on. */
+  interface RemoteErrorDetailsMap {
+    /** No skill of that name is in the catalog for that project. */
+    'skills/not-found': { readonly name: string }
+    /** The skill lives outside the person's own folders: a project, a plugin, the bundle. */
+    'skills/not-removable': { readonly name: string; readonly source: string }
+  }
+}
+
+/**
+ * Sources whose files the person owns. A project's skills belong to the
+ * repository, a plugin's to its package, the bundle's to the product; deleting
+ * any of those from Settings would be deleting someone else's files.
+ */
+const REMOVABLE_SOURCES: ReadonlySet<string> = new Set(['user-xlaunch', 'user-agents', 'custom'])
 
 /** Host service backing `ctx.remote.skills` without activating a cold Agent. */
 export class SessionSkillCatalog extends TypertRemoteService {
@@ -89,6 +110,42 @@ export class SessionSkillCatalog extends TypertRemoteService {
   }
 
   /**
+   * Delete one skill's files, when they sit in a folder the person owns: the
+   * harness's own user root, the shared agents home, or a folder they added.
+   * Anything else is refused by name, with the source that owns it. The
+   * filesystem watcher drops the catalog once the files are gone.
+   * @param request - the skill's name and the project folder it was listed for.
+   * @param signal - caller lifetime; aborts the catalog read.
+   * @returns the file or folder that was deleted.
+   * @throws RemoteError when the skill is unknown, not the person's, or the delete fails.
+   */
+  @Remote
+  async remove(request: SkillRemoveRequest, signal: AbortSignal): Promise<SkillRemoveValue> {
+    const { registry, scope } = await this.managementView()
+    const skill = await registry.get(request.name, { cwd: request.cwd, scope, signal })
+    if (skill === undefined) {
+      throw new RemoteError('skills/not-found', `no skill named "${request.name}" is in the catalog`, { name: request.name })
+    }
+    if (!REMOVABLE_SOURCES.has(skill.source) || skill.path === undefined || skill.resourceBase?.kind !== 'directory') {
+      throw new RemoteError(
+        'skills/not-removable',
+        `"${request.name}" comes from ${skill.source} and is not in one of your own folders; hide it instead`,
+        { name: request.name, source: skill.source },
+      )
+    }
+    // A bundle is `<directory>/SKILL.md`, so the folder goes; a flat skill is a
+    // single `<name>.md` file directly under its root, so only the file goes.
+    const directory = skill.resourceBase.path
+    const target = dirname(skill.path) === directory && skill.path.endsWith('SKILL.md') ? directory : skill.path
+    try {
+      await rm(target, { recursive: target === directory, force: false })
+    } catch (error: unknown) {
+      throw new RemoteError('gateway/internal', `could not remove ${target}: ${String(error)}`, {})
+    }
+    return { removed: target }
+  }
+
+  /**
    * Read the whole catalog for one project folder as a new Session on the
    * default agent preset would see it: every skill, whoever may invoke it,
    * with the source and folder it came from. This is the management view, so
@@ -100,31 +157,7 @@ export class SessionSkillCatalog extends TypertRemoteService {
    */
   @Remote
   async catalog(request: SkillCatalogRequest, signal: AbortSignal): Promise<SkillCatalogValue> {
-    const registry = this.ctx.get('skills')
-    if (registry === undefined) {
-      throw new RemoteError(
-        'gateway/internal',
-        'skill registry is absent: the host composition does not mount @xlaunch/skill',
-        {},
-      )
-    }
-    // Local discovery is mounted per agent preset, so the global layer alone
-    // can hold no folder provider at all. The default preset's standing scope
-    // is the view a new Session gets, which is what a person managing skills
-    // expects to see.
-    let scope: ScopeKey | undefined
-    const presets = this.ctx.get('agentPresets')
-    if (presets !== undefined) {
-      try {
-        scope = await presets.standingKeyFor(undefined)
-      } catch (error: unknown) {
-        throw new RemoteError(
-          'gateway/internal',
-          `the default agent preset could not be resolved for the skill catalog: ${String(error)}`,
-          {},
-        )
-      }
-    }
+    const { registry, scope } = await this.managementView()
     try {
       const snapshot = await registry.snapshot({ cwd: request.cwd, scope, signal })
       return {
@@ -162,6 +195,40 @@ export class SessionSkillCatalog extends TypertRemoteService {
       return undefined
     }
   }
+
+  /**
+   * The registry and scope a management surface reads: the host registry, seen
+   * from the default agent preset's standing scope. Local discovery is mounted
+   * per preset, so the global layer alone can hold no folder provider at all,
+   * and the default preset's view is what a new Session gets.
+   * @returns the registry and the scope to read it with.
+   * @throws RemoteError when no registry is mounted or the default preset cannot be resolved.
+   */
+  private async managementView(): Promise<{ registry: Context['skills']; scope: ScopeKey | undefined }> {
+    const registry = this.ctx.get('skills')
+    if (registry === undefined) {
+      throw new RemoteError(
+        'gateway/internal',
+        'skill registry is absent: the host composition does not mount @xlaunch/skill',
+        {},
+      )
+    }
+    let scope: ScopeKey | undefined
+    const presets = this.ctx.get('agentPresets')
+    if (presets !== undefined) {
+      try {
+        scope = await presets.standingKeyFor(undefined)
+      } catch (error: unknown) {
+        throw new RemoteError(
+          'gateway/internal',
+          `the default agent preset could not be resolved for the skill catalog: ${String(error)}`,
+          {},
+        )
+      }
+    }
+    return { registry, scope }
+  }
+
 }
 
 export default SessionSkillCatalog
