@@ -225,11 +225,14 @@ export class FileSystemSkillProvider implements SkillProvider {
     const locator = candidate.locator as LocalLocator
     const parsed = await parseSkillFile(locator.path, this.ctx, options.signal, candidate.source === 'bundled')
     if (parsed === undefined) return undefined
+    // The body is re-read from disk, so its frontmatter is fresh; the root's
+    // verdict on model invocation is not in the file and rides on the candidate.
+    const invocation = candidate.invocation.modelInvocable ? parsed.invocation : { ...parsed.invocation, modelInvocable: false }
     return {
       name: parsed.name,
       description: parsed.description,
       ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},
-      invocation: parsed.invocation,
+      invocation,
       source: candidate.source,
       provider: this.name,
       resourceBase: { kind: 'directory', path: locator.directory },
@@ -267,7 +270,7 @@ export class FileSystemSkillProvider implements SkillProvider {
     this.untrustedProjectsNoted.add(projectRoot)
     this.ctx.logger.info(
       `skill-filesystem: skills under ${projectRoot} are user-invocable only; `
-      + `add the path to trustedProjectRoots to let the model invoke them`,
+      + 'add the path to trustedProjectRoots to let the model invoke them',
     )
   }
 
