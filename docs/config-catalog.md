@@ -79,7 +79,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/context/agent-instructions/src/config.ts:18`](../packages/context/agent-instructions/src/config.ts)
+Source: [`packages/context/agent-instructions/src/config.ts:19`](../packages/context/agent-instructions/src/config.ts)
 
 <a id="xlaunchagent-loop"></a>
 
@@ -111,7 +111,7 @@ export interface Config {
 
 Depends on: [`AgentOptions`](subsystems/core.md) · [`SessionId`](subsystems/core.md)
 
-Source: [`packages/core/agent-loop/src/index.ts:318`](../packages/core/agent-loop/src/index.ts)
+Source: [`packages/core/agent-loop/src/index.ts:321`](../packages/core/agent-loop/src/index.ts)
 
 <a id="xlaunchagent-presets"></a>
 
@@ -182,6 +182,22 @@ export interface Config {
 Depends on: [`ToolPresentationMode`](subsystems/tools.md)
 
 Source: [`packages/core/agent-tool-presentation/src/index.ts:38`](../packages/core/agent-tool-presentation/src/index.ts)
+
+<a id="xlaunchapi-capabilities-controller"></a>
+
+## `@xlaunch/api-capabilities-controller`
+
+Requires: `typert`
+
+```ts config-catalog
+/** What this row takes from the composition. */
+export interface CapabilitiesControllerConfig {
+  /** The composed product's customer portal address; see {@link PortalConfig}. */
+  portalUrl?: string
+}
+```
+
+Source: [`packages/api/capabilities-controller/src/index.ts:49`](../packages/api/capabilities-controller/src/index.ts)
 
 <a id="xlaunchapi-gateway"></a>
 
@@ -310,6 +326,34 @@ export type Config = LocalConfig
 Depends on: [`LocalConfig`](#xlaunchbash-local)
 
 Source: [`packages/shell/bash-sandbox/src/index.ts:36`](../packages/shell/bash-sandbox/src/index.ts)
+
+<a id="xlaunchbrowser"></a>
+
+## `@xlaunch/browser`
+
+```ts config-catalog
+/** Runtime configuration after defaults are applied. */
+export interface BrowserRuntimeConfig {
+  /** Run without a visible window. A visible window is useful while debugging a flow. */
+  readonly headless: boolean
+  /** Viewport width in CSS pixels. */
+  readonly width: number
+  /** Viewport height in CSS pixels. */
+  readonly height: number
+  /** Deadline for a navigation to commit a document. */
+  readonly navigationTimeoutMs: number
+  /** Deadline for any single interaction. */
+  readonly actionTimeoutMs: number
+  /**
+   * URL schemes the browser will open. `file:` is absent on purpose: the agent
+   * already reads the filesystem through its own policy-checked tools, and a
+   * browser that opens `file:` would route around it.
+   */
+  readonly allowedSchemes: string[]
+}
+```
+
+Source: [`packages/browser/browser/src/index.ts:60`](../packages/browser/browser/src/index.ts)
 
 <a id="xlaunchclient-connection"></a>
 
@@ -476,6 +520,26 @@ export interface ToolResultPruneConfig {
 
 Source: [`packages/compaction/compaction-tool-result-pruner/src/types.ts:5`](../packages/compaction/compaction-tool-result-pruner/src/types.ts)
 
+<a id="xlaunchcomputer-use"></a>
+
+## `@xlaunch/computer-use`
+
+Requires: `tools`
+
+```ts config-catalog
+/** The `computer-use` settings section. */
+export interface Config {
+  /** Whether the agent may see and drive the desktop at all. */
+  readonly enabled: boolean
+  /** Ask the person before every action that touches the pointer or the keyboard. */
+  readonly confirmActions: boolean
+  /** Width cap, in pixels, of the screen image handed to the model. */
+  readonly maxImageWidth: number
+}
+```
+
+Source: [`packages/computer/computer-use/src/index.ts:58`](../packages/computer/computer-use/src/index.ts)
+
 <a id="xlaunchcordis-host-runner"></a>
 
 ## `@xlaunch/cordis-host-runner`
@@ -602,8 +666,15 @@ export interface Config {
    * launch cwd, so one config applies to the whole process.
    * TODO(per-session-hook-config): per-session discovery of a project-local
    * `hooks.json` from each `session/new.cwd`.
+   * Set this or {@link hooks}, not both.
    */
-  configPath: string
+  configPath?: string
+  /**
+   * The hook config itself, in the same event-to-matcher-group shape a
+   * `hooks.json` holds. For an owner that keeps the hooks somewhere other than
+   * a file of its own, such as a settings document.
+   */
+  hooks?: Record<string, unknown>
   /**
    * Replaces `${CLAUDE_PLUGIN_ROOT}` in command strings (the plugin's root dir).
    */
@@ -623,7 +694,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/hooks/hooks-claude-code/src/index.ts:44`](../packages/hooks/hooks-claude-code/src/index.ts)
+Source: [`packages/hooks/hooks-claude-code/src/index.ts:47`](../packages/hooks/hooks-claude-code/src/index.ts)
 
 <a id="xlaunchhooks-codex"></a>
 
@@ -777,273 +848,73 @@ Source: [`packages/jobs/jobs-local/src/index.ts:31`](../packages/jobs/jobs-local
 Requires: `llm`
 
 ```ts config-catalog
-/** Plugin configuration: the provider routes this instance owns. */
-export interface Config {
-  /**
-   * gateway provider routes, keyed by provider. An empty (or omitted) dict is
-   * the dormant settings-driven posture: the adapter mounts with no routes
-   * and registers them the moment a settings section supplies profiles.
-   */
-  providers?: Record<string, GatewayProviderProfile>
+/** The adapter's complete resolved configuration. */
+export interface ResolvedGatewayConfig {
+  /** Gateway base address, ending at the version segment. */
+  baseURL: string
+  /** Credential reference resolved per request through the credential store. */
+  apiKeyEnv: string
+  /** Route name shown in the Models page. */
+  displayName: string
+  /** Extra headers merged into every request. */
+  headers: Record<string, string>
+  /** Whole-request deadline in milliseconds. */
+  timeoutMs: number
+  /** Declared models, in picker order. */
+  models: GatewayModelProfile[]
+  /** Retry policy this route owns; the registry captures it at registration. */
+  retryPolicy: RetryPolicyConfig
+  /** Routes declared by hand, keyed by route id. */
+  providers: Record<string, ResolvedGatewayRoute>
 }
 
-/** Configuration for one gateway provider route; the `providers` dict key IS the route. */
-export interface GatewayProviderProfile {
-  /** Credential reference (environment-variable name) resolved per request through `ctx.credentials`. */
-  apiKeyEnv?: string
-  /** Name shown by configuration surfaces; defaults to the route key. */
-  displayName?: string
-  /**
-   * Wire protocol every model on this route speaks. Omission keeps each
-   * installed catalog model's own protocol, which is why a catalog route needs
-   * no protocol at all; a route the catalog does not ship must name one.
-   */
-  api?: string
-  /** Endpoint for this route's models; defaults to the installed catalog's endpoint. */
-  baseURL?: string
-  /**
-   * This route's model catalog. Omission serves the installed catalog for the
-   * route unchanged; an explicit list replaces it, each entry defaulting its
-   * unset fields from the installed model of the same id.
-   */
-  models?: GatewayModelProfile[]
-  /**
-   * Installed-catalog customizations by model id: each entry reshapes that
-   * one model with the same fields a {@link models} entry takes, while the
-   * rest of the catalog keeps serving untouched. Only meaningful on a catalog
-   * route with no `models` list — `models` already replaces the catalog, so
-   * an override beside it, on a route the catalog does not ship, or naming a
-   * model the catalog does not describe is refused rather than skipped.
-   */
-  modelOverrides?: Record<string, GatewayModelOverride>
-  /**
-   * gateway wire-compatibility switches defaulting every model on this route
-   * whose protocol declares them; each model's own `compat` overrides per
-   * field. What neither sets keeps the installed catalog entry's value, then
-   * gateway's own detection. A switch no model on the route could read is
-   * refused rather than left looking applied.
-   */
-  compat?: GatewayCompatProfile
-  /**
-   * Context capacity for a model this route lists that neither the entry nor
-   * the installed catalog sizes (default 262,144). A guess by construction, so
-   * a deployment whose gateway serves smaller models corrects it here.
-   */
-  defaultContextWindow?: number
-  /**
-   * Output capability for a model this route lists that neither the entry nor
-   * the installed catalog sizes (default 32,768). This sizes the model; it
-   * never becomes a per-request cap on its own.
-   */
-  defaultMaxTokens?: number
-  /**
-   * Request modalities for a model this route lists that neither its entry's
-   * {@link GatewayModelProfile.input} nor the installed catalog declares (default
-   * `[text]`). A fallback like the capacities above, not an override: a
-   * catalog model keeps the modalities the catalog records for it, and this
-   * value never narrows one. A gateway serving vision models the catalog does
-   * not describe declares `[text, image]` once here instead of on every entry.
-   * Unlike an entry's list, this one may not be empty — nothing sits below it
-   * to answer instead.
-   */
-  defaultInput?: GatewayModality[]
-  /** Provider request headers, validated against Fetch when the profile resolves; Harness attribution wins reserved names. */
-  headers?: Record<string, string>
-  /** Provider-neutral gateway reasoning level. */
-  reasoning?: ModelThinkingLevel
-  /** Token budgets used by reasoning providers that support them. */
-  thinkingBudgets?: ThinkingBudgets
-  /** Prompt-cache retention preference. */
-  cacheRetention?: CacheRetention
-  /** Streaming transport preference. */
-  transport?: Transport
-  /** HTTP/provider SDK timeout in milliseconds. */
-  timeoutMs?: number
-  /** WebSocket connection timeout in milliseconds. */
-  websocketConnectTimeoutMs?: number
-  /** Maximum provider idle time while one stream read is outstanding. */
-  streamIdleTimeoutMs?: number
-  /**
-   * Maximum base64-encoded image payload per request. When a request's
-   * accumulated images exceed it, the oldest images are replaced by text
-   * placeholders until the request fits, so a long session keeps completing
-   * requests instead of being rejected by a request-size cap.
-   */
-  maxRequestImageBytes?: number
-  /** Total-pixel budget for each deterministic inline request version. */
-  requestImagePixelBudget?: number
-  /**
-   * Raw encoded-byte target for each deterministic inline request version;
-   * the smallest quality-ladder output is used when no quality fits.
-   */
-  requestImageMaxBytes?: number
-  /** Provider-owned model-request retry policy; omission uses normal mode with five retries. */
-  retryPolicy?: RetryPolicyConfig
-}
-
-/** One configured model entry: an id plus the catalog fields it overrides. */
+/**
+ * One model a route serves, as declared in settings. Every field except the id
+ * is optional, because a settings document may name a model and nothing else;
+ * the adapter applies its own default per absent field.
+ */
 export interface GatewayModelProfile {
-  /** Model id sent to the provider and accepted by {@link GenerateOptions.model}. */
+  /** Model id sent on the wire and shown in the picker. */
   id: string
-  /** Display name for selectors; defaults to the catalog name, then the id. */
+  /** Human-readable name; the id stands in when absent. */
   name?: string
-  /** Maximum combined request and response context in tokens. */
+  /** Combined request and response capacity in tokens. */
   contextWindow?: number
-  /**
-   * Maximum output tokens. Configuring one also makes it this model's
-   * per-request default; a value inherited from the installed catalog, or the
-   * route's fallback, is the model's capability and never becomes a request
-   * default on its own.
-   */
+  /** Per-request output cap applied when a caller names none. */
   maxTokens?: number
-  /**
-   * Request modalities this model accepts. Absent — or empty, which describes
-   * a model that accepts nothing and so states no answer either — keeps the
-   * installed catalog entry's modalities, then the route's `defaultInput`.
-   * Declaring images is what makes a hand-declared vision model usable, and
-   * declaring text alone corrects a catalog model whose gateway does not serve
-   * what the catalog records. This is a claim about the endpoint, not a check
-   * of it: nothing interrogates a gateway for what it accepts, so a model
-   * claiming images its endpoint refuses is refused by the provider instead,
-   * mid-turn.
-   */
-  input?: GatewayModality[]
-  /**
-   * Selectable reasoning efforts. Absent inherits the installed catalog
-   * entry's capability (a hand-declared model has none and does not reason);
-   * `false` declares a non-reasoning model, which is how a profile strips
-   * reasoning from a catalog model its gateway cannot serve; a non-empty dict
-   * declares the offered levels and their wire spellings.
-   */
-  reasoningEfforts?: false | GatewayReasoningEfforts
-  /** gateway wire-compatibility switches for this model, winning over the route's per field; one its protocol does not declare is refused. */
-  compat?: GatewayCompatProfile
+  /** Accepted request modalities; text only when absent. */
+  input?: ('text' | 'image')[]
+  /** Selectable reasoning levels, mapping a level id to its wire spelling. */
+  reasoningEfforts?: Record<string, string>
 }
 
-/**
- * Customization of one installed catalog model, keyed by its id in the
- * route's `modelOverrides` dict — the same fields a `models` entry may set,
- * with the id living in the key. Unlike a `models` list, overrides leave the
- * rest of the catalog serving untouched, which is what makes "correct one
- * model, keep the other thirty-seven" a three-line edit.
- */
-export type GatewayModelOverride = Omit<GatewayModelProfile, 'id'>
-
-/**
- * gateway wire-compatibility switches, set on the route (its models' default) or
- * per model (winning over the route, field by field).
- *
- * gateway decides each of these from the provider id and baseURL when no layer
- * sets it, and a private gateway's URL says nothing: for an endpoint it does
- * not recognize the detection answers as though it were OpenAI itself, which
- * is wrong for most OpenAI-compatible gateways. So every field here is one a
- * deployment must be able to state because nothing can infer it, while the
- * fields gateway's catalog sets for a named vendor stay withheld.
- *
- * A field belongs to the protocols whose upstream compat type declares it: a
- * model-level switch its protocol does not take fails resolution, and a
- * route-level one skips past models it cannot fit. "The three Responses
- * protocols" below means `openai-responses`, `azure-openai-responses`, and
- * `openai-codex-responses`, which gateway gives one shared compat type, so a
- * switch settable on one is settable on all three.
- */
-export interface GatewayCompatProfile {
-  /** Whether the endpoint accepts `store`; `openai-completions`. */
-  supportsStore?: boolean
-  /**
-   * Whether the endpoint accepts the `developer` role for the system prompt,
-   * which gateway sends only to a reasoning model; `false` keeps `system`.
-   * `openai-completions` and the three Responses protocols.
-   */
-  supportsDeveloperRole?: boolean
-  /** Whether the endpoint accepts `reasoning_effort`; `openai-completions`. */
-  supportsReasoningEffort?: boolean
-  /** Whether the endpoint accepts `stream_options: {include_usage: true}`; `openai-completions`. */
-  supportsUsageInStreaming?: boolean
-  /**
-   * Whether streams include `finish_reason`; `false` lets gateway infer the
-   * terminal reason when the stream ends; `openai-completions`.
-   */
-  supportsFinishReason?: boolean
-  /** Which output-cap field the endpoint reads; `openai-completions`. */
-  maxTokensField?: NonNullable<OpenAICompletionsCompat['maxTokensField']>
-  /** Whether tool results must carry `name`; `openai-completions`. */
-  requiresToolResultName?: boolean
-  /** Whether a user message after tool results needs an assistant message between; `openai-completions`. */
-  requiresAssistantAfterToolResult?: boolean
-  /** Whether thinking blocks must travel as text in `<thinking>` delimiters; `openai-completions`. */
-  requiresThinkingAsText?: boolean
-  /** Whether replayed assistant messages need an empty `reasoning_content` while reasoning is on; `openai-completions`. */
-  requiresReasoningContentOnAssistantMessages?: boolean
-  /** Reasoning parameter format the endpoint expects; `openai-completions`. */
-  thinkingFormat?: GatewayThinkingFormat
-  /**
-   * Kwargs sent as `chat_template_kwargs`, which gateway reads only under the
-   * two `chat-template` thinking formats; `openai-completions`. Nothing checks
-   * that pairing: the format in force may come from the installed catalog
-   * entry or from gateway's own baseURL detection, neither of which resolution
-   * can read, so kwargs set beside another format are sent nowhere.
-   */
-  chatTemplateKwargs?: NonNullable<OpenAICompletionsCompat['chatTemplateKwargs']>
-  /** Arguments sent as `chat_template_args` under the `baseten` thinking format; `openai-completions`. */
-  chatTemplateArgs?: NonNullable<OpenAICompletionsCompat['chatTemplateArgs']>
-  /** Alias for `thinkingTokenBudgetField: "thinking_token_budget"`; an explicit field wins. `openai-completions`. */
-  supportsThinkingTokenBudget?: boolean
-  /** Request field carrying the reasoning budget from `thinkingBudgets`; omitted unless configured. `openai-completions`. */
-  thinkingTokenBudgetField?: GatewayThinkingTokenBudgetField
-  /** vLLM scheduler `priority`; lower runs earlier, and the server must enable priority scheduling. Omitted unless configured. */
-  vllmPriority?: number
-  /** Whether `openai-responses` accepts `max_output_tokens`; `false` omits it. Azure and Codex ignore this shared compat field. */
-  supportsMaxOutputTokens?: boolean
-  /**
-   * Whether the endpoint accepts `strict` in tool definitions;
-   * `openai-completions`, the three Responses protocols, `bedrock-converse-stream`.
-   */
-  supportsStrictMode?: boolean
-  /** Prompt-cache marker convention; `openai-completions`. */
-  cacheControlFormat?: NonNullable<OpenAICompletionsCompat['cacheControlFormat']>
-  /**
-   * Whether the endpoint accepts long prompt-cache retention;
-   * `openai-completions`, the three Responses protocols, `anthropic-messages`.
-   */
-  supportsLongCacheRetention?: boolean
-  /** Whether the endpoint accepts per-tool `eager_input_streaming`; `anthropic-messages`. */
-  supportsEagerToolInputStreaming?: boolean
-  /** Whether the endpoint accepts `cache_control` on tool definitions; `anthropic-messages`. */
-  supportsCacheControlOnTools?: boolean
-  /** Whether the endpoint accepts the `temperature` request field; `anthropic-messages`. */
-  supportsTemperature?: boolean
-  /** Whether to force adaptive thinking regardless of model id; `anthropic-messages`. */
-  forceAdaptiveThinking?: boolean
-  /** Whether to replay an empty thinking signature instead of converting thinking to text; `anthropic-messages`. */
-  allowEmptySignature?: boolean
-  /** Whether the endpoint accepts Anthropic strict tool schemas; `anthropic-messages`. */
-  supportsStrictTools?: boolean
+/** One route after its defaults are applied. */
+export interface ResolvedGatewayRoute {
+  /** Wire protocol this endpoint speaks. */
+  api: GatewayProtocol
+  /** Endpoint base address, ending at the version segment. */
+  baseURL: string
+  /** Credential reference resolved per request; absent means send no Authorization. */
+  apiKeyEnv?: string
+  /** Route name shown in the Models page; the route id stands in when absent. */
+  displayName?: string
+  /** Extra headers merged into every request. */
+  headers: Record<string, string>
+  /** Whole-request deadline in milliseconds. */
+  timeoutMs: number
+  /** Declared models, in picker order. */
+  models: GatewayModelProfile[]
+  /** Retry policy this route owns; the registry captures it at registration. */
+  retryPolicy: RetryPolicyConfig
 }
 
-/** One request modality a gateway model may accept. */
-export type GatewayModality = Model<Api>['input'][number]
-
-/**
- * Selectable reasoning efforts for one model: each key is a level the model
- * offers (and selectors show), and its value is the wire spelling dispatch
- * sends for it. `off` alone may leave its value empty — "supported, send
- * nothing" — because for most providers not thinking is the parameter's
- * absence; every other declared level must name a wire value. A level absent
- * from the dict is not offered.
- */
-export type GatewayReasoningEfforts = Partial<Record<ModelThinkingLevel, string | null>>
-
-/** One reasoning-dispatch wire format a profile may name. */
-export type GatewayThinkingFormat = NonNullable<OpenAICompletionsCompat['thinkingFormat']>
-
-/** The reasoning-budget field spellings gateway accepts. */
-export type GatewayThinkingTokenBudgetField = NonNullable<OpenAICompletionsCompat['thinkingTokenBudgetField']>
+/** One wire protocol this adapter speaks. */
+export type GatewayProtocol = typeof PROTOCOLS[number]
 ```
 
-Depends on: `Api` (`@earendil-works/gateway`) · `CacheRetention` (`@earendil-works/gateway`) · `Model` (`@earendil-works/gateway`) · `ModelThinkingLevel` (`@earendil-works/gateway`) · `OpenAICompletionsCompat` (`@earendil-works/gateway`) · [`RetryPolicyConfig`](../packages/llm/llm/src/index.ts) · `ThinkingBudgets` (`@earendil-works/gateway`) · `Transport` (`@earendil-works/gateway`)
+Depends on: [`RetryPolicyConfig`](../packages/llm/llm/src/index.ts)
 
-Source: [`packages/llm/llm-gateway/src/config.ts:217`](../packages/llm/llm-gateway/src/config.ts)
+Source: [`packages/llm/llm-gateway/src/config.ts:144`](../packages/llm/llm-gateway/src/config.ts)
 
 <a id="xlaunchllm-replay"></a>
 
@@ -1120,7 +991,7 @@ export interface ReplayModelConfig {
 
 Depends on: [`ModelModality`](../packages/llm/llm/src/index.ts) · [`RetryPolicyConfig`](../packages/llm/llm/src/index.ts)
 
-Source: [`packages/test-support/llm-replay/src/index.ts:1278`](../packages/test-support/llm-replay/src/index.ts)
+Source: [`packages/test-support/llm-replay/src/index.ts:1228`](../packages/test-support/llm-replay/src/index.ts)
 
 <a id="xlaunchllm-retry"></a>
 
@@ -1771,10 +1642,12 @@ Source: [`packages/shell/shell-env/src/index.ts:28`](../packages/shell/shell-env
 export interface Config {
   /** Maximum number of completed cwd/provider catalogs kept in memory. */
   readonly collectCacheMaxEntries?: number
+  /** Extra skill folders every local provider scans; the composition's base for the `skills` settings section. */
+  readonly userSkillDirs?: string[]
 }
 ```
 
-Source: [`packages/skill/skill/src/index.ts:280`](../packages/skill/skill/src/index.ts)
+Source: [`packages/skill/skill/src/index.ts:286`](../packages/skill/skill/src/index.ts)
 
 <a id="xlaunchskill-filesystem"></a>
 
@@ -1795,6 +1668,13 @@ export interface Config {
   agentsHome?: string
   /** Additional skill roots scanned after project roots and before user roots. */
   customSkillDirs?: string[]
+  /**
+   * Project roots whose skills the model may invoke on its own. A repository
+   * arrives with whatever `.xlaunch/skills` its author put there, so until the
+   * person names the project here its skills are user-invocable only and rank
+   * below the person's own roots.
+   */
+  trustedProjectRoots?: string[]
   /** Whether host-local skill roots are watched for catalog changes. */
   watch?: boolean
   /** Whether Chokidar uses polling instead of native filesystem events. */
@@ -1812,7 +1692,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/skill/skill-filesystem/src/index.ts:49`](../packages/skill/skill-filesystem/src/index.ts)
+Source: [`packages/skill/skill-filesystem/src/index.ts:54`](../packages/skill/skill-filesystem/src/index.ts)
 
 <a id="xlaunchspill-local"></a>
 
@@ -2000,6 +1880,38 @@ export type PermissionPolicy = 'allow' | 'reject'
 
 Source: [`packages/subagent/subagent-acp/src/index.ts:27`](../packages/subagent/subagent-acp/src/index.ts)
 
+<a id="xlaunchsubagent-fork-in-process"></a>
+
+## `@xlaunch/subagent-fork-in-process`
+
+Requires: `subagents`
+
+```ts config-catalog
+/** Config: the registry name to register the provider under. */
+export interface Config {
+  /** Provider name on `ctx.subagents` (default `fork`). */
+  providerName: string
+}
+```
+
+Source: [`packages/subagent/subagent-fork-in-process/src/index.ts:31`](../packages/subagent/subagent-fork-in-process/src/index.ts)
+
+<a id="xlaunchsubagent-spawn-in-process"></a>
+
+## `@xlaunch/subagent-spawn-in-process`
+
+Requires: `subagents`
+
+```ts config-catalog
+/** Config: the registry name to register the provider under. */
+export interface Config {
+  /** Provider name on `ctx.subagents` (default `spawn`). */
+  providerName: string
+}
+```
+
+Source: [`packages/subagent/subagent-spawn-in-process/src/index.ts:25`](../packages/subagent/subagent-spawn-in-process/src/index.ts)
+
 <a id="xlaunchsubagent-xlaunch-sdk"></a>
 
 ## `@xlaunch/subagent-xlaunch-sdk`
@@ -2055,38 +1967,6 @@ export interface Config {
 ```
 
 Source: [`packages/subagent/subagent-xlaunch-sdk/src/index.ts:34`](../packages/subagent/subagent-xlaunch-sdk/src/index.ts)
-
-<a id="xlaunchsubagent-fork-in-process"></a>
-
-## `@xlaunch/subagent-fork-in-process`
-
-Requires: `subagents`
-
-```ts config-catalog
-/** Config: the registry name to register the provider under. */
-export interface Config {
-  /** Provider name on `ctx.subagents` (default `fork`). */
-  providerName: string
-}
-```
-
-Source: [`packages/subagent/subagent-fork-in-process/src/index.ts:31`](../packages/subagent/subagent-fork-in-process/src/index.ts)
-
-<a id="xlaunchsubagent-spawn-in-process"></a>
-
-## `@xlaunch/subagent-spawn-in-process`
-
-Requires: `subagents`
-
-```ts config-catalog
-/** Config: the registry name to register the provider under. */
-export interface Config {
-  /** Provider name on `ctx.subagents` (default `spawn`). */
-  providerName: string
-}
-```
-
-Source: [`packages/subagent/subagent-spawn-in-process/src/index.ts:25`](../packages/subagent/subagent-spawn-in-process/src/index.ts)
 
 <a id="xlaunchsystem-prompt"></a>
 
@@ -2253,7 +2133,23 @@ export interface Config {
 }
 ```
 
-Source: [`packages/shell/tool-bash-persistent/src/index.ts:432`](../packages/shell/tool-bash-persistent/src/index.ts)
+Source: [`packages/shell/tool-bash-persistent/src/index.ts:431`](../packages/shell/tool-bash-persistent/src/index.ts)
+
+<a id="xlaunchtool-browser"></a>
+
+## `@xlaunch/tool-browser`
+
+Requires: `tools` · `browser`
+
+```ts config-catalog
+/** Plugin config. */
+export interface Config {
+  /** Cap on text returned by one `read` action. */
+  maxChars?: number
+}
+```
+
+Source: [`packages/browser/tool-browser/src/index.ts:32`](../packages/browser/tool-browser/src/index.ts)
 
 <a id="xlaunchtool-fs"></a>
 
@@ -2418,7 +2314,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/shell/tool-pwsh-persistent/src/index.ts:472`](../packages/shell/tool-pwsh-persistent/src/index.ts)
+Source: [`packages/shell/tool-pwsh-persistent/src/index.ts:471`](../packages/shell/tool-pwsh-persistent/src/index.ts)
 
 <a id="xlaunchtool-ralph"></a>
 
@@ -2911,6 +2807,8 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 
 - `@xlaunch/acp-app` — requires `cmdlineArgs` ([`packages/bundle/acp-app/src/index.ts`](../packages/bundle/acp-app/src/index.ts))
 - `@xlaunch/agent` ([`packages/core/agent/src/index.ts`](../packages/core/agent/src/index.ts))
+- `@xlaunch/api-browser-controller` — requires `typert` ([`packages/api/browser-controller/src/index.ts`](../packages/api/browser-controller/src/index.ts))
+- `@xlaunch/api-files-controller` — requires `typert` ([`packages/api/files-controller/src/index.ts`](../packages/api/files-controller/src/index.ts))
 - `@xlaunch/api-remotes` — requires `typertGateway` ([`packages/api/remotes/src/index.ts`](../packages/api/remotes/src/index.ts))
 - `@xlaunch/api-workspace-controller` — requires `typert` · `workspaceRegistry` ([`packages/api/workspace-controller/src/index.ts`](../packages/api/workspace-controller/src/index.ts))
 - `@xlaunch/authorization` — requires `credentials` ([`packages/credentials/authorization/src/index.ts`](../packages/credentials/authorization/src/index.ts))
@@ -2921,6 +2819,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@xlaunch/client-ui-approval` ([`packages/client/ui-approval/src/index.ts`](../packages/client/ui-approval/src/index.ts))
 - `@xlaunch/client-ui-attachment` ([`packages/client/ui-attachment/src/index.ts`](../packages/client/ui-attachment/src/index.ts))
 - `@xlaunch/client-ui-brand-official` ([`packages/client/ui-brand-official/src/index.ts`](../packages/client/ui-brand-official/src/index.ts))
+- `@xlaunch/client-ui-browser` ([`packages/client/ui-browser/src/index.ts`](../packages/client/ui-browser/src/index.ts))
 - `@xlaunch/client-ui-chat` ([`packages/client/ui-chat/src/index.ts`](../packages/client/ui-chat/src/index.ts))
 - `@xlaunch/client-ui-commands` ([`packages/client/ui-commands/src/index.ts`](../packages/client/ui-commands/src/index.ts))
 - `@xlaunch/client-ui-conversation` ([`packages/client/ui-conversation/src/index.ts`](../packages/client/ui-conversation/src/index.ts))
@@ -2948,11 +2847,14 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@xlaunch/client-ui-settings-plugins` ([`packages/client/ui-settings-plugins/src/index.ts`](../packages/client/ui-settings-plugins/src/index.ts))
 - `@xlaunch/client-ui-sidebar` ([`packages/client/ui-sidebar/src/index.ts`](../packages/client/ui-sidebar/src/index.ts))
 - `@xlaunch/client-ui-skill` ([`packages/client/ui-skill/src/index.ts`](../packages/client/ui-skill/src/index.ts))
+- `@xlaunch/client-ui-start` ([`packages/client/ui-start/src/index.ts`](../packages/client/ui-start/src/index.ts))
 - `@xlaunch/client-ui-subagent` ([`packages/client/ui-subagent/src/index.ts`](../packages/client/ui-subagent/src/index.ts))
 - `@xlaunch/client-ui-theme` ([`packages/client/ui-theme/src/index.ts`](../packages/client/ui-theme/src/index.ts))
 - `@xlaunch/client-ui-tool` ([`packages/client/ui-tool/src/index.ts`](../packages/client/ui-tool/src/index.ts))
 - `@xlaunch/client-ui-trajectory` ([`packages/client/ui-trajectory/src/index.ts`](../packages/client/ui-trajectory/src/index.ts))
 - `@xlaunch/client-ui-user-questions` ([`packages/client/ui-user-questions/src/index.ts`](../packages/client/ui-user-questions/src/index.ts))
+- `@xlaunch/client-ui-workbench` ([`packages/client/ui-workbench/src/index.ts`](../packages/client/ui-workbench/src/index.ts))
+- `@xlaunch/client-ui-workbench-files` ([`packages/client/ui-workbench-files/src/index.ts`](../packages/client/ui-workbench-files/src/index.ts))
 - `@xlaunch/client-ui-workflow-run` ([`packages/client/ui-workflow-run/src/index.ts`](../packages/client/ui-workflow-run/src/index.ts))
 - `@xlaunch/client-ui-workspace` ([`packages/client/ui-workspace/src/index.ts`](../packages/client/ui-workspace/src/index.ts))
 - `@xlaunch/command-compact` — requires `commands` · `compaction` ([`packages/compaction/command-compact/src/index.ts`](../packages/compaction/command-compact/src/index.ts))
