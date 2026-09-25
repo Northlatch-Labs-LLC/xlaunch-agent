@@ -19,6 +19,9 @@ export interface SkillsSectionInjected {
   reload: () => void
   addFolder: (dir: string) => void
   removeFolder: (dir: string) => void
+  setDisabled: (name: string, off: boolean) => void
+  setScanAgentsHome: (on: boolean) => void
+  removeSkill: (name: string) => void
   hooks: {
     /** Section state, bound by the renderer as useSkillsSettings. */
     skillsSettings: HostObservable<SkillsSettingsState>
@@ -30,6 +33,9 @@ export type SkillsSectionProps =
   PropsRuntime<'settings.section'>
   & PropsLocale<'start.points'>
   & InjectFace<SkillsSectionInjected>
+
+/** Sources whose files are the person's own, so a skill from them can be deleted here. */
+const REMOVABLE_SOURCES = new Set(['user-xlaunch', 'user-agents', 'custom'])
 
 /** Sources this package has copy for; any other source shows its own identifier. */
 const SOURCE_KEYS: Readonly<Record<string, StartPointsKey>> = {
@@ -51,7 +57,7 @@ export function SkillsSection(props: SkillsSectionProps) {
   const { t } = props
   const state = props.useSkillsSettings(value => value)
   const [draft, setDraft] = useState('')
-  const { catalog, folders } = state
+  const { catalog, folders, removal } = state
   const canWrite = folders.available && folders.writable && !folders.saving
 
   return (
@@ -87,12 +93,38 @@ export function SkillsSection(props: SkillsSectionProps) {
               ? <p className={css['note']}>{t('skills.empty')}</p>
               : (
                 <ul className={css['list']}>
-                  {catalog.skills.map(skill => <SkillRow key={skill.name} skill={skill} t={t} />)}
+                  {catalog.skills.map(skill => (
+                    <SkillRow
+                      key={skill.name}
+                      skill={skill}
+                      t={t}
+                      canWrite={canWrite}
+                      removing={removal.pending === skill.name}
+                      onToggle={() => { props.setDisabled(skill.name, !skill.disabled) }}
+                      onRemove={() => { props.removeSkill(skill.name) }}
+                    />
+                  ))}
                 </ul>
               )}
           </>
         )
         : null}
+
+      {removal.failed === undefined ? null : <p className={css['error']} role="alert">{t('skills.remove.failed', { message: removal.failed })}</p>}
+
+      <label className={css['switchRow']}>
+        <input
+          id="skills-scan-agents-home"
+          type="checkbox"
+          checked={folders.scanAgentsHome}
+          disabled={!canWrite}
+          onChange={(event) => { props.setScanAgentsHome(event.target.checked) }}
+        />
+        <span>
+          <span className={css['name']}>{t('skills.agentsHome')}</span>
+          <span className={css['note']}>{t('skills.agentsHome.hint')}</span>
+        </span>
+      </label>
 
       <h3 className={css['subheading']}>{t('skills.folders')}</h3>
       <p className={css['intro']}>{t('skills.folders.intro')}</p>
@@ -146,16 +178,57 @@ export function SkillsSection(props: SkillsSectionProps) {
   )
 }
 
-/** One catalog row: the name a person types, what it does, who may invoke it, where it lives. */
-function SkillRow({ skill, t }: { skill: CatalogSkill; t: SkillsSectionProps['t'] }) {
+/**
+ * One catalog row: the name a person types, what it does, who may invoke it,
+ * where it lives, and the two things they can do to it: turn it off for
+ * everyone, or delete it when it is theirs.
+ */
+function SkillRow({ skill, t, canWrite, removing, onToggle, onRemove }: {
+  skill: CatalogSkill
+  t: SkillsSectionProps['t']
+  canWrite: boolean
+  removing: boolean
+  onToggle: () => void
+  onRemove: () => void
+}) {
   const sourceKey = SOURCE_KEYS[skill.source]
+  const [confirming, setConfirming] = useState(false)
+  const removable = REMOVABLE_SOURCES.has(skill.source) && skill.directory !== undefined
   return (
-    <li className={css['skill']}>
+    <li className={css['skill']} data-disabled={skill.disabled || undefined}>
       <div className={css['skillHead']}>
         <span className={css['name']}>{`/${skill.name}`}</span>
         <Tag tone="neutral">{sourceKey === undefined ? skill.source : t(sourceKey)}</Tag>
-        {skill.userInvocable ? <Tag tone="quiet">{t('skills.invoke.user')}</Tag> : null}
-        {skill.modelInvocable ? <Tag tone="quiet">{t('skills.invoke.model')}</Tag> : null}
+        {skill.disabled ? <Tag tone="quiet">{t('skills.hidden')}</Tag> : null}
+        {!skill.disabled && skill.userInvocable ? <Tag tone="quiet">{t('skills.invoke.user')}</Tag> : null}
+        {!skill.disabled && skill.modelInvocable ? <Tag tone="quiet">{t('skills.invoke.model')}</Tag> : null}
+        <span className={css['actions']}>
+          <button
+            type="button"
+            className={css['toggle']}
+            aria-pressed={!skill.disabled}
+            disabled={!canWrite}
+            onClick={onToggle}
+          >
+            {skill.disabled ? t('skills.off') : t('skills.on')}
+          </button>
+          {removable && !confirming ? (
+            <button type="button" className={css['button']} disabled={removing} onClick={() => { setConfirming(true) }}>
+              {t('skills.remove')}
+            </button>
+          ) : null}
+          {removable && confirming ? (
+            <span className={css['confirm']} role="group" aria-label={t('skills.remove.confirm', { name: skill.name })}>
+              <span className={css['note']}>{t('skills.remove.confirm', { name: skill.name })}</span>
+              <button type="button" className={css['button']} disabled={removing} onClick={() => { setConfirming(false); onRemove() }}>
+                {t('skills.remove.yes')}
+              </button>
+              <button type="button" className={css['button']} onClick={() => { setConfirming(false) }}>
+                {t('skills.remove.no')}
+              </button>
+            </span>
+          ) : null}
+        </span>
       </div>
       <p className={css['description']}>{skill.description}</p>
       {skill.directory === undefined ? null : <code className={css['path']}>{skill.directory}</code>}

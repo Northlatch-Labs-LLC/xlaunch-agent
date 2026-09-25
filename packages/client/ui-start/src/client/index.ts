@@ -218,6 +218,10 @@ export function apply(ctx: ClientContext): void {
     readProjects: () => ctx.workspaces.list.getSnapshot().items.map(item => ({ path: item.path, title: item.title })),
     subscribeProjects: listener => ctx.workspaces.list.subscribe(listener),
     readCatalog,
+    removeSkill: async (name, cwd) => {
+      const result = await ctx.remote.skills.remove(cwd === undefined ? { name } : { name, cwd })
+      return result.ok ? undefined : result.error.message
+    },
   })
   ctx.effect(() => () => { skillsSettings.dispose() }, 'ui-start: skills settings')
   // A skill folder edited on disk, or a provider mounted later, changes the
@@ -237,6 +241,9 @@ export function apply(ctx: ClientContext): void {
       reload: () => { void skillsSettings.reload() },
       addFolder: (dir) => { void skillsSettings.addFolder(dir) },
       removeFolder: (dir) => { void skillsSettings.removeFolder(dir) },
+      setDisabled: (name, off) => { void skillsSettings.setDisabled(name, off) },
+      setScanAgentsHome: (on) => { void skillsSettings.setScanAgentsHome(on) },
+      removeSkill: (name) => { void skillsSettings.removeSkill(name) },
       hooks: { skillsSettings: skillsSettings.state },
     }),
   }, SkillsSection))

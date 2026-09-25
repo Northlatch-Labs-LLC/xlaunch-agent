@@ -24,6 +24,10 @@ export const SKILLS_NS = 'skills'
 export interface SkillsSettings {
   /** Absolute paths of extra skill folders. */
   userSkillDirs?: string[]
+  /** Names of skills the person turned off. */
+  disabled?: string[]
+  /** Whether the shared agents home (`~/.agents/skills`) is scanned too. */
+  scanAgentsHome?: boolean
 }
 
 /** One skill as the section lists it. */
@@ -35,6 +39,8 @@ export interface CatalogSkill {
   readonly source: string
   readonly provider: string
   readonly directory?: string
+  /** True when the person turned it off; it then reaches no agent and no menu. */
+  readonly disabled: boolean
 }
 
 /** The catalog read for the chosen project. */
@@ -63,6 +69,14 @@ export interface SkillsSettingsState {
     readonly saving: boolean
     /** The folder the last write asked for and the Host did not keep. */
     readonly rejected: string | undefined
+    /** Whether the shared agents home is read too. */
+    readonly scanAgentsHome: boolean
+  }
+  readonly removal: {
+    /** The skill being deleted right now. */
+    readonly pending: string | undefined
+    /** Why the last deletion was refused, in the Host's words. */
+    readonly failed: string | undefined
   }
 }
 
@@ -72,6 +86,8 @@ export interface SkillsSettingsSources {
   readonly readProjects: () => readonly SkillsProject[]
   readonly subscribeProjects: (listener: () => void) => () => void
   readonly readCatalog: (cwd: string | undefined) => Promise<CatalogState>
+  /** Delete one skill of the person's own; resolves the Host's refusal, or undefined when it went. */
+  readonly removeSkill: (name: string, cwd: string | undefined) => Promise<string | undefined>
 }
 
 /** Owns the Skills section's state and its two write actions. */
@@ -81,6 +97,8 @@ export class SkillsSettingsController {
   private catalog: CatalogState = { kind: 'loading' }
   private saving = false
   private rejected: string | undefined
+  private removing: string | undefined
+  private removeFailed: string | undefined
   private generation = 0
   private snapshot: SkillsSettingsState
   private readonly disposers: Array<() => void>
@@ -152,6 +170,45 @@ export class SkillsSettingsController {
     await this.write(this.dirs().filter(existing => existing !== dir), undefined)
   }
 
+  /**
+   * Turn one skill off or back on for every agent and every menu.
+   * @param name - the skill's name.
+   * @param off - true to hide it from agents and menus.
+   */
+  async setDisabled(name: string, off: boolean): Promise<void> {
+    const current = this.sources.scope.getSnapshot().value?.disabled ?? []
+    const next = off ? [...new Set([...current, name])] : current.filter(existing => existing !== name)
+    if (next.length === current.length && next.every((n, i) => n === current[i])) return
+    await this.writeField('disabled', next)
+  }
+
+  /**
+   * Read, or stop reading, the shared agents home other tools write into.
+   * @param on - whether that folder joins the scan.
+   */
+  async setScanAgentsHome(on: boolean): Promise<void> {
+    if ((this.sources.scope.getSnapshot().value?.scanAgentsHome ?? false) === on) return
+    await this.writeField('scanAgentsHome', on)
+  }
+
+  /**
+   * Delete one skill's files. The Host decides whether the skill is the person's to delete.
+   * @param name - the skill's name.
+   */
+  async removeSkill(name: string): Promise<void> {
+    if (this.removing !== undefined) return
+    this.removing = name
+    this.removeFailed = undefined
+    this.publish()
+    try {
+      this.removeFailed = await this.sources.removeSkill(name, this.project)
+    } finally {
+      this.removing = undefined
+      this.publish()
+      void this.reload()
+    }
+  }
+
   /** Release the scope and project subscriptions. */
   dispose(): void {
     for (const dispose of this.disposers) dispose()
@@ -160,6 +217,18 @@ export class SkillsSettingsController {
 
   private dirs(): readonly string[] {
     return this.sources.scope.getSnapshot().value?.userSkillDirs ?? []
+  }
+
+  private async writeField(key: 'disabled' | 'scanAgentsHome', value: string[] | boolean): Promise<void> {
+    if (this.saving) return
+    this.saving = true
+    this.publish()
+    try {
+      await this.sources.scope.set(key, value)
+    } finally {
+      this.saving = false
+      this.publish()
+    }
   }
 
   private async write(next: readonly string[], added: string | undefined): Promise<void> {
@@ -189,7 +258,9 @@ export class SkillsSettingsController {
         dirs: this.dirs(),
         saving: this.saving,
         rejected: this.rejected,
+        scanAgentsHome: scope.value?.scanAgentsHome ?? false,
       },
+      removal: { pending: this.removing, failed: this.removeFailed },
     }
   }
 
