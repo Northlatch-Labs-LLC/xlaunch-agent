@@ -296,10 +296,13 @@ export class FileSystemSkillProvider implements SkillProvider {
     const custom = new Set([...this.customSkillDirs, ...this.ctx.skills.userSkillDirs().map(dir => resolve(dir))])
     roots.push(...[...custom].map(path => ({ path, source: 'custom' as const, rank: CUSTOM_RANK })))
     if (this.includeDefaultRoots) {
-      roots.push(
-        { path: join(this.xlaunchHome, 'skills'), source: 'user-xlaunch', rank: USER_XLAUNCH_RANK, skipSystem: true },
-        { path: join(this.agentsHome, 'skills'), source: 'user-agents', rank: USER_AGENTS_RANK },
-      )
+      roots.push({ path: join(this.xlaunchHome, 'skills'), source: 'user-xlaunch', rank: USER_XLAUNCH_RANK, skipSystem: true })
+      // The agents home is another tool's folder. It is read only once the
+      // person has said so in Settings, or every skill they ever installed
+      // elsewhere would appear here uninvited.
+      if (this.ctx.skills.scanAgentsHome()) {
+        roots.push({ path: join(this.agentsHome, 'skills'), source: 'user-agents', rank: USER_AGENTS_RANK })
+      }
     }
     if (this.bundledSkillDir !== undefined) {
       roots.push({ path: this.bundledSkillDir, source: 'bundled', rank: BUNDLED_SKILL_RANK, trustedHost: true })

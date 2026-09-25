@@ -131,7 +131,7 @@ describe('skill-filesystem watcher failures', () => {
     const root = join(alias, '.xlaunch/skills')
     await writeSkill(root, 'canonical-skill')
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     const fiber = await ctx.plugin(SkillFileSystem, {
       xlaunchHome: join(alias, '.xlaunch'),
       agentsHome: join(alias, '.agents'),
@@ -151,7 +151,7 @@ describe('skill-filesystem watcher failures', () => {
     await writeSkill(target, 'linked-skill')
     await symlink(target, alias, process.platform === 'win32' ? 'junction' : 'dir')
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     const fiber = await ctx.plugin(SkillFileSystem, {
       includeDefaultRoots: false,
       customSkillDirs: [alias],
@@ -173,7 +173,7 @@ describe('skill-filesystem watcher failures', () => {
   it('ignores missing-path probes until the observed path actually changes', async () => {
     const home = await tempDir('skill-watch-missing-stable')
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     const fiber = await ctx.plugin(SkillFileSystem, {
       xlaunchHome: join(home, '.xlaunch'),
       agentsHome: join(home, '.agents'),
@@ -206,7 +206,7 @@ describe('skill-filesystem watcher failures', () => {
     )
     watcherHarness.closeErrors = 1
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     const fiber = await ctx.plugin(SkillFileSystem, {
       xlaunchHome: join(home, '.xlaunch'),
       agentsHome: join(home, '.agents'),
@@ -247,7 +247,7 @@ describe('skill-filesystem watcher failures', () => {
     const root = join(home, '.xlaunch/skills')
     await writeSkill(root, 'watched-skill')
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     const fiber = await ctx.plugin(SkillFileSystem, {
       xlaunchHome: join(home, '.xlaunch'),
       agentsHome: join(home, '.agents'),
@@ -294,7 +294,7 @@ describe('skill-filesystem watcher failures', () => {
     const root = join(home, '.xlaunch/skills')
     await writeSkill(root, 'removed-skill')
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     const fiber = await ctx.plugin(SkillFileSystem, {
       xlaunchHome: join(home, '.xlaunch'),
       agentsHome: join(home, '.agents'),
@@ -322,7 +322,7 @@ describe('skill-filesystem watcher failures', () => {
     const root = join(home, '.xlaunch/skills')
     await writeSkill(root, 'old-skill')
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     const fiber = await ctx.plugin(SkillFileSystem, {
       xlaunchHome: join(home, '.xlaunch'),
       agentsHome: join(home, '.agents'),
@@ -357,7 +357,7 @@ describe('skill-filesystem watcher failures', () => {
     await writeSkill(root, 'racing-skill')
     watcherHarness.deferredReady = 1
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     let provider!: InstanceType<typeof SkillFileSystem.FileSystemSkillProvider>
     const disposeProvider = ctx.skills.registerProvider((control) => {
       provider = new SkillFileSystem.FileSystemSkillProvider(ctx, control, {
@@ -394,7 +394,7 @@ describe('skill-filesystem watcher failures', () => {
     }
     watcherHarness.statGates.push(statGate)
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     let provider!: InstanceType<typeof SkillFileSystem.FileSystemSkillProvider>
     const disposeProvider = ctx.skills.registerProvider((control) => {
       provider = new SkillFileSystem.FileSystemSkillProvider(ctx, control, {
@@ -425,7 +425,7 @@ describe('skill-filesystem watcher failures', () => {
     await writeSkill(root, 'rejected-skill')
     watcherHarness.deferredReady = 1
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     let provider!: InstanceType<typeof SkillFileSystem.FileSystemSkillProvider>
     const disposeProvider = ctx.skills.registerProvider((control) => {
       provider = new SkillFileSystem.FileSystemSkillProvider(ctx, control, {

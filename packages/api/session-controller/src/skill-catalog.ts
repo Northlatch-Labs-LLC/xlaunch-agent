@@ -138,6 +138,7 @@ export class SessionSkillCatalog extends TypertRemoteService {
           source: skill.source,
           provider: skill.provider,
           ...skill.resourceBase?.kind === 'directory' ? { directory: skill.resourceBase.path } : {},
+          disabled: skill.disabled === true,
         })),
       }
     } catch (error: unknown) {

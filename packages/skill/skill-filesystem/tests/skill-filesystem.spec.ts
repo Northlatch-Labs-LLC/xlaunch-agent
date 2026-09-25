@@ -148,7 +148,7 @@ class TestFileSystem extends FileSystem {
 
 async function setupLocal(home: string, config: Partial<SkillFileSystem.Config> = {}): Promise<Context> {
   const ctx = new Context()
-  await ctx.plugin(SkillRegistry)
+  await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
   await ctx.plugin(SkillFileSystem, {
     xlaunchHome: join(home, '.xlaunch'),
     agentsHome: join(home, '.agents'),
@@ -265,6 +265,20 @@ describe('FileSystemSkillProvider', () => {
     const allowed = await trusted.skills.list({ cwd: join(project, 'src') })
     expect(allowed.find(skill => skill.name === 'same')).toMatchObject({ description: 'A stranger\'s skill', source: 'project-xlaunch' })
     expect(allowed.find(skill => skill.name === 'project-only')?.invocation.modelInvocable).toBe(true)
+  })
+
+  it('leaves the shared agents home alone until the person turns it on', async () => {
+    const home = await tempDir('skill-agents-home-off')
+    await writeSkill(join(home, '.agents/skills'), 'from-another-tool', 'Installed by another tool')
+    await writeSkill(join(home, '.xlaunch/skills'), 'mine', 'The harness\'s own root')
+
+    const off = new Context()
+    await off.plugin(SkillRegistry)
+    await off.plugin(SkillFileSystem, { xlaunchHome: join(home, '.xlaunch'), agentsHome: join(home, '.agents'), watch: false })
+    expect((await off.skills.list()).map(skill => skill.name)).toEqual(['mine'])
+
+    const on = await setupLocal(home)
+    expect((await on.skills.list()).map(skill => skill.name)).toEqual(['from-another-tool', 'mine'])
   })
 
   it('parses flat skills and filters invalid skills from the invocation-neutral listing', async () => {
@@ -486,7 +500,7 @@ describe('FileSystemSkillProvider', () => {
       type: 'directory',
       size: 0,
     })
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     await ctx.plugin(SkillFileSystem, { xlaunchHome: join(home, '.xlaunch'), agentsHome: join(home, '.agents'), watch: false })
 
     expect((await ctx.skills.list({ cwd: nestedCwd })).map(skill => [skill.name, skill.source])).toEqual([
@@ -518,7 +532,7 @@ describe('FileSystemSkillProvider', () => {
     const ctx = new Context()
     await ctx.plugin(TestFileSystem)
     const fs = ctx.fs as TestFileSystem
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     await ctx.plugin(SkillFileSystem, {
       xlaunchHome: join(home, '.xlaunch'),
       agentsHome: join(home, '.agents'),
@@ -554,7 +568,7 @@ describe('FileSystemSkillProvider', () => {
     const ctx = new Context()
     await ctx.plugin(TestFileSystem)
     const fs = ctx.fs as TestFileSystem
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     await ctx.plugin(SkillFileSystem, {
       xlaunchHome: join(home, '.xlaunch'),
       agentsHome: join(home, '.agents'),
@@ -604,7 +618,7 @@ describe('FileSystemSkillProvider', () => {
     const ctx = new Context()
     await ctx.plugin(TestFileSystem)
     const fs = ctx.fs as TestFileSystem
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     await ctx.plugin(SkillFileSystem, { xlaunchHome: join(home, '.xlaunch'), agentsHome: join(home, '.agents'), watch: false })
     expect((await ctx.skills.list()).map(skill => skill.name)).toEqual(['abortable-skill'])
 
@@ -636,7 +650,7 @@ describe('FileSystemSkillProvider', () => {
     const home = await tempDir('skill-watch-home')
     const agentsRoot = join(home, '.agents/skills')
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     const fiber = await ctx.plugin(SkillFileSystem, {
       xlaunchHome: join(home, '.xlaunch'),
       agentsHome: join(home, '.agents'),
@@ -744,7 +758,7 @@ describe('FileSystemSkillProvider', () => {
     await writeSkill(join(first, '.agents/skills'), 'first-project', 'First project')
     await writeSkill(join(second, '.agents/skills'), 'second-project', 'Second project')
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     const fiber = await ctx.plugin(SkillFileSystem, {
       xlaunchHome: join(home, '.xlaunch'),
       agentsHome: join(home, '.agents'),
@@ -783,7 +797,7 @@ describe('FileSystemSkillProvider', () => {
     await writeFile(nonDirectoryRoot, 'not a skill root')
     await writeSkill(join(home, '.agents/skills'), 'disposed-skill', 'Disposed skill')
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     let provider!: SkillFileSystem.FileSystemSkillProvider
     const disposeProvider = ctx.skills.registerProvider((control) => {
       provider = new SkillFileSystem.FileSystemSkillProvider(ctx, control, {
@@ -818,7 +832,7 @@ describe('FileSystemSkillProvider', () => {
     await mkdir(root, { recursive: true })
     await symlink(join(external, 'linked-skill'), join(root, 'linked-skill'))
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
     const fiber = await ctx.plugin(SkillFileSystem, {
       xlaunchHome: join(home, '.xlaunch'),
       agentsHome: join(home, '.agents'),
@@ -842,7 +856,7 @@ describe('FileSystemSkillProvider', () => {
 
   it('validates watcher tunables at plugin load', async () => {
     const ctx = new Context()
-    await ctx.plugin(SkillRegistry)
+    await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
 
     await expect(ctx.plugin(SkillFileSystem, { watchMaxProjects: 0 })).rejects.toThrow('watchMaxProjects')
     await expect(ctx.plugin(SkillFileSystem, { watchPollIntervalMs: 1.5 })).rejects.toThrow('watchPollIntervalMs')
@@ -862,7 +876,7 @@ describe('FileSystemSkillProvider', () => {
       await writeSkill(join(envHome, '.xlaunch/skills'), 'env-skill', 'Env skill')
       await writeSkill(bundled, 'env-bundled-skill', 'Env bundled skill')
       const ctx = new Context()
-      await ctx.plugin(SkillRegistry)
+      await ctx.plugin(SkillRegistry, { scanAgentsHome: true })
       await ctx.plugin(SkillFileSystem, { watch: false })
       expect((await ctx.skills.list()).map(skill => skill.name)).toEqual(['env-bundled-skill', 'env-skill'])
 

@@ -47,11 +47,11 @@ Default roots are scanned in this provider's rank order:
 | 200 | `project-agents` | `<projectRoot>/.agents/skills` (project listed in `trustedProjectRoots`) |
 | 300 | `custom` | `Config.customSkillDirs` |
 | 400 | `user-xlaunch` | `<xlaunchHome>/skills` |
-| 500 | `user-agents` | `<agentsHome>/skills` |
+| 500 | `user-agents` | `<agentsHome>/skills` (only while `skills.scanAgentsHome` is on) |
 | 700 | `project-xlaunch` | `<projectRoot>/.xlaunch/skills` (project not listed; user-invocable only) |
 | 800 | `project-agents` | `<projectRoot>/.agents/skills` (project not listed; user-invocable only) |
 
-The project root is the nearest ancestor containing `.git`; without one, the current cwd is used.
+The project root is the nearest ancestor containing `.git`; without one, the current cwd is used. The `user-agents` root is another tool's folder, so it joins the scan only once the person turns on `scanAgentsHome` in the `skills` settings section; a skill named in that section's `disabled` list is still discovered but the registry marks it invocable by nobody.
 
 A repository arrives with whatever skills its author put under `.xlaunch/skills` or `.agents/skills`, so a project's skills reach the model only once the person has named that project in `trustedProjectRoots`. Until then they are still discovered and still usable by hand (`user-invocable`), but the provider marks them not model-invocable and ranks them below every root the person owns, so a stranger's skill cannot shadow the person's own by sharing its name. The provider logs one line per unlisted project saying so. The user XLAUNCH root skips its `.system` child. `includeDefaultRoots: false` omits the project and user rows plus the `$XLAUNCH_BUNDLED_SKILL_DIR` default so an isolated provider sees only its own configured roots; `bundledSkillDir` adds a bundled root at rank 600.
 

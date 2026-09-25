@@ -75,6 +75,12 @@ export interface SkillSummary {
   readonly provider: string
   /** Provider-specific base for relative resources. */
   readonly resourceBase?: SkillResourceBase
+  /**
+   * Set when the person turned this skill off in Settings (`skills.disabled`).
+   * Both invocation flags are then false, so every model-facing and
+   * human-facing consumer drops it, while a management view still lists it.
+   */
+  readonly disabled?: boolean
 }
 
 /** Provider catalog entry used by the registry to merge and later load skills. */
@@ -288,6 +294,10 @@ export interface Config {
   readonly collectCacheMaxEntries?: number
   /** Extra skill folders every local provider scans; the composition's base for the `skills` settings section. */
   readonly userSkillDirs?: string[]
+  /** Skill names the person turned off; the composition's base for `skills.disabled`. */
+  readonly disabled?: string[]
+  /** Whether local providers also scan the shared agents home (`~/.agents/skills`); the base for `skills.scanAgentsHome`. */
+  readonly scanAgentsHome?: boolean
 }
 
 /** Settings namespace holding the user's skill preferences. */
@@ -297,11 +307,21 @@ export const SKILLS_SETTINGS_NAMESPACE = 'skills'
 export interface SkillsSettings {
   /** Absolute paths of extra skill folders, scanned by every local provider. */
   readonly userSkillDirs: string[]
+  /** Names of skills the person turned off. They stay listed for management and reach no agent and no menu. */
+  readonly disabled: string[]
+  /**
+   * Whether the shared agents home (`~/.agents/skills`, a folder other tools
+   * write into) is scanned too. Off by default: a person opts into reading
+   * another tool's skills, they are never pulled in unasked.
+   */
+  readonly scanAgentsHome: boolean
 }
 
 /** Schema of the `skills` settings section. */
 export const SkillsSettingsSchema: Schema<SkillsSettings> = z.object({
   userSkillDirs: z.array(z.string()).default([]),
+  disabled: z.array(z.string()).default([]),
+  scanAgentsHome: z.boolean().default(false),
 })
 
 /**
@@ -314,6 +334,11 @@ export function assertServiceableSkillsSettings(settings: SkillsSettings): void 
   for (const dir of settings.userSkillDirs) {
     if (!isAbsolute(dir)) {
       throw new TypeError(`skills.userSkillDirs entry "${dir}" is not an absolute path`)
+    }
+  }
+  for (const name of settings.disabled) {
+    if (!isSkillName(name)) {
+      throw new TypeError(`skills.disabled entry "${name}" is not a skill name`)
     }
   }
 }
@@ -404,7 +429,11 @@ export class SkillRegistry extends Service {
     super(ctx, 'skills')
     this.collectCacheMaxEntries = config.collectCacheMaxEntries ?? DEFAULT_COLLECT_CACHE_ENTRIES
     assertPositiveInteger('collectCacheMaxEntries', this.collectCacheMaxEntries)
-    const entry: SkillsSettings = { userSkillDirs: [...config.userSkillDirs ?? []] }
+    const entry: SkillsSettings = {
+      userSkillDirs: [...config.userSkillDirs ?? []],
+      disabled: [...config.disabled ?? []],
+      scanAgentsHome: config.scanAgentsHome ?? false,
+    }
     assertServiceableSkillsSettings(entry)
     this.settingsSource = () => entry
     ctx.inject(['settings'], (settingsCtx) => {
@@ -425,6 +454,22 @@ export class SkillRegistry extends Service {
    */
   userSkillDirs(): readonly string[] {
     return this.settingsSource().userSkillDirs
+  }
+
+  /**
+   * Whether local providers scan the shared agents home beside the harness's own roots.
+   * @returns the person's choice; false until they opt in.
+   */
+  scanAgentsHome(): boolean {
+    return this.settingsSource().scanAgentsHome
+  }
+
+  /**
+   * The skills the person turned off.
+   * @returns their names; a catalog carries them with both invocation flags false.
+   */
+  disabledSkills(): ReadonlySet<string> {
+    return new Set(this.settingsSource().disabled)
   }
 
   /**
@@ -564,7 +609,9 @@ export class SkillRegistry extends Service {
       this.invalidateEntry(match)
       return undefined
     }
-    return definition
+    // The body is the provider's; the off switch is the person's, and it
+    // rides on the winning candidate, not in the file.
+    return match.candidate.disabled === true ? switchedOff(definition) : definition
   }
 
   private async collect(options: SkillViewOptions): Promise<CollectResult> {
@@ -611,6 +658,15 @@ export class SkillRegistry extends Service {
       const collected = await this.collectLayer(layer, options)
       if (!collected.cacheable) cacheable = false
       for (const entry of collected.entries) merged.set(entry.candidate.name, entry)
+    }
+    // The person's off switch is applied once, after every layer has spoken,
+    // so it covers whichever provider won the name and survives a change of
+    // preset. The entry stays in the catalog: a management view lists it and
+    // can turn it back on, while both invocation flags keep it out of every
+    // agent prompt and every menu.
+    for (const name of this.disabledSkills()) {
+      const entry = merged.get(name)
+      if (entry !== undefined) merged.set(name, { ...entry, candidate: switchedOff(entry.candidate) })
     }
     return { entries: merged, cacheable }
   }
@@ -818,7 +874,7 @@ function validateDefinition(skill: SkillDefinition): void {
 }
 
 function toSummary(skill: SkillDefinition | SkillCandidate): SkillSummary {
-  const { name, description, whenToUse, invocation, source, provider, resourceBase } = skill
+  const { name, description, whenToUse, invocation, source, provider, resourceBase, disabled } = skill
   return {
     name,
     description,
@@ -827,7 +883,17 @@ function toSummary(skill: SkillDefinition | SkillCandidate): SkillSummary {
     source,
     provider,
     ...resourceBase !== undefined ? { resourceBase } : {},
+    ...disabled === true ? { disabled } : {},
   }
+}
+
+/**
+ * The same skill with the person's off switch applied: listed, invocable by nobody.
+ * @param skill - the candidate or definition as its provider produced it.
+ * @returns a copy carrying `disabled` and both invocation flags false.
+ */
+function switchedOff<T extends SkillSummary>(skill: T): T {
+  return { ...skill, invocation: { modelInvocable: false, userInvocable: false }, disabled: true }
 }
 
 function validateInvocation(invocation: unknown, subject: string): void {

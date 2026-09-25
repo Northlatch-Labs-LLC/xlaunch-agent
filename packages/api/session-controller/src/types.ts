@@ -253,6 +253,8 @@ export interface SkillCatalogEntry extends SkillEntry {
   readonly provider: string
   /** Folder holding the skill, when its provider keeps it on disk. */
   readonly directory?: string
+  /** True when the person turned it off in Settings; it then reaches no agent and no menu. */
+  readonly disabled: boolean
 }
 
 /** The skill catalog for one project folder, as the default agent preset sees it. */
