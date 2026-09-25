@@ -224,14 +224,10 @@
       // Packages named for their group as well as their directory: the
       // generator maps a package to its directory name alone, so these are
       // written out here.
-      "@xlaunch/api-browser-controller": ["./packages/api/browser-controller/src"],
-      "@xlaunch/api-browser-controller/types": ["./packages/api/browser-controller/src/types.ts"],
       "@xlaunch/api-capabilities-controller": ["./packages/api/capabilities-controller/src"],
       "@xlaunch/api-capabilities-controller/types": ["./packages/api/capabilities-controller/src/types.ts"],
       "@xlaunch/api-files-controller": ["./packages/api/files-controller/src"],
       "@xlaunch/api-files-controller/types": ["./packages/api/files-controller/src/types.ts"],
-      "@xlaunch/client-ui-browser": ["./packages/client/ui-browser/src"],
-      "@xlaunch/client-ui-browser/client": ["./packages/client/ui-browser/src/client/index.ts"],
       "@xlaunch/client-ui-start": ["./packages/client/ui-start/src"],
       "@xlaunch/client-ui-start/client": ["./packages/client/ui-start/src/client/index.ts"],
       "@xlaunch/client-ui-workbench": ["./packages/client/ui-workbench/src"],
@@ -259,7 +255,6 @@
       "@xlaunch/bash-local": ["./packages/shell/bash-local/src"],
       "@xlaunch/bash-sandbox": ["./packages/shell/bash-sandbox/src"],
       "@xlaunch/brand": ["./packages/util/brand/src"],
-      "@xlaunch/browser": ["./packages/browser/browser/src"],
       "@xlaunch/cmdline": ["./packages/boot/cmdline/src"],
       "@xlaunch/code-runtime": ["./packages/code-runtime/code-runtime/src"],
       "@xlaunch/code-runtime-worker-thread": ["./packages/code-runtime/code-runtime-worker-thread/src"],
@@ -387,7 +382,6 @@
       "@xlaunch/tool-ask-user": ["./packages/interaction/tool-ask-user/src"],
       "@xlaunch/tool-bash": ["./packages/shell/tool-bash/src"],
       "@xlaunch/tool-bash-persistent": ["./packages/shell/tool-bash-persistent/src"],
-      "@xlaunch/tool-browser": ["./packages/browser/tool-browser/src"],
       "@xlaunch/tool-cordis": ["./packages/extensions/tool-cordis/src"],
       "@xlaunch/tool-fs": ["./packages/fs/tool-fs/src"],
       "@xlaunch/tool-fs-search": ["./packages/fs/tool-fs-search/src"],

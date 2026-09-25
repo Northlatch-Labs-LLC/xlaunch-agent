@@ -1,7 +1,7 @@
 // src/main.ts
 import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { dirname, join, resolve } from "node:path";
+import { dirname, join, resolve, sep } from "node:path";
 import { fileURLToPath } from "node:url";
 import { app, BrowserWindow, dialog, shell } from "electron";
 var here = dirname(fileURLToPath(import.meta.url));
@@ -11,7 +11,7 @@ var child;
 var window;
 function resolveHarnessEntry() {
   const candidates = [
-    join(process.resourcesPath ?? "", "harness", "apps", "cli", "lib", "bin.js"),
+    join(process.resourcesPath ?? "", "harness", "node_modules", "@xlaunch", "cli", "lib", "bin.js"),
     resolve(here, "..", "..", "cli", "lib", "bin.js")
   ];
   const found = candidates.find((path) => path.length > 0 && existsSync(path));
@@ -25,7 +25,7 @@ function startHarness() {
   const entry = resolveHarnessEntry();
   return new Promise((resolvePromise, reject) => {
     const proc = spawn(process.execPath, [entry, "web", "--no-open"], {
-      cwd: dirname(dirname(dirname(entry))),
+      cwd: entry.includes(`${sep}node_modules${sep}`) ? entry.slice(0, entry.indexOf(`${sep}node_modules${sep}`)) : dirname(dirname(dirname(entry))),
       env: {
         ...process.env,
         ELECTRON_RUN_AS_NODE: "1"

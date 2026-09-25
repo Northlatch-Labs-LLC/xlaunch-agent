@@ -327,34 +327,6 @@ Depends on: [`LocalConfig`](#xlaunchbash-local)
 
 Source: [`packages/shell/bash-sandbox/src/index.ts:36`](../packages/shell/bash-sandbox/src/index.ts)
 
-<a id="xlaunchbrowser"></a>
-
-## `@xlaunch/browser`
-
-```ts config-catalog
-/** Runtime configuration after defaults are applied. */
-export interface BrowserRuntimeConfig {
-  /** Run without a visible window. A visible window is useful while debugging a flow. */
-  readonly headless: boolean
-  /** Viewport width in CSS pixels. */
-  readonly width: number
-  /** Viewport height in CSS pixels. */
-  readonly height: number
-  /** Deadline for a navigation to commit a document. */
-  readonly navigationTimeoutMs: number
-  /** Deadline for any single interaction. */
-  readonly actionTimeoutMs: number
-  /**
-   * URL schemes the browser will open. `file:` is absent on purpose: the agent
-   * already reads the filesystem through its own policy-checked tools, and a
-   * browser that opens `file:` would route around it.
-   */
-  readonly allowedSchemes: string[]
-}
-```
-
-Source: [`packages/browser/browser/src/index.ts:60`](../packages/browser/browser/src/index.ts)
-
 <a id="xlaunchclient-connection"></a>
 
 ## `@xlaunch/client-connection`
@@ -2119,22 +2091,6 @@ export interface Config {
 
 Source: [`packages/shell/tool-bash-persistent/src/index.ts:431`](../packages/shell/tool-bash-persistent/src/index.ts)
 
-<a id="xlaunchtool-browser"></a>
-
-## `@xlaunch/tool-browser`
-
-Requires: `tools` · `browser`
-
-```ts config-catalog
-/** Plugin config. */
-export interface Config {
-  /** Cap on text returned by one `read` action. */
-  maxChars?: number
-}
-```
-
-Source: [`packages/browser/tool-browser/src/index.ts:32`](../packages/browser/tool-browser/src/index.ts)
-
 <a id="xlaunchtool-fs"></a>
 
 ## `@xlaunch/tool-fs`
@@ -2791,7 +2747,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 
 - `@xlaunch/acp-app` — requires `cmdlineArgs` ([`packages/bundle/acp-app/src/index.ts`](../packages/bundle/acp-app/src/index.ts))
 - `@xlaunch/agent` ([`packages/core/agent/src/index.ts`](../packages/core/agent/src/index.ts))
-- `@xlaunch/api-browser-controller` — requires `typert` ([`packages/api/browser-controller/src/index.ts`](../packages/api/browser-controller/src/index.ts))
 - `@xlaunch/api-files-controller` — requires `typert` ([`packages/api/files-controller/src/index.ts`](../packages/api/files-controller/src/index.ts))
 - `@xlaunch/api-remotes` — requires `typertGateway` ([`packages/api/remotes/src/index.ts`](../packages/api/remotes/src/index.ts))
 - `@xlaunch/api-workspace-controller` — requires `typert` · `workspaceRegistry` ([`packages/api/workspace-controller/src/index.ts`](../packages/api/workspace-controller/src/index.ts))
@@ -2803,7 +2758,6 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@xlaunch/client-ui-approval` ([`packages/client/ui-approval/src/index.ts`](../packages/client/ui-approval/src/index.ts))
 - `@xlaunch/client-ui-attachment` ([`packages/client/ui-attachment/src/index.ts`](../packages/client/ui-attachment/src/index.ts))
 - `@xlaunch/client-ui-brand-official` ([`packages/client/ui-brand-official/src/index.ts`](../packages/client/ui-brand-official/src/index.ts))
-- `@xlaunch/client-ui-browser` ([`packages/client/ui-browser/src/index.ts`](../packages/client/ui-browser/src/index.ts))
 - `@xlaunch/client-ui-chat` ([`packages/client/ui-chat/src/index.ts`](../packages/client/ui-chat/src/index.ts))
 - `@xlaunch/client-ui-commands` ([`packages/client/ui-commands/src/index.ts`](../packages/client/ui-commands/src/index.ts))
 - `@xlaunch/client-ui-conversation` ([`packages/client/ui-conversation/src/index.ts`](../packages/client/ui-conversation/src/index.ts))

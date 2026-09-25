@@ -10,7 +10,7 @@
 
 import { spawn, type ChildProcess } from 'node:child_process'
 import { existsSync } from 'node:fs'
-import { dirname, join, resolve } from 'node:path'
+import { dirname, join, resolve, sep } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { app, BrowserWindow, dialog, shell } from 'electron'
 
@@ -34,7 +34,7 @@ let window: BrowserWindow | undefined
  */
 function resolveHarnessEntry(): string {
   const candidates = [
-    join(process.resourcesPath ?? '', 'harness', 'apps', 'cli', 'lib', 'bin.js'),
+    join(process.resourcesPath ?? '', 'harness', 'node_modules', '@xlaunch', 'cli', 'lib', 'bin.js'),
     resolve(here, '..', '..', 'cli', 'lib', 'bin.js'),
   ]
   const found = candidates.find(path => path.length > 0 && existsSync(path))
@@ -53,8 +53,10 @@ function resolveHarnessEntry(): string {
 function startHarness(): Promise<string> {
   const entry = resolveHarnessEntry()
   return new Promise<string>((resolvePromise, reject) => {
+    // The child's cwd is the payload root (or the repository's apps/ in a
+    // development run): a folder that exists and is not a person's project.
     const proc = spawn(process.execPath, [entry, 'web', '--no-open'], {
-      cwd: dirname(dirname(dirname(entry))),
+      cwd: entry.includes(`${sep}node_modules${sep}`) ? entry.slice(0, entry.indexOf(`${sep}node_modules${sep}`)) : dirname(dirname(dirname(entry))),
       env: {
         ...process.env,
         ELECTRON_RUN_AS_NODE: '1',

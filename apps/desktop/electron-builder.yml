@@ -2,35 +2,35 @@ appId: com.xlaunch.app
 productName: Xlaunch
 directories:
   output: dist-electron
+# The payload is a finished install; nothing in this shell needs a rebuild.
+npmRebuild: false
 files:
   - build/**/*
   - package.json
-# The harness ships beside the shell: its built entry, its runtime closure, and
-# the web client the server serves. electron-builder copies it verbatim, so the
-# packaged app needs no Node install and no repository checkout.
+# The harness ships beside the shell as a plain npm install of the packed
+# release (apps/desktop/payload, built by scripts/payload.mjs): the same tree a
+# customer gets from the registry, so the packaged app needs no Node install
+# and no repository checkout.
 extraResources:
-  - from: ../../
+  - from: payload
     to: harness
     filter:
-      - apps/cli/lib/**/*
-      - apps/cli/package.json
-      - apps/web/dist/**/*
-      - apps/web/package.json
-      - packages/*/*/lib/**/*
-      - packages/*/*/package.json
-      - vendor/*/lib/**/*
-      - vendor/*/package.json
-      - node_modules/**/*
       - package.json
-      - pnpm-workspace.yaml
+      - node_modules/**/*
 mac:
   category: public.app-category.developer-tools
   target:
     - dmg
     - zip
+  # Unsigned and not notarized: there is no Apple Developer account behind
+  # this build. The download page says so and shows the right-click > Open path.
+  identity: null
   hardenedRuntime: false
   gatekeeperAssess: false
+  artifactName: Xlaunch-${version}-mac-${arch}.${ext}
 win:
   target: nsis
+  artifactName: Xlaunch-${version}-win-${arch}.${ext}
 linux:
   target: AppImage
+  artifactName: Xlaunch-${version}-linux-${arch}.${ext}

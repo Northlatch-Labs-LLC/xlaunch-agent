@@ -2510,7 +2510,6 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     slotInject: '',
     declaredBy: 'an entry in \'workbench\' (client-ui-workbench), so it exists while that entry is mounted',
     occupants: [
-      'client-ui-browser BrowserPane id \'browser\'',
       'client-ui-open-in-app OpenInAppTool id \'apps\'',
       'client-ui-workbench-files FilesTool id \'files\'',
     ],

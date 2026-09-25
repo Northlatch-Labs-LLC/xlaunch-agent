@@ -218,9 +218,6 @@
       "path": "./packages/api/settings-controller"
     },
     {
-      "path": "./packages/api/browser-controller/tsconfig.host.json"
-    },
-    {
       "path": "./packages/api/files-controller/tsconfig.host.json"
     },
     {
@@ -348,12 +345,6 @@
     },
     {
       "path": "./packages/goal/command-goal"
-    },
-    {
-      "path": "./packages/browser/browser"
-    },
-    {
-      "path": "./packages/browser/tool-browser"
     },
     {
       "path": "./packages/schedule/schedule"

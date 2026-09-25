@@ -46,15 +46,9 @@ importers:
       '@xlaunch/agent':
         specifier: workspace:^
         version: link:packages/core/agent
-      '@xlaunch/browser':
-        specifier: workspace:^
-        version: link:packages/browser/browser
       '@xlaunch/package-manifest':
         specifier: workspace:^
         version: link:packages/util/package-manifest
-      '@xlaunch/tool-browser':
-        specifier: workspace:^
-        version: link:packages/browser/tool-browser
       '@xlaunch/tool-session-query':
         specifier: workspace:^
         version: link:packages/session-query/tool-session-query
@@ -641,28 +635,6 @@ importers:
         specifier: workspace:^
         version: link:../../interaction/user-approval
 
-  packages/api/browser-controller:
-    dependencies:
-      '@xlaunch/typert-protocol':
-        specifier: workspace:^
-        version: link:../../typert/protocol
-      zod:
-        specifier: ^4.4.3
-        version: 4.4.3
-    devDependencies:
-      '@xlaunch/api-gateway':
-        specifier: workspace:^
-        version: link:../gateway
-      '@xlaunch/browser':
-        specifier: workspace:^
-        version: link:../../browser/browser
-      '@xlaunch/client-connection':
-        specifier: workspace:^
-        version: link:../../client/connection
-      '@xlaunch/cordis':
-        specifier: workspace:^
-        version: link:../../../vendor/cordis
-
   packages/api/capabilities-controller:
     dependencies:
       '@xlaunch/agent-instructions':
@@ -1151,38 +1123,6 @@ importers:
       commander:
         specifier: ^15.0.0
         version: 15.0.0
-
-  packages/browser/browser:
-    dependencies:
-      '@xlaunch/schemastery':
-        specifier: link:../../../vendor/schemastery
-        version: link:../../../vendor/schemastery
-      playwright:
-        specifier: ^1.61.1
-        version: 1.61.1
-    devDependencies:
-      '@xlaunch/cordis':
-        specifier: workspace:^
-        version: link:../../../vendor/cordis
-      '@xlaunch/settings':
-        specifier: workspace:^
-        version: link:../../settings/settings
-
-  packages/browser/tool-browser:
-    dependencies:
-      '@xlaunch/schemastery':
-        specifier: link:../../../vendor/schemastery
-        version: link:../../../vendor/schemastery
-    devDependencies:
-      '@xlaunch/browser':
-        specifier: workspace:^
-        version: link:../browser
-      '@xlaunch/cordis':
-        specifier: workspace:^
-        version: link:../../../vendor/cordis
-      '@xlaunch/tools':
-        specifier: workspace:^
-        version: link:../../core/tools
 
   packages/bundle/acp-app:
     dependencies:
@@ -2172,39 +2112,6 @@ importers:
       react-dom:
         specifier: ^18.2.0
         version: 18.3.1(react@18.3.1)
-
-  packages/client/ui-browser:
-    devDependencies:
-      '@types/react':
-        specifier: ~18.3.1
-        version: 18.3.31
-      '@xlaunch/api-browser-controller':
-        specifier: workspace:^
-        version: link:../../api/browser-controller
-      '@xlaunch/client-locale':
-        specifier: workspace:^
-        version: link:../locale
-      '@xlaunch/client-ui-primitives':
-        specifier: workspace:^
-        version: link:../ui-primitives
-      '@xlaunch/client-ui-renderer':
-        specifier: workspace:^
-        version: link:../ui-renderer
-      '@xlaunch/client-ui-session':
-        specifier: workspace:^
-        version: link:../ui-session
-      '@xlaunch/client-ui-slots':
-        specifier: workspace:^
-        version: link:../ui-slots
-      '@xlaunch/client-ui-workbench':
-        specifier: workspace:^
-        version: link:../ui-workbench
-      '@xlaunch/cordis':
-        specifier: workspace:^
-        version: link:../../../vendor/cordis
-      react:
-        specifier: ^18.2.0
-        version: 18.3.1
 
   packages/client/ui-chat:
     dependencies:

@@ -503,173 +503,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
-    key: 'browser',
-    summary: 'The browser service.',
-    description: 'The browser service. Registered as `ctx.browser`.\n\nChromium is started on first use and shut down with the plugin. Pages are keyed by owner so one session\'s browsing never lands in another\'s window.',
-    methods: [
-      {
-        signature: 'async open(owner: string, url: string): Promise<PageState>',
-        description: 'Open a new page at `url` and return what it settled on.\n\nThe page is owned: pages lists only its owner\'s pages, so two callers driving the same Chromium never see each other\'s tabs.',
-        parameters: [{ name: 'owner', description: 'the caller these pages belong to.' }, { name: 'url', description: 'absolute http(s) address, refused otherwise.' }],
-        returns: 'the page\'s state once its DOM has committed.',
-        throws: ['{BrowserError} `BROWSER_URL_REFUSED` for an address policy rejects, `BROWSER_NAVIGATION_TIMEOUT` when navigation never commits.'],
-      },
-      {
-        signature: 'async navigate(pageId: PageId, url: string): Promise<PageState>',
-        description: 'Point an already open page at another address.\n\nThe refs from the last read are dropped, because the elements they named belong to the document being replaced.',
-        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'url', description: 'absolute http(s) address, refused otherwise.' }],
-        returns: 'the page\'s state once the new DOM has committed.',
-        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`, `BROWSER_URL_REFUSED`, or `BROWSER_NAVIGATION_TIMEOUT`.'],
-      },
-      {
-        signature: 'async read(pageId: PageId, maxChars: number): Promise<PageRead>',
-        description: 'Read the page as it stands: its text, its addressable controls, its address and its title, harvested in one evaluation so they describe the same instant.\n\nEach control comes back with a `ref` that click and type accept. A ref is only valid until the page changes, and a stale one is refused rather than silently addressing something else.',
-        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'maxChars', description: 'ceiling on harvested text; the result says when it was hit.' }],
-        returns: 'the page\'s text, its controls, and what was truncated.',
-        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`.'],
-      },
-      {
-        signature: 'async click(pageId: PageId, ref: string): Promise<PageState>',
-        description: 'Click a control by a ref from the latest read.',
-        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'ref', description: 'a ref the latest read handed out.' }],
-        returns: 'the page\'s state after the click.',
-        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`, or `BROWSER_REF_STALE` when the ref predates the current document.'],
-      },
-      {
-        signature: 'async type(pageId: PageId, ref: string, text: string): Promise<PageState>',
-        description: 'Replace a field\'s contents with `text`.\n\nThis fills the field rather than typing into it, so whatever it held is gone; use typeText to send keystrokes to whatever has focus.',
-        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'ref', description: 'a ref the latest read handed out.' }, { name: 'text', description: 'the field\'s new contents.' }],
-        returns: 'the page\'s state after the field is set.',
-        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND` or `BROWSER_REF_STALE`.'],
-      },
-      {
-        signature: 'async press(pageId: PageId, key: string): Promise<PageState>',
-        description: 'Press one key on the page\'s keyboard, whatever holds focus.',
-        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'key', description: 'a Playwright key name, such as `Enter` or `PageDown`.' }],
-        returns: 'the page\'s state after the key is handled.',
-        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`.'],
-      },
-      {
-        signature: 'async clickAt(pageId: PageId, x: number, y: number): Promise<PageState>',
-        description: 'Click a viewport coordinate, for what a ref cannot name — a canvas, a map, an element drawn without any accessible handle.',
-        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'x', description: 'viewport x in CSS pixels, as {@link frame} captured it.' }, { name: 'y', description: 'viewport y in CSS pixels, as {@link frame} captured it.' }],
-        returns: 'the page\'s state after the click.',
-        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`.'],
-      },
-      {
-        signature: 'async typeText(pageId: PageId, text: string): Promise<PageState>',
-        description: 'Type `text` as keystrokes into whatever holds focus, leaving anything already there in place.',
-        parameters: [{ name: 'pageId', description: 'an open page.' }, { name: 'text', description: 'the characters to send.' }],
-        returns: 'the page\'s state after the text is typed.',
-        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`.'],
-      },
-      {
-        signature: 'async frame(pageId: PageId): Promise<PageFrame>',
-        description: 'Capture the viewport as a PNG, with the size it was captured at so a coordinate in the image can be handed back to clickAt.',
-        parameters: [{ name: 'pageId', description: 'an open page.' }],
-        returns: 'the page\'s state, the PNG as base64, and the viewport size.',
-        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`.'],
-      },
-      {
-        signature: 'async liveFrame(pageId: PageId): Promise<PageLiveFrame>',
-        description: 'Capture the viewport as a JPEG, for a pane showing the page as it is driven. Lossy and much smaller than frame, which is the one to use when the image is read rather than watched.',
-        parameters: [{ name: 'pageId', description: 'an open page.' }],
-        returns: 'the page\'s state, the JPEG as base64, and the viewport size.',
-        throws: ['{BrowserError} `BROWSER_PAGE_NOT_FOUND`.'],
-      },
-      {
-        signature: 'async close(pageId: PageId): Promise<void>',
-        description: 'Close one page. Closing the last one also shuts Chromium down, so an idle harness holds no browser.\n\nA page that is already gone is not an error: closing twice is the same outcome as closing once.',
-        parameters: [{ name: 'pageId', description: 'the page to close.' }],
-      },
-      {
-        signature: 'async pages(owner: string): Promise<readonly PageState[]>',
-        description: 'The caller\'s own open pages, skipping any the browser has since closed.',
-        parameters: [{ name: 'owner', description: 'the caller whose pages to list.' }],
-        returns: 'one state per live page, in no guaranteed order.',
-      },
-    ],
-  },
-  {
-    key: 'browserController',
-    summary: 'Host service backing the generated `ctx.remote.browser` namespace.',
-    description: 'Host service backing the generated `ctx.remote.browser` namespace.',
-    methods: [
-      {
-        signature: '@Remote(\'list\') async list(request: BrowserListRequest): Promise<BrowserPagesValue>',
-        description: 'List the pages open for one surface.',
-        parameters: [{ name: 'request', description: 'the owning surface.' }],
-        returns: 'every open page\'s committed state.',
-      },
-      {
-        signature: '@Remote(\'open\') async open(request: BrowserOpenRequest): Promise<BrowserPageValue>',
-        description: 'Open a URL in a new page.',
-        parameters: [{ name: 'request', description: 'owning surface and absolute URL.' }],
-        returns: 'the page state once the document commits.',
-      },
-      {
-        signature: '@Remote(\'navigate\') async navigate(request: BrowserNavigateRequest): Promise<BrowserPageValue>',
-        description: 'Navigate an open page.',
-        parameters: [{ name: 'request', description: 'page and absolute URL.' }],
-        returns: 'the page state once the document commits.',
-      },
-      {
-        signature: '@Remote(\'read\') async read(request: BrowserPageRequest): Promise<BrowserReadValue>',
-        description: 'Read a page\'s text and addressable elements.',
-        parameters: [{ name: 'request', description: 'the page to read.' }],
-        returns: 'the read, capped for a pane rather than for mining.',
-      },
-      {
-        signature: '@Remote(\'click\') async click(request: BrowserClickRequest): Promise<BrowserPageValue>',
-        description: 'Click an element the latest read addressed.',
-        parameters: [{ name: 'request', description: 'page and element address.' }],
-        returns: 'the page state after the click settles.',
-      },
-      {
-        signature: '@Remote(\'type\') async type(request: BrowserTypeRequest): Promise<BrowserPageValue>',
-        description: 'Set an element\'s value.',
-        parameters: [{ name: 'request', description: 'page, element address, and replacement text.' }],
-        returns: 'the page state after the value is set.',
-      },
-      {
-        signature: '@Remote(\'press\') async press(request: BrowserPressRequest): Promise<BrowserPageValue>',
-        description: 'Press a key on the focused element.',
-        parameters: [{ name: 'request', description: 'page and key name.' }],
-        returns: 'the page state after the key settles.',
-      },
-      {
-        signature: '@Remote(\'clickAt\') async clickAt(request: BrowserClickAtRequest): Promise<BrowserPageValue>',
-        description: 'Click a viewport coordinate.\n\nThe pane\'s input is a point because an operator clicks what they see; refs remain the model\'s address space. Both land on the same page.',
-        parameters: [{ name: 'request', description: 'page and viewport coordinates.' }],
-        returns: 'the page state after the click settles.',
-      },
-      {
-        signature: '@Remote(\'typeText\') async typeText(request: BrowserTypeTextRequest): Promise<BrowserPageValue>',
-        description: 'Type into whatever currently has focus.',
-        parameters: [{ name: 'request', description: 'page and text.' }],
-        returns: 'the page state after the text lands.',
-      },
-      {
-        signature: '@Remote(\'frame\') async frame(request: BrowserPageRequest): Promise<BrowserFrameValue>',
-        description: 'Capture the viewport for the pane.',
-        parameters: [{ name: 'request', description: 'the page to capture.' }],
-        returns: 'the frame with PNG bytes as base64.',
-      },
-      {
-        signature: '@Remote(\'liveFrame\') async liveFrame(request: BrowserPageRequest): Promise<BrowserLiveFrameValue>',
-        description: 'Capture the viewport for a live view: lossy and small, for a pane that refreshes while it is on screen.',
-        parameters: [{ name: 'request', description: 'the page to capture.' }],
-        returns: 'the page state and a JPEG of its viewport.',
-      },
-      {
-        signature: '@Remote(\'close\') async close(request: BrowserPageRequest): Promise<BrowserClosedValue>',
-        description: 'Close a page.',
-        parameters: [{ name: 'request', description: 'the page to close.' }],
-        returns: 'the acknowledgement.',
-      },
-    ],
-  },
-  {
     key: 'clientModules',
     summary: 'The web plugin table service: incremental `xlaunch.client` scan + wire composition + bundle route + index injection rows.',
     description: 'The web plugin table service: incremental `xlaunch.client` scan + wire composition + bundle route + index injection rows. Construction runs the activation scan synchronously — a malformed declaration or missing bundle among the already-loaded entries aggregates into one loud throw (FAILED fiber; the boot activation audit reports it).',
@@ -2003,7 +1836,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         throws: ['RemoteError when the Session cannot be inspected or no registry can serve it.'],
       },
       {
-        signature: '@Remote async remove(request: SkillRemoveRequest, signal: AbortSignal): Promise<SkillRemoveValue>',
+        signature: '@Remote async uninstall(request: SkillRemoveRequest, signal: AbortSignal): Promise<SkillRemoveValue>',
         description: 'Delete one skill\'s files, when they sit in a folder the person owns: the harness\'s own user root, the shared agents home, or a folder they added. Anything else is refused by name, with the source that owns it. The filesystem watcher drops the catalog once the files are gone.',
         parameters: [{ name: 'request', description: 'the skill\'s name and the project folder it was listed for.' }, { name: 'signal', description: 'caller lifetime; aborts the catalog read.' }],
         returns: 'the file or folder that was deleted.',
@@ -3912,74 +3745,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type BrandedNumber<B extends string> = number & {\n    readonly [BRAND]: B;\n};',
   },
   {
-    name: 'BrowserClickAtRequest',
-    declaration: 'export interface BrowserClickAtRequest extends BrowserPageRequest {\n    readonly x: number;\n    readonly y: number;\n}',
-  },
-  {
-    name: 'BrowserClickRequest',
-    declaration: 'export interface BrowserClickRequest extends BrowserPageRequest {\n    readonly ref: string;\n}',
-  },
-  {
-    name: 'BrowserClosedValue',
-    declaration: 'export interface BrowserClosedValue {\n    readonly closed: true;\n}',
-  },
-  {
-    name: 'BrowserElementValue',
-    declaration: 'export interface BrowserElementValue {\n    readonly ref: string;\n    readonly role: string;\n    readonly name: string;\n    readonly value?: string;\n}',
-  },
-  {
-    name: 'BrowserFrameValue',
-    declaration: 'export interface BrowserFrameValue extends BrowserPageValue {\n    readonly pngBase64: string;\n    readonly width: number;\n    readonly height: number;\n}',
-  },
-  {
-    name: 'BrowserListRequest',
-    declaration: 'export interface BrowserListRequest {\n    readonly owner: string;\n}',
-  },
-  {
-    name: 'BrowserLiveFrameValue',
-    declaration: 'export interface BrowserLiveFrameValue extends BrowserPageValue {\n    readonly jpegBase64: string;\n    readonly width: number;\n    readonly height: number;\n}',
-  },
-  {
-    name: 'BrowserNavigateRequest',
-    declaration: 'export interface BrowserNavigateRequest extends BrowserPageRequest {\n    readonly url: string;\n}',
-  },
-  {
-    name: 'BrowserOpenRequest',
-    declaration: 'export interface BrowserOpenRequest {\n    readonly owner: string;\n    readonly url: string;\n}',
-  },
-  {
-    name: 'BrowserPageId',
-    declaration: 'export type BrowserPageId = string;',
-  },
-  {
-    name: 'BrowserPageRequest',
-    declaration: 'export interface BrowserPageRequest {\n    readonly pageId: BrowserPageId;\n}',
-  },
-  {
-    name: 'BrowserPagesValue',
-    declaration: 'export interface BrowserPagesValue {\n    readonly pages: readonly BrowserPageValue[];\n}',
-  },
-  {
-    name: 'BrowserPageValue',
-    declaration: 'export interface BrowserPageValue {\n    readonly pageId: BrowserPageId;\n    readonly url: string;\n    readonly title: string;\n}',
-  },
-  {
-    name: 'BrowserPressRequest',
-    declaration: 'export interface BrowserPressRequest extends BrowserPageRequest {\n    readonly key: string;\n}',
-  },
-  {
-    name: 'BrowserReadValue',
-    declaration: 'export interface BrowserReadValue extends BrowserPageValue {\n    readonly text: string;\n    readonly truncated: boolean;\n    readonly elements: readonly BrowserElementValue[];\n}',
-  },
-  {
-    name: 'BrowserTypeRequest',
-    declaration: 'export interface BrowserTypeRequest extends BrowserClickRequest {\n    readonly text: string;\n}',
-  },
-  {
-    name: 'BrowserTypeTextRequest',
-    declaration: 'export interface BrowserTypeTextRequest extends BrowserPageRequest {\n    readonly text: string;\n}',
-  },
-  {
     name: 'ClientArtifactBaseline',
     declaration: 'export interface ClientArtifactBaseline {\n    readonly path: string;\n    readonly mtimeMs: number;\n    readonly size: number;\n}',
   },
@@ -4290,10 +4055,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'EditGoalRequest',
     declaration: 'export interface EditGoalRequest {\n    readonly objective?: string;\n    readonly maxGoalRounds?: number;\n}',
-  },
-  {
-    name: 'ElementRef',
-    declaration: 'export interface ElementRef {\n    readonly ref: string;\n    readonly role: string;\n    readonly name: string;\n    readonly value?: string;\n    readonly inView: boolean;\n}',
   },
   {
     name: 'EncodedFileAttachment',
@@ -4902,26 +4663,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'OptionalSessionSeq',
     declaration: 'export type OptionalSessionSeq = SessionSeq | null;',
-  },
-  {
-    name: 'PageFrame',
-    declaration: 'export interface PageFrame extends PageState {\n    readonly pngBase64: string;\n    readonly width: number;\n    readonly height: number;\n}',
-  },
-  {
-    name: 'PageId',
-    declaration: 'export type PageId = string & {\n    readonly __brand: \'PageId\';\n};',
-  },
-  {
-    name: 'PageLiveFrame',
-    declaration: 'export interface PageLiveFrame extends PageState {\n    readonly jpegBase64: string;\n    readonly width: number;\n    readonly height: number;\n}',
-  },
-  {
-    name: 'PageRead',
-    declaration: 'export interface PageRead extends PageState {\n    readonly text: string;\n    readonly elements: readonly ElementRef[];\n    readonly truncated: boolean;\n    readonly elementsTruncated: boolean;\n}',
-  },
-  {
-    name: 'PageState',
-    declaration: 'export interface PageState {\n    readonly pageId: PageId;\n    readonly url: string;\n    readonly title: string;\n}',
   },
   {
     name: 'PermissionSelect',

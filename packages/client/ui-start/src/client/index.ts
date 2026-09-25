@@ -227,7 +227,7 @@ export function apply(ctx: ClientContext): void {
     subscribeProjects: listener => ctx.workspaces.list.subscribe(listener),
     readCatalog,
     removeSkill: async (name, cwd) => {
-      const result = await ctx.remote.skills.remove(cwd === undefined ? { name } : { name, cwd })
+      const result = await ctx.remote.skills.uninstall(cwd === undefined ? { name } : { name, cwd })
       return result.ok ? undefined : result.error.message
     },
   })

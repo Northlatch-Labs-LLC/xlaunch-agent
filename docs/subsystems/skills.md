@@ -270,7 +270,7 @@ Host service backing `ctx.remote.skills` without activating a cold Agent.
  * @returns the file or folder that was deleted.
  * @throws RemoteError when the skill is unknown, not the person's, or the delete fails.
  */
-@Remote async remove(request: SkillRemoveRequest, signal: AbortSignal): Promise<SkillRemoveValue>
+@Remote async uninstall(request: SkillRemoveRequest, signal: AbortSignal): Promise<SkillRemoveValue>
 
 /**
  * Read the whole catalog for one project folder as a new Session on the

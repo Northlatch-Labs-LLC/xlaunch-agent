@@ -30,9 +30,6 @@
       "path": "./apps/web"
     },
     {
-      "path": "./packages/api/browser-controller/tsconfig.client.json"
-    },
-    {
       "path": "./packages/api/files-controller/tsconfig.client.json"
     },
     {
@@ -79,9 +76,6 @@
     },
     {
       "path": "./packages/client/ui-brand-official"
-    },
-    {
-      "path": "./packages/client/ui-browser"
     },
     {
       "path": "./packages/client/ui-workbench"

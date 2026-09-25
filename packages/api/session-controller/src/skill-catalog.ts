@@ -120,7 +120,7 @@ export class SessionSkillCatalog extends TypertRemoteService {
    * @throws RemoteError when the skill is unknown, not the person's, or the delete fails.
    */
   @Remote
-  async remove(request: SkillRemoveRequest, signal: AbortSignal): Promise<SkillRemoveValue> {
+  async uninstall(request: SkillRemoveRequest, signal: AbortSignal): Promise<SkillRemoveValue> {
     const { registry, scope } = await this.managementView()
     const skill = await registry.get(request.name, { cwd: request.cwd, scope, signal })
     if (skill === undefined) {
