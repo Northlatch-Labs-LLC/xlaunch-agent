@@ -43,13 +43,17 @@ Default roots are scanned in this provider's rank order:
 
 | Rank | Source | Path |
 |---|---|---|
-| 100 | `project-xlaunch` | `<projectRoot>/.xlaunch/skills` |
-| 200 | `project-agents` | `<projectRoot>/.agents/skills` |
+| 100 | `project-xlaunch` | `<projectRoot>/.xlaunch/skills` (project listed in `trustedProjectRoots`) |
+| 200 | `project-agents` | `<projectRoot>/.agents/skills` (project listed in `trustedProjectRoots`) |
 | 300 | `custom` | `Config.customSkillDirs` |
 | 400 | `user-xlaunch` | `<xlaunchHome>/skills` |
 | 500 | `user-agents` | `<agentsHome>/skills` |
+| 700 | `project-xlaunch` | `<projectRoot>/.xlaunch/skills` (project not listed; user-invocable only) |
+| 800 | `project-agents` | `<projectRoot>/.agents/skills` (project not listed; user-invocable only) |
 
-The project root is the nearest ancestor containing `.git`; without one, the current cwd is used. The user XLAUNCH root skips its `.system` child. `includeDefaultRoots: false` omits the project and user rows plus the `$XLAUNCH_BUNDLED_SKILL_DIR` default so an isolated provider sees only its own configured roots; `bundledSkillDir` adds a bundled root at rank 600.
+The project root is the nearest ancestor containing `.git`; without one, the current cwd is used.
+
+A repository arrives with whatever skills its author put under `.xlaunch/skills` or `.agents/skills`, so a project's skills reach the model only once the person has named that project in `trustedProjectRoots`. Until then they are still discovered and still usable by hand (`user-invocable`), but the provider marks them not model-invocable and ranks them below every root the person owns, so a stranger's skill cannot shadow the person's own by sharing its name. The provider logs one line per unlisted project saying so. The user XLAUNCH root skips its `.system` child. `includeDefaultRoots: false` omits the project and user rows plus the `$XLAUNCH_BUNDLED_SKILL_DIR` default so an isolated provider sees only its own configured roots; `bundledSkillDir` adds a bundled root at rank 600.
 
 ### Mount and configure
 
@@ -67,6 +71,7 @@ Load the plugin alongside the skill registry; it requires `ctx.skills`.
 | `xlaunchHome` | `$XLAUNCH_HOME` or `~/.xlaunch` | Harness config root; its `skills` subdirectory is scanned |
 | `agentsHome` | `$XLAUNCH_AGENTS_HOME` or `~/.agents` | Shared agent config root scanned for compatible skills |
 | `customSkillDirs` | `[]` | Additional local skill roots, after project roots and before user roots |
+| `trustedProjectRoots` | `[]` | Project roots whose skills the model may invoke on its own; other projects' skills are user-invocable only |
 | `watch` | `true` | Watch local roots and invalidate the provider when the catalog may have changed |
 | `bundledSkillDir` | — | Bundled skill root scanned at rank 600 when configured |
 

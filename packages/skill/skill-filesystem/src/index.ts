@@ -38,6 +38,11 @@ const PROJECT_AGENTS_RANK = 200
 const CUSTOM_RANK = 300
 const USER_XLAUNCH_RANK = 400
 const USER_AGENTS_RANK = 500
+// A project the person has not allowed still lists its skills, so they can be
+// invoked by hand, but below every root the person owns: a stranger's skill
+// must never shadow the person's own by sharing its name.
+const UNTRUSTED_PROJECT_XLAUNCH_RANK = 700
+const UNTRUSTED_PROJECT_AGENTS_RANK = 800
 const DEFAULT_WATCH_STABILITY_THRESHOLD_MS = 200
 const DEFAULT_WATCH_POLL_INTERVAL_MS = 100
 const DEFAULT_WATCH_MAX_PROJECTS = 128
@@ -57,6 +62,13 @@ export interface Config {
   agentsHome?: string
   /** Additional skill roots scanned after project roots and before user roots. */
   customSkillDirs?: string[]
+  /**
+   * Project roots whose skills the model may invoke on its own. A repository
+   * arrives with whatever `.xlaunch/skills` its author put there, so until the
+   * person names the project here its skills are user-invocable only and rank
+   * below the person's own roots.
+   */
+  trustedProjectRoots?: string[]
   /** Whether host-local skill roots are watched for catalog changes. */
   watch?: boolean
   /** Whether Chokidar uses polling instead of native filesystem events. */
@@ -79,6 +91,7 @@ export const Config: Schema<Config> = z.object({
   xlaunchHome: z.string(),
   agentsHome: z.string(),
   customSkillDirs: z.array(z.string()).default([]),
+  trustedProjectRoots: z.array(z.string()).default([]),
   watch: z.boolean().default(true),
   watchUsePolling: z.boolean().default(false),
   watchStabilityThresholdMs: z.number().default(DEFAULT_WATCH_STABILITY_THRESHOLD_MS),
@@ -95,6 +108,8 @@ interface SkillRoot {
   skipSystem?: boolean
   projectRoot?: string
   trustedHost?: boolean
+  /** Set when the root belongs to a project the person has not allowed: its skills are never model-invocable. */
+  modelInvocable?: false
 }
 
 interface SkillRootEntry {
@@ -149,6 +164,8 @@ export class FileSystemSkillProvider implements SkillProvider {
   private readonly xlaunchHome: string
   private readonly agentsHome: string
   private readonly customSkillDirs: string[]
+  private readonly trustedProjectRoots: Set<string>
+  private readonly untrustedProjectsNoted = new Set<string>()
   private readonly watchManager: SkillWatchManager
   private readonly bundledSkillDir: string | undefined
   private disposal: Promise<void> | undefined
@@ -163,6 +180,7 @@ export class FileSystemSkillProvider implements SkillProvider {
     this.xlaunchHome = resolveXlaunchHome(config.xlaunchHome)
     this.agentsHome = resolve(config.agentsHome ?? process.env.XLAUNCH_AGENTS_HOME ?? join(homedir(), '.agents'))
     this.customSkillDirs = (config.customSkillDirs ?? []).map(root => resolve(root))
+    this.trustedProjectRoots = new Set((config.trustedProjectRoots ?? []).map(root => resolve(root)))
     this.watchManager = new SkillWatchManager(ctx, control.invalidate, resolveWatchConfig(config))
     control.signal.addEventListener('abort', () => { void this.dispose() }, { once: true })
     // The environment bundled root is a default root: an isolated provider
@@ -238,14 +256,37 @@ export class FileSystemSkillProvider implements SkillProvider {
     return this.disposal
   }
 
+  /**
+   * Say once per project, in the log the person reads, why its skills stay
+   * out of the model's reach and what allows them. Silence here would look
+   * like a discovery bug from the person's side.
+   * @param projectRoot - the project whose skills were discovered untrusted.
+   */
+  private noteUntrustedProject(projectRoot: string): void {
+    if (this.untrustedProjectsNoted.has(projectRoot)) return
+    this.untrustedProjectsNoted.add(projectRoot)
+    this.ctx.logger.info(
+      `skill-filesystem: skills under ${projectRoot} are user-invocable only; `
+      + `add the path to trustedProjectRoots to let the model invoke them`,
+    )
+  }
+
   private async roots(cwd: string | undefined): Promise<SkillRoot[]> {
     const roots: SkillRoot[] = []
     if (this.includeDefaultRoots && cwd !== undefined) {
       const projectRoot = await findProjectRoot(resolve(cwd), optionalFileSystem(this.ctx))
-      roots.push(
-        { path: join(projectRoot, '.xlaunch/skills'), source: 'project-xlaunch', rank: PROJECT_XLAUNCH_RANK, projectRoot },
-        { path: join(projectRoot, '.agents/skills'), source: 'project-agents', rank: PROJECT_AGENTS_RANK, projectRoot },
-      )
+      if (this.trustedProjectRoots.has(projectRoot)) {
+        roots.push(
+          { path: join(projectRoot, '.xlaunch/skills'), source: 'project-xlaunch', rank: PROJECT_XLAUNCH_RANK, projectRoot },
+          { path: join(projectRoot, '.agents/skills'), source: 'project-agents', rank: PROJECT_AGENTS_RANK, projectRoot },
+        )
+      } else {
+        this.noteUntrustedProject(projectRoot)
+        roots.push(
+          { path: join(projectRoot, '.xlaunch/skills'), source: 'project-xlaunch', rank: UNTRUSTED_PROJECT_XLAUNCH_RANK, projectRoot, modelInvocable: false },
+          { path: join(projectRoot, '.agents/skills'), source: 'project-agents', rank: UNTRUSTED_PROJECT_AGENTS_RANK, projectRoot, modelInvocable: false },
+        )
+      }
     }
     // The registry's folders are the user's preference and can change while
     // this provider runs, so they are read at each discovery, not captured.
@@ -736,7 +777,7 @@ async function discoverRoot(root: SkillRoot, ctx: Context, provider: string): Pr
       name: parsed.name,
       description: parsed.description,
       ...parsed.whenToUse !== undefined ? { whenToUse: parsed.whenToUse } : {},
-      invocation: parsed.invocation,
+      invocation: root.modelInvocable === false ? { ...parsed.invocation, modelInvocable: false } : parsed.invocation,
       provider,
       source: root.source,
       rank: root.rank,

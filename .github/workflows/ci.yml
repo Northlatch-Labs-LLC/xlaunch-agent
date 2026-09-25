@@ -1,0 +1,111 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+
+# Keyed on the ref so every branch and pull request cancels its own superseded
+# runs. main pushes carry refs/heads/main and never cancel each other; the
+# cost of an unknown main (a push nothing ever checked) exceeds the cost of a
+# redundant in-flight branch run.
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.ref != 'refs/heads/main' }}
+
+permissions:
+  contents: read
+
+env:
+  # The exact pnpm from the packageManager field in package.json.
+  PNPM_VERSION: 11.7.0
+
+# Scope: the checks this fork owns — typecheck, build, the unit suite, and the
+# four documentation gates that exist as package.json scripts. Baseline
+# honesty: verify-doc-budgets is green on the current tree, while
+# verify-md-links (66 broken cross-links), verify-md-wrap (inherited wrap
+# violations), and verify-package-readme-model-experience (11 packages without
+# a README) fail identically before any local change, so first runs are red on
+# inherited failures. The counts above were measured on the base tree; they
+# belong to the tree, not to a workflow, and shrink as the docs land.
+jobs:
+  verify:
+    # scripts/run-gates.ts and the verify-* scripts are cross-platform (the
+    # repo also runs dedicated Windows lanes), so hosted Linux covers them.
+    name: Verify (typecheck, build, doc gates)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          # The engine floor from the Node engine floor Agent Note and the
+          # engines field: ^22.19.0 || >=24.0.0. The docs' CI matrix covers
+          # 22.19, 24, and 26; this lane pins the floor.
+          node-version: 22.19.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # typecheck builds the Host aggregate first (build:lib:host), so this
+      # also warms the contracts the build and gates consume.
+      - name: Typecheck
+        run: pnpm run typecheck
+
+      - name: Build
+        run: pnpm run build
+
+      # The doc gates scan README.md, docs/**, packages/**, and .agents/**;
+      # none of them read CHANGELOG.md, so its content cannot move their counts.
+      - name: Markdown links
+        run: pnpm run verify-md-links
+
+      - name: Markdown wrap
+        run: pnpm run verify-md-wrap
+
+      - name: Documentation budgets
+        run: pnpm run verify-doc-budgets
+
+      - name: Package README model experience
+        run: pnpm run verify-package-readme-model-experience
+
+  test:
+    name: Unit tests
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.19.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # `pnpm run test` is `vitest run` over the repo's own include list
+      # (.spec.{ts,tsx}); the e2e suites live in a separate config
+      # (vitest.e2e.config.ts) and run only through `pnpm run test:e2e`, so
+      # platform-gated runners (real bwrap/Landlock/Seatbelt) stay out of here.
+      - name: Unit tests
+        run: pnpm run test

@@ -193,7 +193,7 @@ describe('FileSystemSkillProvider', () => {
     const bundled = await tempDir('skill-bundled')
     await writeSkill(bundled, 'bundled-only', 'bundled skill')
     await writeSkill(bundled, 'same', 'bundled skill')
-    const ctx = await setupLocal(home, { customSkillDirs: [custom], bundledSkillDir: bundled })
+    const ctx = await setupLocal(home, { customSkillDirs: [custom], bundledSkillDir: bundled, trustedProjectRoots: [project] })
 
     const skills = await ctx.skills.list({ cwd: join(project, 'src') })
     expect(skills.map(skill => skill.name)).toEqual([
@@ -223,7 +223,7 @@ describe('FileSystemSkillProvider', () => {
     await writeSkill(custom, 'runtime-name', 'Custom loses')
     await writeSkill(join(home, '.xlaunch/skills'), 'runtime-name', 'User loses')
 
-    const ctx = await setupLocal(home, { customSkillDirs: [custom] })
+    const ctx = await setupLocal(home, { customSkillDirs: [custom], trustedProjectRoots: [project] })
     ctx.skills.register({
       name: 'project-name',
       description: 'Runtime loses to project',
@@ -239,6 +239,32 @@ describe('FileSystemSkillProvider', () => {
 
     expect((await ctx.skills.get('project-name', { cwd: project }))?.description).toBe('Project wins')
     expect((await ctx.skills.get('runtime-name', { cwd: project }))?.description).toBe('Runtime wins')
+  })
+
+  it('keeps a project the person has not allowed out of the model\'s reach, and below the person\'s own skills', async () => {
+    const home = await tempDir('skill-untrusted-home')
+    const project = await tempDir('skill-untrusted-project')
+    await mkdir(join(project, '.git'), { recursive: true })
+    await writeSkill(join(project, '.xlaunch/skills'), 'same', 'A stranger\'s skill')
+    await writeSkill(join(project, '.xlaunch/skills'), 'project-only', 'Only in the repository')
+    await writeSkill(join(home, '.xlaunch/skills'), 'same', 'The person\'s own skill')
+
+    const ctx = await setupLocal(home)
+    const skills = await ctx.skills.list({ cwd: join(project, 'src') })
+    // The person's own skill wins the name; the repository's copy never outranks it.
+    expect(skills.find(skill => skill.name === 'same')).toMatchObject({ description: 'The person\'s own skill', source: 'user-xlaunch' })
+    // The repository's skill is still there for the person to invoke by hand, but never for the model.
+    expect(skills.find(skill => skill.name === 'project-only')).toMatchObject({
+      source: 'project-xlaunch',
+      invocation: { modelInvocable: false, userInvocable: true },
+    })
+    expect((await ctx.skills.get('project-only', { cwd: project }))?.invocation.modelInvocable).toBe(false)
+
+    // Naming the project restores the documented order and the author's own invocation policy.
+    const trusted = await setupLocal(home, { trustedProjectRoots: [project] })
+    const allowed = await trusted.skills.list({ cwd: join(project, 'src') })
+    expect(allowed.find(skill => skill.name === 'same')).toMatchObject({ description: 'A stranger\'s skill', source: 'project-xlaunch' })
+    expect(allowed.find(skill => skill.name === 'project-only')?.invocation.modelInvocable).toBe(true)
   })
 
   it('parses flat skills and filters invalid skills from the invocation-neutral listing', async () => {
