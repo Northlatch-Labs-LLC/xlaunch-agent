@@ -36,7 +36,11 @@ async function writeSkill(root: string, name: string, description: string, body:
   await writeFile(join(dir, 'SKILL.md'), `---\nname: ${name}\ndescription: ${description}\n---\n\n${body}\n`)
 }
 
-async function setup(home: string, config: toolSkill.Config = {}): Promise<Context> {
+async function setup(
+  home: string,
+  config: toolSkill.Config = {},
+  filesystem: Partial<SkillFileSystem.Config> = {},
+): Promise<Context> {
   const ctx = new Context()
   await ctx.plugin(SystemPrompt)
   await ctx.plugin(ToolRuntime)
@@ -808,7 +812,7 @@ describe('xlaunch-tool-skill', () => {
     await writeSkill(join(project, '.xlaunch/skills'), 'project-skill', 'Project skill', 'Project instructions.')
     // The project is one the person allowed; an unlisted project's skills are
     // never the model's to load (see the refusal test below).
-    const ctx = await setup(home, { trustedProjectRoots: [project] })
+    const ctx = await setup(home, {}, { trustedProjectRoots: [project] })
 
     const result = await ctx.tools.execute({
       signal: testToolSignal,
