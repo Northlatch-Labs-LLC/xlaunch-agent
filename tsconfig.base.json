@@ -271,7 +271,6 @@
       "@xlaunch/compaction/invariant": ["./packages/compaction/compaction/src/invariant.ts"],
       "@xlaunch/compaction-basic": ["./packages/compaction/compaction-basic/src"],
       "@xlaunch/compaction-tool-result-pruner": ["./packages/compaction/compaction-tool-result-pruner/src"],
-      "@xlaunch/computer-use": ["./packages/computer/computer-use/src"],
       "@xlaunch/credentials": ["./packages/credentials/credentials/src"],
       "@xlaunch/credentials/invariant": ["./packages/credentials/credentials/src/invariant.ts"],
       "@xlaunch/credentials-local": ["./packages/credentials/credentials-local/src"],

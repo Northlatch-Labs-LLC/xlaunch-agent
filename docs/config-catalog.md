@@ -197,7 +197,7 @@ export interface CapabilitiesControllerConfig {
 }
 ```
 
-Source: [`packages/api/capabilities-controller/src/index.ts:49`](../packages/api/capabilities-controller/src/index.ts)
+Source: [`packages/api/capabilities-controller/src/index.ts:47`](../packages/api/capabilities-controller/src/index.ts)
 
 <a id="xlaunchapi-gateway"></a>
 
@@ -519,26 +519,6 @@ export interface ToolResultPruneConfig {
 ```
 
 Source: [`packages/compaction/compaction-tool-result-pruner/src/types.ts:5`](../packages/compaction/compaction-tool-result-pruner/src/types.ts)
-
-<a id="xlaunchcomputer-use"></a>
-
-## `@xlaunch/computer-use`
-
-Requires: `tools`
-
-```ts config-catalog
-/** The `computer-use` settings section. */
-export interface Config {
-  /** Whether the agent may see and drive the desktop at all. */
-  readonly enabled: boolean
-  /** Ask the person before every action that touches the pointer or the keyboard. */
-  readonly confirmActions: boolean
-  /** Width cap, in pixels, of the screen image handed to the model. */
-  readonly maxImageWidth: number
-}
-```
-
-Source: [`packages/computer/computer-use/src/index.ts:58`](../packages/computer/computer-use/src/index.ts)
 
 <a id="xlaunchcordis-host-runner"></a>
 
@@ -1644,10 +1624,14 @@ export interface Config {
   readonly collectCacheMaxEntries?: number
   /** Extra skill folders every local provider scans; the composition's base for the `skills` settings section. */
   readonly userSkillDirs?: string[]
+  /** Skill names the person turned off; the composition's base for `skills.disabled`. */
+  readonly disabled?: string[]
+  /** Whether local providers also scan the shared agents home (`~/.agents/skills`); the base for `skills.scanAgentsHome`. */
+  readonly scanAgentsHome?: boolean
 }
 ```
 
-Source: [`packages/skill/skill/src/index.ts:286`](../packages/skill/skill/src/index.ts)
+Source: [`packages/skill/skill/src/index.ts:292`](../packages/skill/skill/src/index.ts)
 
 <a id="xlaunchskill-filesystem"></a>
 

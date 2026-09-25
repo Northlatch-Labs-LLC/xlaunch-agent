@@ -806,33 +806,6 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
-    key: 'computerUse',
-    summary: 'The Computer Use service.',
-    description: 'The Computer Use service. Registered as `ctx.computerUse`.',
-    methods: [
-      {
-        signature: 'async status(signal?: AbortSignal): Promise<ComputerUseStatus>',
-        description: 'Report where Computer Use stands, asking the system for its consent.',
-        parameters: [{ name: 'signal', description: 'cancels the consent probe.' }],
-        returns: 'the status.',
-      },
-    ],
-  },
-  {
-    key: 'computerUseController',
-    summary: 'Host service backing the generated `ctx.remote.computerUse` namespace.',
-    description: 'Host service backing the generated `ctx.remote.computerUse` namespace.',
-    methods: [
-      {
-        signature: '@Remote async status(signal: AbortSignal): Promise<ComputerUseStatusValue>',
-        description: 'Report platform support, the switches, whether the tool is registered, and the operating system\'s consent answers.',
-        parameters: [{ name: 'signal', description: 'caller lifetime; cancels the consent probe.' }],
-        returns: 'the status.',
-        throws: ['RemoteError `computer-use/unavailable` when no engine is composed.'],
-      },
-    ],
-  },
-  {
     key: 'credentials',
     summary: 'Abstract credential service over two key spaces that answer two questions.',
     description: 'Abstract credential service over two key spaces that answer two questions.\n\nA CredentialRef answers "what is behind this environment-variable name", layered over the process environment, the provider-managed store, and `.env` files. One seam-wide rule binds that half: an empty stored value is absent everywhere — `resolve` skips it, `describe` reports it unconfigured — so a blank never masquerades as a configured secret.\n\nA CredentialKey answers "what credential does this plugin hold for this id". Nothing can layer here — an authorization grant has no environment to be read from — so presence of the record is the whole fact, and modifyRecord is the only write path because a correct write depends on the current value (a token refresh is read-decide-replace under one lock).',
@@ -2030,6 +2003,13 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         throws: ['RemoteError when the Session cannot be inspected or no registry can serve it.'],
       },
       {
+        signature: '@Remote async remove(request: SkillRemoveRequest, signal: AbortSignal): Promise<SkillRemoveValue>',
+        description: 'Delete one skill\'s files, when they sit in a folder the person owns: the harness\'s own user root, the shared agents home, or a folder they added. Anything else is refused by name, with the source that owns it. The filesystem watcher drops the catalog once the files are gone.',
+        parameters: [{ name: 'request', description: 'the skill\'s name and the project folder it was listed for.' }, { name: 'signal', description: 'caller lifetime; aborts the catalog read.' }],
+        returns: 'the file or folder that was deleted.',
+        throws: ['RemoteError when the skill is unknown, not the person\'s, or the delete fails.'],
+      },
+      {
         signature: '@Remote async catalog(request: SkillCatalogRequest, signal: AbortSignal): Promise<SkillCatalogValue>',
         description: 'Read the whole catalog for one project folder as a new Session on the default agent preset would see it: every skill, whoever may invoke it, with the source and folder it came from. This is the management view, so it needs no Session.',
         parameters: [{ name: 'request', description: 'optional project folder selecting the project skill roots.' }, { name: 'signal', description: 'caller lifetime; aborts discovery.' }],
@@ -2275,6 +2255,18 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'The user\'s extra skill folders. Local providers scan these beside their own roots, in every layer, so one preference reaches every agent preset.',
         parameters: [],
         returns: 'absolute folder paths, in the order the user listed them.',
+      },
+      {
+        signature: 'scanAgentsHome(): boolean',
+        description: 'Whether local providers scan the shared agents home beside the harness\'s own roots.',
+        parameters: [],
+        returns: 'the person\'s choice; false until they opt in.',
+      },
+      {
+        signature: 'disabledSkills(): ReadonlySet<string>',
+        description: 'The skills the person turned off.',
+        parameters: [],
+        returns: 'their names; a catalog carries them with both invocation flags false.',
       },
       {
         signature: 'registerProvider(create: (control: SkillProviderControl) => SkillProvider): () => void',
@@ -3288,14 +3280,6 @@ export const EVENT_API: readonly EventApiEntry[] = [
     parameters: [],
   },
   {
-    name: 'computer-use/change',
-    mode: 'emit',
-    signature: '\'computer-use/change\'(): void',
-    summary: 'Computer Use was switched, or its tool was registered or withdrawn.',
-    description: 'Computer Use was switched, or its tool was registered or withdrawn.',
-    parameters: [],
-  },
-  {
     name: 'cordis/dynamic-package',
     mode: 'emit',
     signature: '\'cordis/dynamic-package\'(pkg: DynamicCordisPackage): void',
@@ -4086,14 +4070,6 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'CompositionRowEnablement',
     declaration: 'export type CompositionRowEnablement = boolean | \'conditional\';',
-  },
-  {
-    name: 'ComputerUseStatus',
-    declaration: 'export interface ComputerUseStatus {\n    readonly platform: string;\n    readonly supported: boolean;\n    readonly enabled: boolean;\n    readonly confirmActions: boolean;\n    readonly toolRegistered: boolean;\n    readonly consent?: {\n        readonly ok: true;\n        readonly screenRecording: boolean;\n        readonly accessibility: boolean;\n    } | {\n        readonly ok: false;\n        readonly error: string;\n    };\n}',
-  },
-  {
-    name: 'ComputerUseStatusValue',
-    declaration: 'export interface ComputerUseStatusValue {\n    readonly platform: string;\n    readonly supported: boolean;\n    readonly enabled: boolean;\n    readonly confirmActions: boolean;\n    readonly toolRegistered: boolean;\n    readonly consent?: {\n        readonly ok: true;\n        readonly screenRecording: boolean;\n        readonly accessibility: boolean;\n    } | {\n        readonly ok: false;\n        readonly error: string;\n    };\n}',
   },
   {
     name: 'ConfinedArgv',
@@ -5781,7 +5757,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SkillCatalogEntry',
-    declaration: 'export interface SkillCatalogEntry extends SkillEntry {\n    readonly userInvocable: boolean;\n    readonly source: string;\n    readonly provider: string;\n    readonly directory?: string;\n}',
+    declaration: 'export interface SkillCatalogEntry extends SkillEntry {\n    readonly userInvocable: boolean;\n    readonly source: string;\n    readonly provider: string;\n    readonly directory?: string;\n    readonly disabled: boolean;\n}',
   },
   {
     name: 'SkillCatalogRequest',
@@ -5836,6 +5812,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export type SkillRegistration = Omit<SkillDefinition, \'invocation\' | \'provider\'> & {\n    readonly invocation?: SkillInvocationPolicy;\n    readonly provider?: string;\n};',
   },
   {
+    name: 'SkillRemoveRequest',
+    declaration: 'export interface SkillRemoveRequest {\n    readonly name: string;\n    readonly cwd?: string;\n}',
+  },
+  {
+    name: 'SkillRemoveValue',
+    declaration: 'export interface SkillRemoveValue {\n    readonly removed: string;\n}',
+  },
+  {
     name: 'SkillResourceBase',
     declaration: 'export type SkillResourceBase = {\n    readonly kind: \'directory\';\n    readonly path: string;\n} | {\n    readonly kind: \'url\';\n    readonly url: string;\n} | {\n    readonly kind: \'opaque\';\n    readonly description: string;\n};',
   },
@@ -5845,7 +5829,7 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   },
   {
     name: 'SkillSummary',
-    declaration: 'export interface SkillSummary {\n    readonly name: string;\n    readonly description: string;\n    readonly whenToUse?: string;\n    readonly invocation: SkillInvocationPolicy;\n    readonly source: SkillSource;\n    readonly provider: string;\n    readonly resourceBase?: SkillResourceBase;\n}',
+    declaration: 'export interface SkillSummary {\n    readonly name: string;\n    readonly description: string;\n    readonly whenToUse?: string;\n    readonly invocation: SkillInvocationPolicy;\n    readonly source: SkillSource;\n    readonly provider: string;\n    readonly resourceBase?: SkillResourceBase;\n    readonly disabled?: boolean;\n}',
   },
   {
     name: 'SkillViewOptions',

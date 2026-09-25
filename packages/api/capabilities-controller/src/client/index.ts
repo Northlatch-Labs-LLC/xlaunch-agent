@@ -10,7 +10,6 @@
  */
 
 export type {
-  ComputerUseStatusValue,
   HookCommandValue,
   HookGroupValue,
   HooksStatusValue,

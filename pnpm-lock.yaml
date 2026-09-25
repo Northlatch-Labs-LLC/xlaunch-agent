@@ -4388,28 +4388,6 @@ importers:
         specifier: workspace:^
         version: link:../../llm/token-meter
 
-  packages/computer/computer-use:
-    dependencies:
-      '@xlaunch/schemastery':
-        specifier: link:../../../vendor/schemastery
-        version: link:../../../vendor/schemastery
-    devDependencies:
-      '@xlaunch/attachment':
-        specifier: workspace:^
-        version: link:../../attachment/attachment
-      '@xlaunch/cordis':
-        specifier: workspace:^
-        version: link:../../../vendor/cordis
-      '@xlaunch/llm':
-        specifier: workspace:^
-        version: link:../../llm/llm
-      '@xlaunch/settings':
-        specifier: workspace:^
-        version: link:../../settings/settings
-      '@xlaunch/tools':
-        specifier: workspace:^
-        version: link:../../core/tools
-
   packages/context/agent-instructions:
     dependencies:
       '@xlaunch/schemastery':

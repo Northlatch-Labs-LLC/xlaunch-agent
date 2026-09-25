@@ -1939,7 +1939,6 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
       'client-ui-start CommandsSection id \'commands\'',
       'client-ui-start HooksSection id \'hooks\'',
       'client-ui-start MemorySection id \'memory\'',
-      'client-ui-start ComputerUseSection id \'computer-use\'',
       'client-ui-start SubagentsSection id \'subagents\'',
       'client-ui-start UsageSection id \'usage\'',
       'client-ui-theme AppearanceSection id \'appearance\'',
@@ -2059,9 +2058,7 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     ownerProps: [
       '/** Geometry supplied to the sidebar brand-mark occupant. */\nexport interface SidebarBrandMarkOwnerProps {\n  /** Requested square edge in pixels. */\n  size: number\n}',
     ],
-    ownerPropsReferences: [
-      'Geometry',
-    ],
+    ownerPropsReferences: [],
     standardProps: [
       'useWorkspaces: SnapshotSelectorHook<WorkspaceSnapshot>',
       'useSessions: UseSessions',
