@@ -34,10 +34,10 @@ let window: BrowserWindow | undefined
  */
 function resolveHarnessEntry(): string {
   const candidates = [
-    join(process.resourcesPath ?? '', 'harness', 'node_modules', '@xlaunch', 'cli', 'lib', 'bin.js'),
+    join(process.resourcesPath, 'harness', 'node_modules', '@xlaunch', 'cli', 'lib', 'bin.js'),
     resolve(here, '..', '..', 'cli', 'lib', 'bin.js'),
   ]
-  const found = candidates.find(path => path.length > 0 && existsSync(path))
+  const found = candidates.find(path => existsSync(path))
   if (found === undefined) {
     throw new Error(`no built harness entry found; looked in:\n${candidates.join('\n')}`)
   }
@@ -73,7 +73,9 @@ function startHarness(): Promise<string> {
   return new Promise<string>((resolvePromise, reject) => {
     // The child's cwd is the payload root (or the repository's apps/ in a
     // development run): a folder that exists and is not a person's project.
-    const proc = spawn(node, [entry, 'web', '--no-open'], {
+    // Port 0 asks the OS for a free port, so a harness already on the default
+    // port (a terminal `xlaunch web`) never blocks the app from starting.
+    const proc = spawn(node, [entry, 'web', '--no-open', '--port', '0'], {
       cwd: entry.includes(`${sep}node_modules${sep}`) ? entry.slice(0, entry.indexOf(`${sep}node_modules${sep}`)) : dirname(dirname(dirname(entry))),
       // The environment passes through unchanged. No gateway address is forced
       // here: it already carries XLAUNCH_GATEWAY_URL when the launcher was told
@@ -102,8 +104,8 @@ function startHarness(): Promise<string> {
       clearTimeout(timer)
       resolvePromise(match[0])
     }
-    proc.stdout?.on('data', scan)
-    proc.stderr?.on('data', scan)
+    proc.stdout.on('data', scan)
+    proc.stderr.on('data', scan)
     proc.on('exit', (code) => {
       child = undefined
       if (settled) return
@@ -128,7 +130,11 @@ function createWindow(url: string): void {
     title: 'Xlaunch',
     backgroundColor: '#f5f5f4',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
-    webPreferences: { contextIsolation: true, nodeIntegration: false },
+    // An in-memory session. Every launch starts a new harness on a free port
+    // with a new launch token, and its sign-in cookie is named after that
+    // port, so a persisted store keeps one dead cookie per launch until the
+    // startup bundle request outgrows the server's 16 KB header limit (431).
+    webPreferences: { contextIsolation: true, nodeIntegration: false, partition: 'xlaunch' },
   })
   window.webContents.setWindowOpenHandler(({ url: target }) => {
     void shell.openExternal(target)
@@ -151,6 +157,11 @@ app.on('window-all-closed', () => {
 })
 
 app.on('before-quit', stopHarness)
+// A plain SIGTERM or SIGINT ends the main process without before-quit, which
+// would leave the harness running with no window; route both through quit.
+for (const signal of ['SIGTERM', 'SIGINT'] as const) {
+  process.on(signal, () => { app.quit() })
+}
 app.on('will-quit', stopHarness)
 
 app.on('activate', () => {
