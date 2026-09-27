@@ -3,16 +3,65 @@
    geometry and the chip live here. */
 
 .root {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
   height: 100%;
   min-width: 0;
   padding: 0 24px;
+  overflow: hidden;
+}
+
+/* Type-behind-subject (Mundfish direction): the product word cropped at
+   viewport scale behind the hero stack, in the theme's faint backdrop ink.
+   Sits at the stack's baseline so the headline overlaps its cap height. */
+.backdropWord {
+  position: absolute;
+  left: 50%;
+  bottom: -0.06em;
+  transform: translateX(-50%);
+  z-index: 0;
+  font-size: clamp(96px, 17vw, 210px);
+  line-height: 0.8;
+  font-weight: 600;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  color: var(--xl-specific-hero-backdrop);
+  user-select: none;
+  pointer-events: none;
+}
+
+/* Editorial kicker above the headline: tracked-out caps between two hairline
+   rules. Decorative repetition of state, so aria-hidden at the call site. */
+.kicker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.kickerRule {
+  flex: none;
+  width: 28px;
+  height: 0.5px;
+  background: var(--xl-alias-border-l2);
+}
+
+.kickerLabel {
+  font-size: 10px;
+  line-height: 14px;
+  font-weight: 600;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--xl-alias-label-caption);
 }
 
 /* Cap matches the InputBar card. Glow may paint past the sides. */
 .stack {
+  position: relative;
+  z-index: 1;
   display: flex;
   flex-direction: column;
   align-items: stretch;

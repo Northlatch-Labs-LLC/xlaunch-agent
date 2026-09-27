@@ -78,6 +78,18 @@ body {
   --xl-static-red-50: rgb(254, 242, 242);
   --xl-static-red-600: rgb(236, 19, 19);
   --xl-static-red-900: rgb(87, 12, 12);
+  /* Paper/ink ramp (Mundfish editorial direction): the light theme is a warm
+     ivory field with warm near-black ink and hairline rules — cool grays never
+     sit on paper. Dark mode does not use these; its ink stays the bluish
+     neutrals below. */
+  --xl-static-paper-50: rgb(250, 248, 244);
+  --xl-static-paper-100: rgb(246, 243, 237);
+  --xl-static-paper-200: rgb(240, 236, 228);
+  --xl-static-paper-300: rgb(233, 228, 218);
+  --xl-static-paper-base: rgb(244, 240, 232);
+  --xl-static-ink: rgb(26, 24, 20);
+  --xl-static-ink-soft: rgb(62, 58, 51);
+  --xl-static-ink-faint: rgb(110, 105, 95);
 }
 
 body[data-ds-dark-theme] {
@@ -157,33 +169,43 @@ body[data-ds-dark-theme] {
   --xl-static-red-50: rgb(254, 242, 242);
   --xl-static-red-600: rgb(236, 19, 19);
   --xl-static-red-900: rgb(87, 12, 12);
+  /* Paper/ink ramp mirrors the light block so a static read is identical in
+     either theme; the dark aliases below never reference it. */
+  --xl-static-paper-50: rgb(250, 248, 244);
+  --xl-static-paper-100: rgb(246, 243, 237);
+  --xl-static-paper-200: rgb(240, 236, 228);
+  --xl-static-paper-300: rgb(233, 228, 218);
+  --xl-static-paper-base: rgb(244, 240, 232);
+  --xl-static-ink: rgb(26, 24, 20);
+  --xl-static-ink-soft: rgb(62, 58, 51);
+  --xl-static-ink-faint: rgb(110, 105, 95);
 }
 
 body {
-  --xl-alias-bg-base: var(--xl-static-neutral-bluish-00);
-  --xl-alias-bg-layer-1: var(--xl-static-neutral-bluish-00);
-  --xl-alias-bg-layer-2: var(--xl-static-neutral-bluish-00);
+  --xl-alias-bg-base: var(--xl-static-paper-base);
+  --xl-alias-bg-layer-1: var(--xl-static-paper-base);
+  --xl-alias-bg-layer-2: var(--xl-static-paper-50);
   --xl-alias-bg-layer-3: var(--xl-static-neutral-bluish-00);
   --xl-alias-bg-mask-1: rgba(0, 0, 0, 0.24);
   --xl-alias-bg-mask-2: rgba(0, 0, 0, 0.12);
   --xl-alias-bg-mask-3: rgba(0, 0, 0, 0.48);
   --xl-alias-bg-mask-photo: rgba(0, 0, 0, 0.88);
   --xl-alias-bg-mask-drop: rgba(255, 255, 255, 0.7);
-  --xl-alias-bg-module-platform: var(--xl-static-neutral-bluish-60);
-  --xl-alias-bg-multi-select: var(--xl-static-neutral-bluish-60);
-  --xl-alias-bg-overlay: var(--xl-static-neutral-bluish-150);
-  --xl-alias-bg-skeleton: rgba(0, 0, 0, 0.04);
+  --xl-alias-bg-module-platform: var(--xl-static-paper-100);
+  --xl-alias-bg-multi-select: var(--xl-static-paper-100);
+  --xl-alias-bg-overlay: var(--xl-static-paper-200);
+  --xl-alias-bg-skeleton: rgba(26, 24, 20, 0.05);
   --xl-alias-border-inverted2: rgba(0, 0, 0, 0);
   --xl-alias-border-inverted: rgba(0, 0, 0, 0);
-  --xl-alias-border-l1: rgba(0, 0, 0, 0.04);
-  --xl-alias-border-l2-darkmode-thin: rgba(0, 0, 0, 0.1);
-  --xl-alias-border-l2: rgba(0, 0, 0, 0.1);
-  --xl-alias-border-l3: rgba(0, 0, 0, 0.12);
-  --xl-alias-border-l4: rgba(0, 0, 0, 0.16);
+  --xl-alias-border-l1: rgba(26, 24, 20, 0.06);
+  --xl-alias-border-l2-darkmode-thin: rgba(26, 24, 20, 0.1);
+  --xl-alias-border-l2: rgba(26, 24, 20, 0.12);
+  --xl-alias-border-l3: rgba(26, 24, 20, 0.16);
+  --xl-alias-border-l4: rgba(26, 24, 20, 0.22);
   --xl-alias-brand-primary-invert: var(--xl-static-neutral-bluish-1000);
   --xl-alias-brand-primary-new-colorprimary-new-color: var(--xl-static-brand-500);
-  --xl-alias-brand-primary: var(--xl-static-neutral-bluish-1000);
-  --xl-alias-brand-text: var(--xl-static-neutral-bluish-1000);
+  --xl-alias-brand-primary: var(--xl-static-ink);
+  --xl-alias-brand-text: var(--xl-static-ink);
   --xl-alias-button-contrast-fill: var(--xl-static-neutral-bluish-700);
   --xl-alias-button-elevated-fill: var(--xl-static-neutral-bluish-00);
   --xl-alias-button-floating-fill: var(--xl-static-neutral-bluish-00);
@@ -199,20 +221,20 @@ body {
   --xl-alias-button-tool-bar-fill-invisible: rgba(31, 31, 31, 0.36);
   --xl-alias-button-tool-bar-fill: rgba(84, 85, 87, 0.5);
   --xl-alias-button-tool-bar-hover: rgba(84, 85, 87, 0.6);
-  --xl-alias-interactive-bg-active: rgba(38, 49, 72, 0.1);
-  --xl-alias-interactive-bg-hover-accent: rgba(38, 49, 72, 0.14);
+  --xl-alias-interactive-bg-active: rgba(26, 24, 20, 0.1);
+  --xl-alias-interactive-bg-hover-accent: rgba(26, 24, 20, 0.14);
   --xl-alias-interactive-bg-hover-danger: rgba(236, 19, 19, 0.05);
-  --xl-alias-interactive-bg-hover-solid: var(--xl-static-neutral-bluish-75);
-  --xl-alias-interactive-bg-hover: rgba(38, 49, 72, 0.06);
-  --xl-alias-label-caption: var(--xl-static-neutral-bluish-400);
+  --xl-alias-interactive-bg-hover-solid: var(--xl-static-paper-200);
+  --xl-alias-interactive-bg-hover: rgba(26, 24, 20, 0.05);
+  --xl-alias-label-caption: var(--xl-static-ink-faint);
   --xl-alias-label-dimmed: var(--xl-static-neutral-bluish-200);
   --xl-alias-label-primary-bluish: var(--xl-static-blue-900);
-  --xl-alias-label-primary-dimmed: var(--xl-static-neutral-bluish-950);
+  --xl-alias-label-primary-dimmed: var(--xl-static-ink-soft);
   --xl-alias-label-primary-foreground: var(--xl-static-neutral-bluish-00);
   --xl-alias-label-primary-inverted: var(--xl-static-neutral-bluish-00);
-  --xl-alias-label-primary: var(--xl-static-neutral-bluish-1000);
-  --xl-alias-label-secondary: var(--xl-static-neutral-bluish-700);
-  --xl-alias-label-tertiary: var(--xl-static-neutral-bluish-600);
+  --xl-alias-label-primary: var(--xl-static-ink);
+  --xl-alias-label-secondary: var(--xl-static-ink-soft);
+  --xl-alias-label-tertiary: var(--xl-static-ink-faint);
   --xl-alias-link: var(--xl-static-brand-500);
   --xl-alias-markdown-citation: var(--xl-static-neutral-bluish-100);
   --xl-alias-markdown-code-block-banner: var(--xl-static-neutral-bluish-50);
@@ -244,12 +266,15 @@ body {
   --xl-specific-input-major: var(--xl-static-neutral-bluish-00);
   --xl-specific-login-input: var(--xl-static-neutral-bluish-50);
   --xl-specific-menu: var(--xl-alias-bg-layer-3);
-  --xl-specific-selector: var(--xl-static-neutral-bluish-60);
-  --xl-specific-sidebar-fill: var(--xl-static-neutral-bluish-50);
+  --xl-specific-selector: var(--xl-static-paper-100);
+  --xl-specific-sidebar-fill: var(--xl-static-paper-200);
   --xl-specific-sidebar-nav-item-active-accent: var(--xl-static-brand-100);
-  --xl-specific-sidebar-nav-item-active: var(--xl-static-neutral-bluish-100);
-  --xl-specific-sidebar-nav-item-hover: var(--xl-static-neutral-bluish-75);
-  --xl-specific-tip: var(--xl-static-neutral-bluish-60);
+  --xl-specific-sidebar-nav-item-active: var(--xl-static-paper-200);
+  --xl-specific-sidebar-nav-item-hover: var(--xl-static-paper-100);
+  --xl-specific-tip: var(--xl-static-paper-100);
+  /* The hero's type-behind-subject word: faint warm ink on paper, faint
+     white on dark. */
+  --xl-specific-hero-backdrop: rgba(26, 24, 20, 0.07);
 }
 
 body[data-ds-dark-theme] {
@@ -343,4 +368,5 @@ body[data-ds-dark-theme] {
   --xl-specific-sidebar-nav-item-active: var(--xl-static-neutral-bluish-750);
   --xl-specific-sidebar-nav-item-hover: var(--xl-static-neutral-bluish-850);
   --xl-specific-tip: var(--xl-static-neutral-bluish-800);
+  --xl-specific-hero-backdrop: rgba(255, 255, 255, 0.05);
 }
