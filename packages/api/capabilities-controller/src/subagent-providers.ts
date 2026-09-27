@@ -43,7 +43,6 @@ export class SubagentProvidersController extends TypertRemoteService {
    *   absent registry is never read as "no providers".
    */
   @Remote
-  // oxlint-disable-next-line typescript/require-await -- the @Remote contract hands the caller a promise; this body is synchronous
   async list(): Promise<SubagentProvidersValue> {
     const registry = this.ctx.get('subagents')
     if (registry === undefined) {

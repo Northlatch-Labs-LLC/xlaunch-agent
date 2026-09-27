@@ -102,7 +102,6 @@ export class McpServersController extends TypertRemoteService {
    * @returns the servers in their configured order.
    */
   @Remote
-  // oxlint-disable-next-line typescript/require-await -- the @Remote contract hands the caller a promise; this body is synchronous
   async status(): Promise<McpServersStatusValue> {
     const servers: McpServerValue[] = []
     for (const config of this.source().servers) {

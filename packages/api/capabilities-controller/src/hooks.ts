@@ -113,7 +113,6 @@ export class HooksController extends TypertRemoteService {
    * @returns the hook configuration and the bridge state.
    */
   @Remote
-  // oxlint-disable-next-line typescript/require-await -- the @Remote contract hands the caller a promise; this body is synchronous
   async status(): Promise<HooksStatusValue> {
     const { hooks } = this.source()
     const groups: HookGroupValue[] = []
