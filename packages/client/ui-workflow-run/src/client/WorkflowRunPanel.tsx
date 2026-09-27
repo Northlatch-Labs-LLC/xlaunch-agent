@@ -68,6 +68,19 @@ function memberCount(count: number, t: WorkflowRunPanelProps['t']): string {
   return t(count === 1 ? 'run.members.one' : 'run.members.other', { count })
 }
 
+/** Completed/total member counts across every phase — the header progress signal. */
+function progressCounts(phases: readonly WorkflowRunPhaseData[]): { done: number; total: number } {
+  let done = 0
+  let total = 0
+  for (const phase of phases) {
+    for (const member of phase.members) {
+      total += 1
+      if (member.status === 'completed') done += 1
+    }
+  }
+  return { done, total }
+}
+
 type DisclosureMode = 'clean' | 'running' | 'abnormal'
 
 interface DisclosureFacts {
@@ -201,15 +214,18 @@ function navigableMembers(
   return result
 }
 
-function RunHeader({ children, count, name, onToggle, open, status, t }: {
+function RunHeader({ children, count, done, name, onToggle, open, status, t, total }: {
   readonly children: ReactNode
   readonly count: number
+  readonly done: number
   readonly name: string
   readonly onToggle: () => void
   readonly open: boolean
   readonly status: WorkflowRunStatus
   readonly t: WorkflowRunPanelProps['t']
+  readonly total: number
 }) {
+  const pct = total === 0 ? 0 : Math.round((done / total) * 100)
   return (
     <StatusDisclosure
       icon={<IconChevronRightOutline14 />}
@@ -226,6 +242,20 @@ function RunHeader({ children, count, name, onToggle, open, status, t }: {
         <>
           <span className={css.separator} aria-hidden />
           <span className={css.runSummary}>{memberCount(count, t)}</span>
+          {total > 0 && (
+            <>
+              <span className={css.runProgressCount}>{done}/{total}</span>
+              <span
+                className={css.progressTrack}
+                role="progressbar"
+                aria-valuemin={0}
+                aria-valuemax={total}
+                aria-valuenow={done}
+              >
+                <span className={css.progressFill} style={{ width: `${String(pct)}%` }} />
+              </span>
+            </>
+          )}
           <span className={css.statusTail} data-status={status}>
             <StateDot state={dotState(status)} />
             <span>{t(STATUS_KEYS[status])}</span>
@@ -339,6 +369,7 @@ export function WorkflowRunPanel({ node, sessionId, useSessions, openSession, t 
     [node.data.status, phaseFacts],
   )
   const totalMembers = runFacts.activityCount
+  const progress = useMemo(() => progressCounts(node.data.phases), [node.data.phases])
   const [disclosures, setDisclosures] = useState<WorkflowDisclosureState>(() => ({
     run: initialDisclosureState(runFacts),
     phases: new Map(phaseFacts.map(([key, facts]) => [key, initialDisclosureState(facts)])),
@@ -432,9 +463,11 @@ export function WorkflowRunPanel({ node, sessionId, useSessions, openSession, t 
     >
       <RunHeader
         count={totalMembers}
+        done={progress.done}
         name={node.data.name}
         open={disclosures.run.open}
         onToggle={toggleRun}
+        total={progress.total}
         status={node.data.status}
         t={t}
       >

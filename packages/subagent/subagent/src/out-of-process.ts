@@ -59,6 +59,7 @@ export const NO_START_CAPABILITIES: SubagentCapabilities = Object.freeze({
   outputSchema: false,
   depthLimit: false,
   toolFilter: false,
+  skillFilter: false,
   persona: false,
 })
 

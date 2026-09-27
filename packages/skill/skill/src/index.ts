@@ -122,6 +122,25 @@ export interface SkillLookupOptions {
 }
 
 /**
+ * Per-scope filter over the skill catalog, the skill registry's peer of the
+ * tools registry' `ToolRestriction`. Restrictions intersect down the viewing
+ * scope's chain: the narrowest `allow` wins, and `deny` unions — a delegated
+ * child can only ever see fewer skills than its parent, never more.
+ */
+export interface SkillRestriction {
+  /** Skill names that stay visible; every other skill leaves the catalog and the loader. */
+  readonly allow?: readonly string[]
+  /** Skill names removed from the catalog and the loader. */
+  readonly deny?: readonly string[]
+}
+
+/** One restriction compiled at registration for repeated live-catalog filtering. */
+interface CompiledSkillRestriction {
+  readonly allow?: ReadonlySet<string>
+  readonly deny?: ReadonlySet<string>
+}
+
+/**
  * Registry read options: provider lookup context plus the viewing scope.
  * The registry consumes `scope` to select layers; providers receive the same
  * borrowed options object and read only their {@link SkillLookupOptions}
@@ -381,6 +400,8 @@ class SkillLayer implements ScopeLayer {
   readonly providers: NamedEntries<RegisteredProvider>
   /** Runtime skills registered through contexts carrying this scope. */
   readonly runtime = new Map<string, SkillDefinition>()
+  /** Catalog restrictions installed through contexts carrying this scope, keyed by install order. */
+  readonly restrictions = new Map<number, CompiledSkillRestriction>()
 
   constructor(scope: ScopeKey | undefined) {
     this.providers = new NamedEntries(name => new Error(scope === undefined
@@ -390,7 +411,7 @@ class SkillLayer implements ScopeLayer {
 
   /** Whether every contribution table in this aggregate layer is empty. */
   isEmpty(): boolean {
-    return this.providers.isEmpty() && this.runtime.size === 0
+    return this.providers.isEmpty() && this.runtime.size === 0 && this.restrictions.size === 0
   }
 }
 
@@ -419,6 +440,7 @@ export class SkillRegistry extends Service {
   private readonly collectCache = new Map<string, Map<string, IndexedCandidate>>()
   private revision = 0
   private nextProviderOrder = 0
+  private nextRestrictionOrder = 0
   /** Stable identities for cache keys; scope keys are opaque identity-compared objects. */
   private readonly scopeIds = new WeakMap<ScopeKey, number>()
   private nextScopeId = 1
@@ -556,6 +578,38 @@ export class SkillRegistry extends Service {
   }
 
   /**
+   * Install a catalog restriction into the calling context's layer, mirroring
+   * the tools registry's `restrict()`: the narrowest `allow` along the viewing
+   * scope's chain wins, `deny` unions, and a restricted skill leaves BOTH the
+   * catalog and the loader for scopes carrying the restriction — while every
+   * other scope, including the parent's own management views, keeps the full
+   * catalog. Invalid names reject loud: a restriction naming a skill that
+   * cannot exist is a caller bug, not a silent no-op.
+   * @param restriction - the allow/deny name sets to install.
+   * @returns the exact Cordis effect disposer, preserving composite teardown order.
+   */
+  restrict(restriction: SkillRestriction): () => void {
+    const compiled = compileSkillRestriction(restriction)
+    const order = this.nextRestrictionOrder
+    this.nextRestrictionOrder += 1
+    return this.layers.effect(
+      this.ctx,
+      (layer) => {
+        layer.restrictions.set(order, compiled)
+        // The collect cache keys on scope chain and revision, neither of which
+        // a restriction changes; dropping the cache is what makes the next
+        // read in the affected scope see the narrowed catalog.
+        this.invalidateCache()
+        return () => {
+          layer.restrictions.delete(order)
+          this.invalidateCache()
+        }
+      },
+      { label: 'skills.restrict()' },
+    )
+  }
+
+  /**
    * List invocation-neutral skill summaries for a workspace. Consumers apply
    * model or user invocation policy at their operational boundary. Lookup
    * options and provider candidates are readonly same-process values borrowed
@@ -668,6 +722,11 @@ export class SkillRegistry extends Service {
       const entry = merged.get(name)
       if (entry !== undefined) merged.set(name, { ...entry, candidate: switchedOff(entry.candidate) })
     }
+    // Restrictions apply last, over the fully merged catalog: unlike the
+    // person's off switch they REMOVE entries outright, because a delegated
+    // scope's narrowed view is not a management concern — the parent's own
+    // scope keeps the full catalog, so nothing is lost to turn back on.
+    applySkillRestrictions(layers, merged)
     return { entries: merged, cacheable }
   }
 
@@ -763,6 +822,71 @@ export class SkillRegistry extends Service {
         this.ctx.logger.warn(`skills/change listener threw: ${errorMessage(error)}`)
       }
     }
+  }
+}
+
+/**
+ * Compile a restriction's name lists once, rejecting anything the catalog
+ * could never match. Duplicate names inside one list are tolerated — the
+ * set deduplicates — but a non-kebab-case entry is a caller bug.
+ * @param restriction - the raw allow/deny name lists, narrowed defensively.
+ * @returns the compiled restriction.
+ */
+function compileSkillRestriction(restriction: unknown): CompiledSkillRestriction {
+  if (typeof restriction !== 'object' || restriction === null || Array.isArray(restriction)) {
+    throw new TypeError('skill restriction must be an object with optional allow/deny name lists')
+  }
+  const record = restriction as Record<string, unknown>
+  const compile = (names: unknown, field: string): ReadonlySet<string> | undefined => {
+    if (names === undefined) return undefined
+    if (!Array.isArray(names)) {
+      throw new TypeError(`skill restriction.${field} must be an array of skill names`)
+    }
+    const compiled = new Set<string>()
+    for (const name of names) {
+      if (typeof name !== 'string' || !isSkillName(name)) {
+        throw new TypeError(`skill restriction.${field} entry "${String(name)}" is not a skill name`)
+      }
+      compiled.add(name)
+    }
+    return compiled
+  }
+  const allow = compile(record.allow, 'allow')
+  const deny = compile(record.deny, 'deny')
+  if (allow === undefined && deny === undefined) {
+    throw new TypeError('skill restriction must carry an allow or a deny list')
+  }
+  return { ...allow !== undefined ? { allow } : {}, ...deny !== undefined ? { deny } : {} }
+}
+
+/**
+ * Apply every restriction along the viewing scope's chain to the merged
+ * catalog: `allow` lists intersect (the narrowest wins, so a child permitted
+ * three skills by its delegation keeps three even if a nearer layer allows
+ * more), `deny` unions, and a removed entry leaves the map outright so both
+ * the catalog and the loader answer the narrowed view.
+ * @param layers - the viewing scope's layer chain, farthest ancestor first.
+ * @param merged - the merged candidate map, mutated in place.
+ */
+function applySkillRestrictions(layers: readonly SkillLayer[], merged: Map<string, IndexedCandidate>): void {
+  let allow: Set<string> | undefined
+  const deny = new Set<string>()
+  for (const layer of layers) {
+    for (const restriction of layer.restrictions.values()) {
+      const layerAllow = restriction.allow
+      if (layerAllow !== undefined) {
+        allow = allow === undefined
+          ? new Set(layerAllow)
+          : new Set([...allow].filter(name => layerAllow.has(name)))
+      }
+      if (restriction.deny !== undefined) {
+        for (const name of restriction.deny) deny.add(name)
+      }
+    }
+  }
+  if (allow === undefined && deny.size === 0) return
+  for (const name of [...merged.keys()]) {
+    if ((allow !== undefined && !allow.has(name)) || deny.has(name)) merged.delete(name)
   }
 }
 

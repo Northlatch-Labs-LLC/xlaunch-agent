@@ -7870,6 +7870,9 @@ importers:
       '@xlaunch/brand':
         specifier: workspace:^
         version: link:../../util/brand
+      '@xlaunch/skill':
+        specifier: workspace:^
+        version: link:../../skill/skill
       '@xlaunch/util-values':
         specifier: workspace:^
         version: link:../../util/values
@@ -9265,6 +9268,9 @@ importers:
       '@xlaunch/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
+      '@xlaunch/skill':
+        specifier: workspace:^
+        version: link:../../skill/skill
       '@xlaunch/util-values':
         specifier: workspace:^
         version: link:../../util/values

@@ -12,6 +12,7 @@
 import type { Agent, AgentOptions } from '@xlaunch/agent'
 import type { Branded } from '@xlaunch/brand'
 import type { ContentBlock, MessageId } from '@xlaunch/llm'
+import type { SkillRestriction } from '@xlaunch/skill'
 import type { SessionEvent, SessionId } from '@xlaunch/session'
 import type { ObjectJsonSchema, ToolRestriction } from '@xlaunch/tools'
 import type { SubagentDescriptorData } from './descriptor.ts'
@@ -133,6 +134,7 @@ export interface SubagentCapabilities {
   readonly depthLimit: boolean
   readonly toolFilter: boolean
   readonly persona: boolean
+  readonly skillFilter: boolean
 }
 
 /**
@@ -198,6 +200,15 @@ export interface SubagentStartRequest {
    * persona (strict `{{…}}` interpolation against the registered variables).
    */
   readonly persona?: string
+  /**
+   * Optional per-child skill scoping. Requires {@link SubagentCapabilities.skillFilter};
+   * rejected at start otherwise. In-process backends install it as a scoped
+   * `skills.restrict()` in the child's creation window: restricted skills leave
+   * BOTH the child's model-facing catalog and its loader, while the parent's own
+   * catalog keeps them. Intersects with any restriction the child's preset
+   * already carries, so delegation can only narrow.
+   */
+  readonly skillFilter?: SkillRestriction
 }
 
 /**

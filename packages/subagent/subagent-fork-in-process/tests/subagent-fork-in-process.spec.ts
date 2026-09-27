@@ -203,6 +203,7 @@ describe('xlaunch-subagent-fork-in-process', () => {
       outputSchema: true,
       depthLimit: true,
       toolFilter: true,
+      skillFilter: true,
       persona: true,
     })
   })

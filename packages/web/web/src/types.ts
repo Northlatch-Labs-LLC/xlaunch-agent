@@ -103,6 +103,12 @@ export interface WebSearchProvider {
   readonly id: string
   /** Cheap local usability check; must not make network calls. */
   available(): boolean
+  /**
+   * Why {@link available} is false, when the provider can say — surfaced in
+   * selection errors so a configured-but-unavailable provider teaches its fix
+   * (a missing API key, a malformed base URL) instead of a bare verdict.
+   */
+  unavailabilityReason?(): string | undefined
   /** Run one search; honor `signal` for cancellation. */
   search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult>
 }

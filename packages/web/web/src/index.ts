@@ -166,6 +166,8 @@ export class WebRuntime extends Service {
 interface ResolvableProvider {
   readonly id: string
   available(): boolean
+  /** Optional teachable reason for a false `available()`, surfaced in selection errors. */
+  unavailabilityReason?(): string | undefined
 }
 
 /** Resolve the selected provider or throw the matching {@link WebError}. */
@@ -177,7 +179,12 @@ function resolveProvider<P extends ResolvableProvider>(selection: Selection<P>):
       throw new WebError(`configured web provider "${configuredId}" is not registered`, 'WEB_PROVIDER_CONFIGURED_MISSING')
     }
     if (!provider.available()) {
-      throw new WebError(`configured web provider "${configuredId}" is registered but unavailable`, 'WEB_PROVIDER_CONFIGURED_UNAVAILABLE')
+      const reason = provider.unavailabilityReason?.()
+      throw new WebError(
+        `configured web provider "${configuredId}" is registered but unavailable`
+        + (reason === undefined ? '' : ` — ${reason}`),
+        'WEB_PROVIDER_CONFIGURED_UNAVAILABLE',
+      )
     }
     return provider
   }

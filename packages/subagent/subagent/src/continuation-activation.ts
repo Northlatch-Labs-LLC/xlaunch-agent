@@ -25,6 +25,7 @@ import type {
   UserMessage,
 } from '@xlaunch/session'
 import type { ToolRestriction } from '@xlaunch/tools'
+import type { SkillRestriction } from '@xlaunch/skill'
 import {
   appendDelegatedPolicyOverrides,
   applyChildComposition,
@@ -103,7 +104,7 @@ export interface MaterializeInputs {
     descriptor: SubagentDescriptorData
   }
   agentOptions: AgentOptions
-  composition: { persona?: string | undefined; toolFilter?: ToolRestriction | undefined }
+  composition: { persona?: string | undefined; toolFilter?: ToolRestriction | undefined; skillFilter?: SkillRestriction | undefined }
   signal: AbortSignal
 }
 

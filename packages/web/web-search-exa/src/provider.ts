@@ -93,6 +93,16 @@ export class ExaSearchProvider implements WebSearchProvider {
       && (this.options.numResults === undefined || isPositiveInteger(this.options.numResults))
   }
 
+  unavailabilityReason(): string | undefined {
+    if (this.options.apiKey.length === 0) {
+      return 'the EXA_API_KEY is empty — set it in the harness environment or the provider config'
+    }
+    if (!isValidBaseUrl(this.options.baseURL)) {
+      return `the configured base URL "${this.options.baseURL}" is not a valid HTTP(S) URL`
+    }
+    return undefined
+  }
+
   async search(request: WebSearchRequest, signal?: AbortSignal): Promise<WebSearchResult> {
     // A per-request bound wins over the configured default; either may be absent.
     const numResults = request.maxResults ?? this.options.numResults

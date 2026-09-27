@@ -26,6 +26,7 @@ describe('NO_START_CAPABILITIES', () => {
       outputSchema: false,
       depthLimit: false,
       toolFilter: false,
+      skillFilter: false,
       persona: false,
     })
     expect(Object.isFrozen(NO_START_CAPABILITIES)).toBe(true)

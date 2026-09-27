@@ -6,7 +6,8 @@
  */
 
 import type { ContentBlock } from '@xlaunch/llm'
-import type { ObjectJsonSchema } from '@xlaunch/tools'
+import type { ObjectJsonSchema, ToolRestriction } from '@xlaunch/tools'
+import type { SkillRestriction } from '@xlaunch/skill'
 import type { WorkflowMeta } from '@xlaunch/workflow'
 
 /**
@@ -46,6 +47,18 @@ export interface ChildStartRequest {
   provider?: string
   /** The per-child model override, if the call passed one. */
   model?: string
+  /**
+   * The per-child reasoning-effort id, if the call passed one. The id is
+   * adapter-owned (an opaque string the target model's catalog defines), so it
+   * crosses as text and is validated where the model is resolved.
+   */
+  reasoningEffort?: string
+  /** The per-child tool scoping, if the call passed one (allow/deny already normalized). */
+  tools?: ToolRestriction
+  /** The per-child skill-catalog scoping, if the call passed one (allow/deny already normalized). */
+  skills?: SkillRestriction
+  /** The per-child instructions (persona) text, if the call passed one. */
+  instructions?: string
 }
 
 /**

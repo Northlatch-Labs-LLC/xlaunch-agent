@@ -338,6 +338,19 @@ registerProvider(create: (control: SkillProviderControl) => SkillProvider): () =
 register(skill: SkillRegistration): () => void
 
 /**
+ * Install a catalog restriction into the calling context's layer, mirroring
+ * the tools registry's `restrict()`: the narrowest `allow` along the viewing
+ * scope's chain wins, `deny` unions, and a restricted skill leaves BOTH the
+ * catalog and the loader for scopes carrying the restriction — while every
+ * other scope, including the parent's own management views, keeps the full
+ * catalog. Invalid names reject loud: a restriction naming a skill that
+ * cannot exist is a caller bug, not a silent no-op.
+ * @param restriction - the allow/deny name sets to install.
+ * @returns the exact Cordis effect disposer, preserving composite teardown order.
+ */
+restrict(restriction: SkillRestriction): () => void
+
+/**
  * List invocation-neutral skill summaries for a workspace. Consumers apply
  * model or user invocation policy at their operational boundary. Lookup
  * options and provider candidates are readonly same-process values borrowed

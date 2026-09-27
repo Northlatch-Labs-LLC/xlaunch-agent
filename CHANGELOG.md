@@ -6,6 +6,27 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0-beta.2] - 2026-09-27
+
+### Added
+
+- Workflow subagent deployment: `agent()` accepts `tools` (an allow-list of tool names, or `{ allow, deny }`), `skills` (the same shape over the skill catalog), and `instructions` (per-child role instructions that shadow the deployment persona), so an orchestrator deploys exactly the capabilities each subagent needs — restricted skills leave the child's catalog and loader, and the scope survives cold resume.
+- The workflow sandbox ships a `console` (every level narrates through the run log) and answers `require()` with a teaching error naming the hooks that are already in scope.
+- `parallel()` accepts already-started promises alongside zero-argument functions, so the natural `parallel([agent(…), agent(…)])` shape runs instead of dying on a thunk-only contract.
+- Workflow runs show a completed/total count and a thin progress bar in the run header, computed from member outcomes.
+- A web search provider that is configured but unusable now names its reason in the selection error — for example, an empty `EXA_API_KEY` — instead of a bare verdict.
+
+### Changed
+
+- The workflow tool description teaches the exact script contract with a canonical example: plain top-level body ending in `return`, no `require()`/`import`, no `main()` wrapper.
+- `agent()` accepts `reasoning_effort` (an adapter-owned reasoning-effort id, validated by the target model) and `opts.prompt` (a leading short title becomes the label).
+
+### Fixed
+
+- The workflow sandbox no longer dies on the shapes models naturally write: `console.log` narrates, `parallel` takes promises, `opts.prompt` and `reasoning_effort` are recognized, and every misuse now returns a teaching error instead of a raw `ReferenceError`.
+- The npm publish step survives the registry's read lag: a landing is proven by npm's own exit instead of a read-back race, a duplicate-version rejection settles by polling the origin, and origin-busted state reads stop stale CDN answers from misreporting fresh landings as absent.
+- The sidebar brand lockup aligns its wordmark with the fish mark when a version badge renders, and the workbench tool strip scrolls with a visible active indicator instead of clipping.
+
 ## [0.2.0-beta.1] - 2026-09-26
 
 ### Added
@@ -32,5 +53,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Browser use and computer use leave the core; they return as add-ons. Skill deletion doubles as the uninstall remote.
 
-[Unreleased]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/xlaunch-v0.2.0-beta.1...HEAD
+[Unreleased]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/xlaunch-v0.2.0-beta.2...HEAD
+[0.2.0-beta.2]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/xlaunch-v0.2.0-beta.1...xlaunch-v0.2.0-beta.2
 [0.2.0-beta.1]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/161acda7e3d5e13beb702f74e3124a55515d0fa1...xlaunch-v0.2.0-beta.1

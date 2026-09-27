@@ -264,3 +264,29 @@
     padding-left: 12px;
   }
 }
+
+/* Completed/total signal: a tabular count beside a thin brand fill bar, so a
+   glance answers "how far along is this run" without opening the phases. */
+.runProgressCount {
+  flex: none;
+  font-size: 11px;
+  color: var(--xl-alias-label-tertiary);
+  font-variant-numeric: tabular-nums;
+}
+
+.progressTrack {
+  flex: none;
+  display: inline-flex;
+  width: 48px;
+  height: 3px;
+  border-radius: 1.5px;
+  background: var(--xl-alias-fill-l2);
+  overflow: hidden;
+}
+
+.progressFill {
+  height: 100%;
+  border-radius: 1.5px;
+  background: var(--xl-static-brand-500, #26e585);
+  transition: width var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+}

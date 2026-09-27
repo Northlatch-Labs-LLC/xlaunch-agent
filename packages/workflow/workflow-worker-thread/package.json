@@ -37,6 +37,7 @@
     "@xlaunch/agent": "workspace:^",
     "@xlaunch/llm": "workspace:^",
     "@xlaunch/session": "workspace:^",
+    "@xlaunch/skill": "workspace:^",
     "@xlaunch/subagent": "workspace:^",
     "@xlaunch/tools": "workspace:^",
     "@xlaunch/workflow": "workspace:^"

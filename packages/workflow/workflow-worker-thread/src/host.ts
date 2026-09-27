@@ -13,6 +13,8 @@ import { fileURLToPath } from 'node:url'
 import type { Context } from '@xlaunch/cordis'
 import type { Agent } from '@xlaunch/agent'
 import { assertNever, snapshotJsonValue } from '@xlaunch/util-values'
+import { brandString } from '@xlaunch/brand'
+import type { ReasoningEffortId } from '@xlaunch/llm'
 import type SubagentRuntime from '@xlaunch/subagent'
 import type { SubagentRun } from '@xlaunch/subagent'
 import type { WorkflowAgentEndInfo, WorkflowAgentInfo, WorkflowMeta, WorkflowResult, WorkflowRun, WorkflowRunId } from '@xlaunch/workflow'
@@ -357,11 +359,21 @@ export class WorkerRun implements WorkflowRun {
         parent: this.parent,
         signal: this.controller.signal,
         ...request.schema !== undefined ? { outputSchema: request.schema } : {},
-        ...request.provider !== undefined || request.model !== undefined
+        // Deployment scopes cross as plain JSON, so they pass through verbatim:
+        // the child's registries validate names at apply time, loud.
+        ...request.tools !== undefined ? { toolFilter: request.tools } : {},
+        ...request.skills !== undefined ? { skillFilter: request.skills } : {},
+        ...request.instructions !== undefined ? { persona: request.instructions } : {},
+        ...request.provider !== undefined || request.model !== undefined || request.reasoningEffort !== undefined
           ? {
             agentOptions: {
               ...request.provider !== undefined ? { provider: request.provider } : {},
               ...request.model !== undefined ? { model: request.model } : {},
+              // The id is adapter-owned; branding here carries that contract
+              // across the seam, and model resolution validates the value.
+              ...request.reasoningEffort !== undefined
+                ? { reasoningEffort: brandString<ReasoningEffortId>(request.reasoningEffort) }
+                : {},
             },
           }
           : {},

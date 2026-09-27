@@ -74,6 +74,7 @@
     "@xlaunch/session-projection": "workspace:^",
     "@xlaunch/session-projection-cache": "workspace:^",
     "@xlaunch/session-query": "workspace:^",
+    "@xlaunch/skill": "workspace:^",
     "@xlaunch/system-prompt": "workspace:^",
     "@xlaunch/tools": "workspace:^",
     "@xlaunch/typert-protocol": "workspace:^",

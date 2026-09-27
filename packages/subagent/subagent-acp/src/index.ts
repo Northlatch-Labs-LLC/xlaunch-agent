@@ -149,6 +149,7 @@ class AcpProvider implements SubagentProvider {
     outputSchema: false,
     depthLimit: false,
     toolFilter: false,
+    skillFilter: false,
     persona: false,
   }
   // Context contract: an out-of-process ACP child starts fresh — no parent conversation crosses the process boundary.

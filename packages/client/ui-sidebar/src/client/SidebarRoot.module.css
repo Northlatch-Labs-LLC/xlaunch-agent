@@ -159,14 +159,18 @@
   white-space: nowrap;
 }
 
+/* The stacked lockup (title over version badge) must not center as a unit:
+   the fish centers on the 24px identity row, so a unit-centered 23px stack
+   rides the title ~5px high against it. Anchor the title to the mark's
+   optical center instead and let the badge hang into the row's spare space. */
 .localBuildBrand {
   flex: none;
   display: inline-flex;
   flex-direction: column;
   align-items: flex-start;
-  justify-content: center;
+  justify-content: flex-start;
   gap: 1px;
-  height: 24px;
+  transform: translateY(5px);
   white-space: nowrap;
 }
 
