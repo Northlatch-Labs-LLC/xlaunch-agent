@@ -314,6 +314,52 @@ async function publishTarball(
   }
 }
 
+/**
+ * The in-family dependencies of one member whose absence would make THIS
+ * member unresolvable: `dependencies` and `peerDependencies` (npm 7+ installs
+ * peers), never `optionalDependencies` (npm skips an unresolvable optional).
+ * @param manifest - the packed tarball's own manifest.
+ * @param family - every member name in this run's packed directory.
+ * @returns the family names this member hard-depends on.
+ */
+export function hardFamilyDependencies(
+  manifest: {
+    dependencies?: Record<string, string>
+    peerDependencies?: Record<string, string>
+    optionalDependencies?: Record<string, string>
+  },
+  family: ReadonlySet<string>,
+): string[] {
+  return [...Object.keys(manifest.dependencies ?? {}), ...Object.keys(manifest.peerDependencies ?? {})]
+    .filter(name => family.has(name))
+}
+
+/** The packed manifest beside {@link packedIdentity}, for dependency gating. */
+function packedManifest(tarball: string): {
+  name: string
+  version: string
+  dependencies?: Record<string, string>
+  peerDependencies?: Record<string, string>
+} {
+  return JSON.parse(capture('tar', ['-xzOf', tarball, 'package/package.json']))
+}
+
+/** One member the run could not publish (a hard failure at its own publish). */
+interface FailedMember {
+  readonly name: string
+  readonly version: string
+  readonly tarball: string
+  readonly reason: string
+}
+
+/** One member not attempted because an in-family dependency failed or deferred. */
+interface DeferredMember {
+  readonly name: string
+  readonly version: string
+  readonly tarball: string
+  readonly blocking: readonly string[]
+}
+
 /** Publish the family named by `--family` from the directory named by `--from`. */
 async function main(): Promise<void> {
   const { values } = parseArgs({
@@ -327,17 +373,38 @@ async function main(): Promise<void> {
   const family = releaseFamily(values.family)
   const directory = resolve(process.cwd(), values.from)
 
-  // Every entry in the order settles as either published or already present, so
-  // one counter answers "how far along is this run" for whoever is watching a
-  // release that takes minutes per family.
+  // Every entry in the order settles as published, already present, failed, or
+  // deferred behind a failed dependency. The order is dependency-first
+  // (release:verify resolves it), so a dependency's failure is always known
+  // before its dependent arrives: nothing publishes while it would resolve
+  // against a missing in-family version, and the public install tree stays
+  // coherent at every moment of a partially-failed run.
   const order = readPublishOrder(directory)
   const total = String(order.length)
+  const packed = order.map((filename) => {
+    const tarball = join(directory, filename)
+    return { tarball, manifest: packedManifest(tarball) }
+  })
+  const familyNames = new Set(packed.map(entry => entry.manifest.name))
+  const memberDeps = new Map(packed.map(entry =>
+    [entry.manifest.name, hardFamilyDependencies(entry.manifest, familyNames)] as const,
+  ))
   let published = 0
   let skipped = 0
+  const failed: FailedMember[] = []
+  const deferred: DeferredMember[] = []
+  const blockedNames = new Set<string>()
   for (const [index, filename] of order.entries()) {
     const progress = `[${String(index + 1)}/${total}]`
     const tarball = join(directory, filename)
     const { name, version } = packedIdentity(tarball)
+    const blocking = (memberDeps.get(name) ?? []).filter(dep => blockedNames.has(dep))
+    if (blockedNames.has(name) || blocking.length > 0) {
+      blockedNames.add(name)
+      deferred.push({ name, version, tarball, blocking })
+      console.log(`release publish: ${progress} ${name}@${version} deferred (a dependency failed; reported at end)`)
+      continue
+    }
     const state = await registryState(name, version)
     if (state.kind === 'present') {
       const local = integrityOf(tarball)
@@ -355,15 +422,42 @@ async function main(): Promise<void> {
     // Space out the writes: the gap belongs between publishes, so a run that
     // only skips does not wait at all.
     if (published > 0) await sleep(PUBLISH_SPACING_MS)
-    await publishTarball(tarball, name, version, family.distTagForVersion(version))
+    try {
+      await publishTarball(tarball, name, version, family.distTagForVersion(version))
+    } catch (error: unknown) {
+      // One unwritable member must not strand the rest of the family: record
+      // it, defer its dependents, and keep going.
+      const reason = error instanceof Error
+        ? error.message.split('\n').find(line => line !== '') ?? String(error)
+        : String(error)
+      failed.push({ name, version, tarball, reason })
+      blockedNames.add(name)
+      console.log(`release publish: ${progress} ${name}@${version} FAILED — continuing, reported at end`)
+      continue
+    }
     console.log(`release publish: ${progress} ${name}@${version} published`)
     published += 1
   }
 
   console.log(
     `release publish: family ${family.id}, ${total} member(s),`
-    + ` ${String(published)} published, ${String(skipped)} already present`,
+    + ` ${String(published)} published, ${String(skipped)} already present`
+    + `${failed.length > 0 ? `, ${String(failed.length)} FAILED` : ''}`
+    + `${deferred.length > 0 ? `, ${String(deferred.length)} deferred` : ''}`,
   )
+  if (failed.length === 0 && deferred.length === 0) return
+  const lines = [
+    'release publish: unresolved members — the family is NOT fully published.'
+    + ' Resolve the FAILED member(s), then re-run: everything published is skipped.',
+  ]
+  for (const member of failed) {
+    lines.push(`  FAILED ${member.name}@${member.version} — ${member.reason}`)
+    lines.push(`    retry: npm publish ${member.tarball} --tag ${family.distTagForVersion(member.version)}`)
+  }
+  for (const member of deferred) {
+    lines.push(`  DEFERRED ${member.name}@${member.version} — blocked by: ${member.blocking.join(', ')}`)
+  }
+  throw new Error(lines.join('\n'))
 }
 
 if (isEntry(import.meta.url)) await main()

@@ -1,7 +1,7 @@
 /** What the publish step reads out of `npm view` when checking registry state. */
 
 import { describe, expect, it } from 'vitest'
-import { integrityFromViewOutput, isDuplicateVersionFailure, stateFromPackumentBody } from './publish.ts'
+import { hardFamilyDependencies, integrityFromViewOutput, isDuplicateVersionFailure, stateFromPackumentBody } from './publish.ts'
 
 describe('registry integrity answers', () => {
   it('reads the one-element array npm answers an exact-version selector with', () => {
@@ -55,5 +55,21 @@ describe('origin packument state answers', () => {
 
   it('fails a version the packument names without an integrity', () => {
     expect(() => stateFromPackumentBody('{"versions":{"0.2.0-beta.1":{"dist":{}}}}', '0.2.0-beta.1')).toThrow()
+  })
+})
+
+describe('in-family dependency gating', () => {
+  const family = new Set(['@xlaunch/a', '@xlaunch/b', '@xlaunch/c'])
+
+  it('keeps dependencies and peer dependencies, drops optionals and outsiders', () => {
+    expect(hardFamilyDependencies({
+      dependencies: { '@xlaunch/a': '1', 'react': '18' },
+      peerDependencies: { '@xlaunch/b': '1' },
+    }, family)).toEqual(['@xlaunch/a', '@xlaunch/b'])
+    expect(hardFamilyDependencies({ optionalDependencies: { '@xlaunch/c': '1' } }, family)).toEqual([])
+  })
+
+  it('answers empty for a member with no declared dependencies', () => {
+    expect(hardFamilyDependencies({}, family)).toEqual([])
   })
 })
