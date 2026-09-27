@@ -108,7 +108,9 @@ export function attemptInteractive(
   return new Promise((resolveRun, rejectRun) => {
     const child = spawn(command, [...args], { cwd: options.cwd, env: options.env, stdio: 'inherit' })
     child.once('error', rejectRun)
-    child.once('close', status => resolveRun(status))
+    child.once('close', (status) => {
+      resolveRun(status)
+    })
   })
 }
 
