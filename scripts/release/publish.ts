@@ -65,6 +65,24 @@ function integrityOf(tarball: string): string {
 }
 
 /**
+ * Read the integrity out of what `npm view <name>@<version> dist.integrity --json` printed.
+ *
+ * npm answers a `name@version` selector with the field's value for every matching
+ * version, encoded as a JSON array even when the selector is an exact version, so a
+ * present version arrives as a one-element array. `null` — a field the version
+ * lacks — an empty answer, or several distinct values carry no single integrity.
+ * @param stdout - stdout of the `npm view` invocation.
+ * @returns The `sha512-<base64>` integrity string, or undefined when unreadable.
+ */
+export function integrityFromViewOutput(stdout: string): string | undefined {
+  const parsed: unknown = JSON.parse(stdout)
+  const candidates: readonly unknown[] = Array.isArray(parsed) ? parsed : [parsed]
+  const reported = candidates.filter((entry): entry is string => typeof entry === 'string' && entry !== '')
+  const [integrity, extra] = reported
+  return integrity !== undefined && extra === undefined ? integrity : undefined
+}
+
+/**
  * Ask the registry whether a version exists, and with what integrity.
  * @param name - package name.
  * @param version - package version.
@@ -77,11 +95,11 @@ function registryState(name: string, version: string): RegistryState {
     if (output.includes('E404') || output.includes('404 Not Found')) return { kind: 'absent' }
     throw new Error(`npm view ${name}@${version} failed:\n${output}`)
   }
-  const parsed: unknown = JSON.parse(result.stdout)
-  if (typeof parsed !== 'string' || parsed === '') {
+  const integrity = integrityFromViewOutput(result.stdout)
+  if (integrity === undefined) {
     throw new Error(`registry reported no dist.integrity for ${name}@${version}`)
   }
-  return { kind: 'present', integrity: parsed }
+  return { kind: 'present', integrity }
 }
 
 /**
