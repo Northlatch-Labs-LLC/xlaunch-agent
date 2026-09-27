@@ -93,12 +93,17 @@ export function integrityFromViewOutput(stdout: string): string | undefined {
 
 /**
  * Ask the registry whether a version exists, and with what integrity.
+ *
+ * The answer must be revalidated from the registry origin: npm serves
+ * packuments from a CDN that keeps a freshly published version invisible to
+ * ordinary `npm view` calls for a while, and a state read that lags a landing
+ * turns into a duplicate publish or a false "did not land".
  * @param name - package name.
  * @param version - package version.
  * @returns The registry state for that version.
  */
 function registryState(name: string, version: string): RegistryState {
-  const result = attempt('npm', ['view', `${name}@${version}`, 'dist.integrity', '--json'])
+  const result = attempt('npm', ['view', `${name}@${version}`, 'dist.integrity', '--json', '--prefer-online'])
   if (result.status !== 0) {
     const output = `${result.stdout}${result.stderr}`
     if (output.includes('E404') || output.includes('404 Not Found')) return { kind: 'absent' }
