@@ -18,7 +18,7 @@ import { join, resolve } from 'node:path'
 import { setTimeout as sleep } from 'node:timers/promises'
 import { parseArgs } from 'node:util'
 import { releaseFamily } from './families.ts'
-import { attempt, attemptEchoed, isEntry } from './process.ts'
+import { attempt, attemptEchoed, attemptInteractive, isEntry } from './process.ts'
 import { packedIdentity, readPublishOrder } from './tarball.ts'
 
 /**
@@ -53,6 +53,15 @@ type RegistryState =
  */
 function isTransientFailure(output: string): boolean {
   return TRANSIENT_PUBLISH_CODES.some(code => output.includes(`code ${code}`))
+}
+
+/**
+ * Whether a failed publish was the registry asking for a one-time password.
+ * @param output - combined npm output.
+ * @returns True when npm printed the browser-authentication flow.
+ */
+function isEotpFailure(output: string): boolean {
+  return output.includes('code EOTP') || output.includes('requires a one-time password')
 }
 
 /**
@@ -108,6 +117,8 @@ function registryState(name: string, version: string): RegistryState {
  * Every retry re-reads the registry first, because `E409` can answer a write
  * that landed anyway: republishing a version that now exists fails permanently,
  * so the same integrity appearing under the failed attempt counts as success.
+ * A demand for a one-time password hands the terminal to npm's browser
+ * authentication, whose pending request only lives while npm itself does.
  * @param tarball - absolute tarball path.
  * @param name - package name the tarball declares.
  * @param version - package version the tarball declares.
@@ -134,12 +145,24 @@ async function publishTarball(
       return
     }
     if (tries === PUBLISH_ATTEMPTS || !isTransientFailure(output)) {
-      if (output.includes('code EOTP') || output.includes('requires a one-time password')) {
+      if (isEotpFailure(output)) {
+        // The registry only honours npm's browser authentication while the npm
+        // process that asked for it stays alive, so the retry must run on the
+        // operator's own terminal — npm prints the URL, waits for the sign-in,
+        // and finishes the publish itself.
+        console.log(
+          `release publish: ${name}@${version} needs a one-time password.`
+          + ' npm now takes over this terminal and prints an authentication URL:'
+          + ' open it in a browser and sign in while npm waits.'
+          + ' The publish finishes by itself once the browser confirms.',
+        )
+        await attemptInteractive('npm', ['publish', tarball, ...tagArgs])
+        const settled = registryState(name, version)
+        if (settled.kind === 'present' && settled.integrity === integrityOf(tarball)) return
         throw new Error(
-          `npm publish ${name}@${version} needs a one-time password`
-          + '\nThe registry printed an authentication URL above: open it in a browser, sign in,'
-          + ' then re-run this command. Everything already published is skipped, so each'
-          + ' authenticated run continues from the first package that is still missing.',
+          `npm publish ${name}@${version} did not land after browser authentication`
+          + '\nThe registry does not hold this content yet. Re-run this command when'
+          + ' ready: everything already published is skipped.',
         )
       }
       throw new Error(`npm publish ${name}@${version} failed:\n${output}`)

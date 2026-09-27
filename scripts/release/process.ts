@@ -91,6 +91,28 @@ export function runConcurrent(command: string, args: readonly string[], options:
 }
 
 /**
+ * Run a command with the user's own terminal so an interactive flow — npm's
+ * browser authentication for a one-time password — can drive itself to
+ * completion. Nothing is captured: whatever the command shows, the operator
+ * watches live, and the caller judges the exit status.
+ * @param command - executable name.
+ * @param args - command arguments.
+ * @param options - working directory and environment.
+ * @returns Resolves with the exit status once the command finishes.
+ */
+export function attemptInteractive(
+  command: string,
+  args: readonly string[],
+  options: RunOptions = {},
+): Promise<number | null> {
+  return new Promise((resolveRun, rejectRun) => {
+    const child = spawn(command, [...args], { cwd: options.cwd, env: options.env, stdio: 'inherit' })
+    child.once('error', rejectRun)
+    child.once('close', status => resolveRun(status))
+  })
+}
+
+/**
  * Return whether Node started the given module as the process entry point.
  * @param moduleUrl - the caller's `import.meta.url`.
  * @returns True when Node started this module.
