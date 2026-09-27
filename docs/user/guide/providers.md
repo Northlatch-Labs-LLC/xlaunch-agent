@@ -1,6 +1,6 @@
 # Configure models
 
-This guide assumes you started the Web UI through the [root README](../../../README.md#run). Model changes take effect on the next request without restarting the server.
+This guide assumes you started the Web UI through the [root README](../../../README.md#run-from-a-checkout). Model changes take effect on the next request without restarting the server.
 
 ## Configure the Xlaunch Gateway
 

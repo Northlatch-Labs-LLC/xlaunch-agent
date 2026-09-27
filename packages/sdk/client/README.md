@@ -7,7 +7,7 @@ kind: "package-library"
 
 ## Summary
 
-`xlaunch-sdk-client` lets TypeScript programs drive a Xlaunch runtime as a subprocess over stdio JSON-RPC. With `Xlaunch` you can spawn the runtime, open sessions, send prompts, and collect the final response plus the event and notification streams; `HarnessClient` gives explicit control over the protocol layer. It is the design twin of the [Python SDK](../../../python/README.md), which shares the same runtime peer and protocol. The launch spec is explicit — callers may name the runtime executable via `xlaunchBin`, omitted resolves the same-version `@xlaunch/cli` package's bin, and the client constructs the arguments — so this client suits repository-adjacent TypeScript consumers such as the SDK subagent backend and automation that know which runtime they are launching. It is a pure library: it registers nothing on a Cordis context, and the runtime it spawns is a complete harness whose composition its own `cordis.yml` decides.
+`xlaunch-sdk-client` lets TypeScript programs drive a Xlaunch runtime as a subprocess over stdio JSON-RPC. With `Xlaunch` you can spawn the runtime, open sessions, send prompts, and collect the final response plus the event and notification streams; `HarnessClient` gives explicit control over the protocol layer. It is the design twin of the Python SDK, which shares the same runtime peer and protocol. The launch spec is explicit — callers may name the runtime executable via `xlaunchBin`, omitted resolves the same-version `@xlaunch/cli` package's bin, and the client constructs the arguments — so this client suits repository-adjacent TypeScript consumers such as the SDK subagent backend and automation that know which runtime they are launching. It is a pure library: it registers nothing on a Cordis context, and the runtime it spawns is a complete harness whose composition its own `cordis.yml` decides.
 
 ## Table of Contents
 
@@ -95,7 +95,7 @@ Read these pages when the client contract is not enough. They move from the wire
 
 - [SDK wire protocol](../protocol/README.md) — the JSON-RPC methods and payload shapes this client speaks.
 - [JSON-RPC serving plugin](../server/README.md) — the runtime plugin that serves this client.
-- [Python SDK](../../../python/README.md) — the design twin that shares the same runtime peer and protocol.
+- The Python SDK — the design twin that shares the same runtime peer and protocol; it lives outside this repository.
 - [SDK subagent backend](../../subagent/subagent-xlaunch-sdk/README.md) — a harness-internal consumer of this client.
 - [SDK application bundle](../../bundle/sdk-app/README.md) — the `xlaunch --profile sdk` runtime application this client launches.
 
