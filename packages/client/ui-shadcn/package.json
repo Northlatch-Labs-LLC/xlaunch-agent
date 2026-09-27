@@ -1,0 +1,30 @@
+{
+  "name": "@xlaunch/client-ui-shadcn",
+  "version": "0.0.1",
+  "private": true,
+  "description": "shadcn/ui components themed by the Xlaunch design tokens: Tailwind v4 scoped to this package, every component reading the shared --xl-* palette",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./styles.css": "./src/styles.css"
+  },
+  "devDependencies": {
+    "@radix-ui/react-dialog": "^1.1.23",
+    "@tailwindcss/vite": "^4.3.3",
+    "@xlaunch/client-web": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "tailwind-merge": "^3.7.0",
+    "tailwindcss": "^4.3.3"
+  }
+}

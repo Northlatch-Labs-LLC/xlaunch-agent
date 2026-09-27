@@ -1,0 +1,31 @@
+/*
+ * The shadcn surface, scoped: Tailwind v4 compiles only classes used by this
+ * package's components, and the entire theme is a mapping onto the Xlaunch
+ * design platform tokens the app already sets on the document — the components
+ * cannot drift from the brand palette, light or dark.
+ */
+@import 'tailwindcss';
+
+@theme inline {
+  --color-background: var(--xl-alias-bg-layer-1);
+  --color-foreground: var(--xl-alias-label-primary);
+  --color-card: var(--xl-alias-bg-layer-2);
+  --color-card-foreground: var(--xl-alias-label-primary);
+  --color-popover: var(--xl-alias-bg-layer-2);
+  --color-popover-foreground: var(--xl-alias-label-primary);
+  --color-primary: var(--xl-static-brand-500);
+  --color-primary-foreground: var(--xl-alias-label-primary-inverted);
+  --color-secondary: var(--xl-alias-fill-l2);
+  --color-secondary-foreground: var(--xl-alias-label-primary);
+  --color-muted: var(--xl-alias-fill-l2);
+  --color-muted-foreground: var(--xl-alias-label-tertiary);
+  --color-accent: var(--xl-alias-fill-l3);
+  --color-accent-foreground: var(--xl-alias-label-primary);
+  --color-destructive: var(--xl-alias-state-danger, #e5484d);
+  --color-border: var(--xl-alias-border-l2);
+  --color-input: var(--xl-alias-border-l2);
+  --color-ring: var(--xl-static-brand-500);
+  --radius-lg: var(--xl-alias-radius-l, 10px);
+  --radius-md: var(--xl-alias-radius-m, 8px);
+  --radius-sm: var(--xl-alias-radius-s, 6px);
+}

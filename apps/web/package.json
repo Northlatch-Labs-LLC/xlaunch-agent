@@ -51,5 +51,8 @@
     "vite": "^6.0.0",
     "vitest": "^4.1.8",
     "ws": "8.21.0"
+  },
+  "dependencies": {
+    "@xlaunch/client-ui-shadcn": "workspace:^"
   }
 }
