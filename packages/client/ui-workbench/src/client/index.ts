@@ -69,8 +69,13 @@ export function apply(ctx: ClientContext): void {
   const refresh = (): void => {
     const current = workbenchTools.getSnapshot()
     const next = readTools()
+    // at() keeps the in-range read honest for both tsc (indexed access may be
+    // undefined here) and the lint's type view.
     const unchanged = current.length === next.length
-      && current.every((tool, index) => tool.id === next[index].id && tool.label === next[index].label)
+      && current.every((tool, index) => {
+        const incoming = next.at(index)
+        return incoming !== undefined && incoming.id === tool.id && incoming.label === tool.label
+      })
     if (!unchanged) workbenchTools.set(next)
   }
 
