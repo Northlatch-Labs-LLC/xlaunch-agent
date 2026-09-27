@@ -47,5 +47,6 @@
     "@xlaunch/system-prompt": "workspace:^",
     "@xlaunch/tools": "workspace:^",
     "@xlaunch/cordis": "workspace:^"
-  }
+  },
+  "private": true
 }

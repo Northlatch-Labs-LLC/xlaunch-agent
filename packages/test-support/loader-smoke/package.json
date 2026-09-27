@@ -45,5 +45,6 @@
     "@xlaunch/llm": "workspace:^",
     "@xlaunch/session": "workspace:^",
     "@xlaunch/http-proxy": "workspace:^"
-  }
+  },
+  "private": true
 }

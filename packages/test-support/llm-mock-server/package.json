@@ -32,5 +32,6 @@
   },
   "devDependencies": {
     "@xlaunch/cordis": "workspace:^"
-  }
+  },
+  "private": true
 }
