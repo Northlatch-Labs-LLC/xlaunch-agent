@@ -993,7 +993,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Host service backing the generated `ctx.remote.hooks` namespace.',
     methods: [
       {
-        signature: '@Remote async status(): Promise<HooksStatusValue>',
+        signature: '@Remote // The promise is the RPC contract; the body itself is synchronous. status(): Promise<HooksStatusValue>',
         description: 'Report the events that can carry hooks, the configured groups, and whether the bridge that runs them is mounted.',
         parameters: [],
         returns: 'the hook configuration and the bridge state.',
@@ -1197,7 +1197,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Host service backing the generated `ctx.remote.mcpServers` namespace.',
     methods: [
       {
-        signature: '@Remote async status(): Promise<McpServersStatusValue>',
+        signature: '@Remote // The promise is the RPC contract; the body itself is synchronous. status(): Promise<McpServersStatusValue>',
         description: 'Report every configured server with its live connection state.',
         parameters: [],
         returns: 'the servers in their configured order.',
@@ -2214,7 +2214,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Host service backing the generated `ctx.remote.subagentProviders` namespace.',
     methods: [
       {
-        signature: '@Remote async list(): Promise<SubagentProvidersValue>',
+        signature: '@Remote // The promise is the RPC contract; the body is synchronous, and the gateway\'s // try/catch around Reflect.apply catches this throw like a rejection. list(): Promise<SubagentProvidersValue>',
         description: 'List the registered subagent providers.',
         parameters: [],
         returns: 'provider names in registration order.',
@@ -2693,7 +2693,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     description: 'Host service backing the generated `ctx.remote.userCommands` namespace.',
     methods: [
       {
-        signature: '@Remote async status(): Promise<UserCommandsStatusValue>',
+        signature: '@Remote // The promise is the RPC contract; the body itself is synchronous. status(): Promise<UserCommandsStatusValue>',
         description: 'Report every configured command and whether the registry holds it.',
         parameters: [],
         returns: 'the commands in their configured order.',

@@ -26,7 +26,7 @@ Host service backing the generated `ctx.remote.hooks` namespace.
  * the bridge that runs them is mounted.
  * @returns the hook configuration and the bridge state.
  */
-@Remote async status(): Promise<HooksStatusValue>
+@Remote // The promise is the RPC contract; the body itself is synchronous. status(): Promise<HooksStatusValue>
 ```
 
 Source: [`packages/api/capabilities-controller/src/hooks.ts`](../../packages/api/capabilities-controller/src/hooks.ts)

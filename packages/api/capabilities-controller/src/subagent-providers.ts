@@ -43,12 +43,14 @@ export class SubagentProvidersController extends TypertRemoteService {
    *   absent registry is never read as "no providers".
    */
   @Remote
-  async list(): Promise<SubagentProvidersValue> {
+  // The promise is the RPC contract; the body is synchronous, and the gateway's
+  // try/catch around Reflect.apply catches this throw like a rejection.
+  list(): Promise<SubagentProvidersValue> {
     const registry = this.ctx.get('subagents')
     if (registry === undefined) {
       throw new RemoteError('subagent-providers/unavailable', 'this deployment composes no subagent registry', {})
     }
-    return { providers: registry.list() }
+    return Promise.resolve({ providers: registry.list() })
   }
 }
 

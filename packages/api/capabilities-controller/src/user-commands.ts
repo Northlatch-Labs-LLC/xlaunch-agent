@@ -133,7 +133,8 @@ export class UserCommandsController extends TypertRemoteService {
    * @returns the commands in their configured order.
    */
   @Remote
-  async status(): Promise<UserCommandsStatusValue> {
+  // The promise is the RPC contract; the body itself is synchronous.
+  status(): Promise<UserCommandsStatusValue> {
     const commands: UserCommandValue[] = this.source().commands.map((command) => {
       const managed = this.managed.get(command.name)
       const error = managed === undefined ? 'the command is configured but was never registered' : managed.error
@@ -145,7 +146,7 @@ export class UserCommandsController extends TypertRemoteService {
         ...error === undefined ? {} : { error },
       }
     })
-    return { commands }
+    return Promise.resolve({ commands })
   }
 
   /** Bring the registered commands in step with the settings section. */

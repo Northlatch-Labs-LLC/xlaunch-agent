@@ -204,7 +204,7 @@ Host service backing the generated `ctx.remote.userCommands` namespace.
  * Report every configured command and whether the registry holds it.
  * @returns the commands in their configured order.
  */
-@Remote async status(): Promise<UserCommandsStatusValue>
+@Remote // The promise is the RPC contract; the body itself is synchronous. status(): Promise<UserCommandsStatusValue>
 ```
 
 Source: [`packages/api/capabilities-controller/src/user-commands.ts`](../../packages/api/capabilities-controller/src/user-commands.ts)

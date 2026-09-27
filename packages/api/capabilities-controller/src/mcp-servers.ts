@@ -102,7 +102,8 @@ export class McpServersController extends TypertRemoteService {
    * @returns the servers in their configured order.
    */
   @Remote
-  async status(): Promise<McpServersStatusValue> {
+  // The promise is the RPC contract; the body itself is synchronous.
+  status(): Promise<McpServersStatusValue> {
     const servers: McpServerValue[] = []
     for (const config of this.source().servers) {
       const managed = this.managed.get(config.serverName)
@@ -117,7 +118,7 @@ export class McpServersController extends TypertRemoteService {
           ?? { phase: 'stopped', reason: 'mount-failed', error: 'the server is configured but was never mounted' },
       })
     }
-    return { servers }
+    return Promise.resolve({ servers })
   }
 
   /** Bring the mounted servers in step with the settings section. */

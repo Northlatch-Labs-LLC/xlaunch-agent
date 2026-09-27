@@ -494,7 +494,7 @@ Host service backing the generated `ctx.remote.subagentProviders` namespace.
  * @throws RemoteError `subagent-providers/unavailable` when no registry is composed, so an
  *   absent registry is never read as "no providers".
  */
-@Remote async list(): Promise<SubagentProvidersValue>
+@Remote // The promise is the RPC contract; the body is synchronous, and the gateway's // try/catch around Reflect.apply catches this throw like a rejection. list(): Promise<SubagentProvidersValue>
 ```
 
 Source: [`packages/api/capabilities-controller/src/subagent-providers.ts`](../../packages/api/capabilities-controller/src/subagent-providers.ts)

@@ -29,7 +29,7 @@ Host service backing the generated `ctx.remote.mcpServers` namespace.
  * Report every configured server with its live connection state.
  * @returns the servers in their configured order.
  */
-@Remote async status(): Promise<McpServersStatusValue>
+@Remote // The promise is the RPC contract; the body itself is synchronous. status(): Promise<McpServersStatusValue>
 ```
 
 Source: [`packages/api/capabilities-controller/src/mcp-servers.ts`](../../packages/api/capabilities-controller/src/mcp-servers.ts)

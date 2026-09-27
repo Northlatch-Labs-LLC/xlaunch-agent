@@ -319,17 +319,6 @@
       "rules": {
         "@stylistic/quotes": "off"
       }
-    },
-    {
-      // Every @Remote method here returns a promise to its caller whether or not
-      // the body awaits; the sync-bodied ones keep async for the RPC contract,
-      // so the await rule says nothing this package needs to hear.
-      "files": [
-        "packages/api/capabilities-controller/src/**/*.{ts,tsx}"
-      ],
-      "rules": {
-        "typescript/require-await": "off"
-      }
     }
   ]
 }

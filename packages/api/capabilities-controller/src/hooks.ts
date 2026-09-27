@@ -113,7 +113,8 @@ export class HooksController extends TypertRemoteService {
    * @returns the hook configuration and the bridge state.
    */
   @Remote
-  async status(): Promise<HooksStatusValue> {
+  // The promise is the RPC contract; the body itself is synchronous.
+  status(): Promise<HooksStatusValue> {
     const { hooks } = this.source()
     const groups: HookGroupValue[] = []
     for (const event of CLAUDE_EVENTS) {
@@ -130,12 +131,12 @@ export class HooksController extends TypertRemoteService {
         })
       })
     }
-    return {
+    return Promise.resolve({
       events: [...CLAUDE_EVENTS],
       matcherlessEvents: [...MATCHERLESS_EVENTS],
       groups,
       bridge: groups.length === 0 ? { state: 'idle' } : this.bridgeState(),
-    }
+    })
   }
 
   /**
