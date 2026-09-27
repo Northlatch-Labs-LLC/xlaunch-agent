@@ -129,6 +129,9 @@
       "path": "./packages/client/ui-plan"
     },
     {
+      "path": "./packages/client/ui-shadcn"
+    },
+    {
       "path": "./packages/client/ui-primitives"
     },
     {

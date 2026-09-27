@@ -1,0 +1,261 @@
+{
+  "schema_version": 1,
+  "diagram_type": "sequence",
+  "meta": {
+    "title": "Workflow live-progress pipeline",
+    "output": "docs/diagrams/workflow-live-progress.html",
+    "viewBox": [
+      1080,
+      560
+    ],
+    "column_fit": "spread",
+    "quality_profile": "showcase",
+    "locale": "en",
+    "views": [
+      {
+        "id": "run-lifecycle",
+        "label": "Call and result",
+        "focus": [
+          "model",
+          "tool",
+          "engine"
+        ],
+        "note": "One foreground tool call returns the script's final JSON value."
+      },
+      {
+        "id": "live-progress",
+        "label": "Live progress",
+        "focus": [
+          "engine",
+          "log",
+          "client"
+        ],
+        "note": "Member events become durable log events the client folds into the run panel."
+      },
+      {
+        "id": "scoped-fanout",
+        "label": "Scoped fan-out",
+        "focus": [
+          "engine",
+          "children"
+        ],
+        "note": "Each child sees exactly the tools, skills, and instructions the script deploys."
+      }
+    ]
+  },
+  "participants": [
+    {
+      "id": "model",
+      "type": "external",
+      "label": "Orchestrator",
+      "sublabel": "session model"
+    },
+    {
+      "id": "tool",
+      "type": "backend",
+      "label": "workflow tool",
+      "sublabel": "tool-workflow"
+    },
+    {
+      "id": "engine",
+      "type": "backend",
+      "label": "Workflow engine",
+      "sublabel": "worker-thread sandbox"
+    },
+    {
+      "id": "children",
+      "type": "external",
+      "label": "Subagents",
+      "sublabel": "child sessions"
+    },
+    {
+      "id": "log",
+      "type": "database",
+      "label": "Session log",
+      "sublabel": "durable events"
+    },
+    {
+      "id": "client",
+      "type": "frontend",
+      "label": "Web client",
+      "sublabel": "node fold + run panel"
+    }
+  ],
+  "segments": [
+    {
+      "from": 150,
+      "to": 235,
+      "label": "Call + start"
+    },
+    {
+      "from": 240,
+      "to": 322,
+      "label": "Fan-out + live progress"
+    },
+    {
+      "from": 326,
+      "to": 478,
+      "label": "Settle"
+    }
+  ],
+  "messages": [
+    {
+      "id": "tool-call",
+      "from": "model",
+      "to": "tool",
+      "y": 160,
+      "label": "workflow(script, meta)",
+      "variant": "emphasis"
+    },
+    {
+      "id": "engine-start",
+      "from": "tool",
+      "to": "engine",
+      "y": 186,
+      "label": "engine.start(parent, script)",
+      "variant": "default"
+    },
+    {
+      "id": "run-start",
+      "from": "tool",
+      "to": "log",
+      "y": 216,
+      "label": "append run-start",
+      "variant": "default"
+    },
+    {
+      "id": "spawn",
+      "from": "engine",
+      "to": "children",
+      "y": 250,
+      "label": "agent(prompt, {tools, skills, instructions})",
+      "variant": "emphasis"
+    },
+    {
+      "id": "agent-start",
+      "from": "engine",
+      "to": "log",
+      "y": 278,
+      "label": "append agent-start",
+      "variant": "default"
+    },
+    {
+      "id": "live-stream",
+      "from": "log",
+      "to": "client",
+      "y": 306,
+      "label": "live event stream",
+      "variant": "dashed",
+      "note": "each event folds into the workflow-run node: status dots and the done/total bar advance per event"
+    },
+    {
+      "id": "child-result",
+      "from": "children",
+      "to": "engine",
+      "y": 336,
+      "label": "final text / schema value",
+      "variant": "return"
+    },
+    {
+      "id": "agent-end",
+      "from": "engine",
+      "to": "log",
+      "y": 366,
+      "label": "append agent-end",
+      "variant": "default"
+    },
+    {
+      "id": "run-result",
+      "from": "engine",
+      "to": "tool",
+      "y": 394,
+      "label": "run.result {value, stopReason}",
+      "variant": "return"
+    },
+    {
+      "id": "run-end",
+      "from": "tool",
+      "to": "log",
+      "y": 422,
+      "label": "append run-end",
+      "variant": "default"
+    },
+    {
+      "id": "panel-settles",
+      "from": "log",
+      "to": "client",
+      "y": 448,
+      "label": "run-end event: panel settles",
+      "variant": "dashed"
+    },
+    {
+      "id": "tool-return",
+      "from": "tool",
+      "to": "model",
+      "y": 470,
+      "label": "runId, agentsStarted, JSON value",
+      "variant": "return"
+    }
+  ],
+  "activations": [
+    {
+      "participant": "tool",
+      "from": 160,
+      "to": 476,
+      "type": "backend"
+    },
+    {
+      "participant": "engine",
+      "from": 186,
+      "to": 400,
+      "type": "backend"
+    },
+    {
+      "participant": "children",
+      "from": 250,
+      "to": 342,
+      "type": "external"
+    },
+    {
+      "participant": "log",
+      "from": 216,
+      "to": 454,
+      "type": "database"
+    },
+    {
+      "participant": "client",
+      "from": 304,
+      "to": 454,
+      "type": "frontend"
+    }
+  ],
+  "cards": [
+    {
+      "dot": "emerald",
+      "title": "Durable, replay-stable",
+      "items": [
+        "Every panel row is folded from session-log events - nothing is hardcoded",
+        "Reload replays the same run from the durable log",
+        "Member rows cross-check the live session list before they become navigable"
+      ]
+    },
+    {
+      "dot": "amber",
+      "title": "Live while it runs",
+      "items": [
+        "agent-start / agent-end stream during the script, not after it",
+        "The header done/total progress bar advances per event",
+        "Phases auto-expand on activity and collapse clean when settled"
+      ]
+    },
+    {
+      "dot": "violet",
+      "title": "Scoped deployment",
+      "items": [
+        "tools / skills / instructions deploy exactly the allowed surface to each child",
+        "Restrictions intersect down the delegation chain",
+        "Out-of-scope tools and skills never reach the child catalog"
+      ]
+    }
+  ]
+}

@@ -98,6 +98,15 @@
   margin-bottom: 8px;
   box-sizing: border-box;
   overflow: hidden;
+  /* hiddenInset title bar: this row is the window's drag handle. Every
+     interactive child opts out with no-drag, or its clicks die. */
+  -webkit-app-region: drag;
+}
+
+.logoRow button,
+.logoRow [role='button'],
+.logoRow .buildVersion {
+  -webkit-app-region: no-drag;
 }
 
 .collapsed .logoRow {
