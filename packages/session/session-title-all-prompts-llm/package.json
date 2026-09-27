@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/session-title-all-prompts-llm",
   "description": "All-user-messages LLM provider plugin for Xlaunch session titles",
-  "version": "0.2.0-beta.1",
+  "version": "0.2.0-beta.2",
   "publishConfig": {
     "access": "public"
   },

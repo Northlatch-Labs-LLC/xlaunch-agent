@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/client-ui-workbench-files",
   "description": "Files tool: the session's workspace as a tree and one file's text, in the operator's workbench",
-  "version": "0.2.0-beta.1",
+  "version": "0.2.0-beta.2",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
