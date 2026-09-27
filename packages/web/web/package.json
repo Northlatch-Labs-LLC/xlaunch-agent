@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/web",
   "description": "Abstract web access capability seam (ctx.web) for the Xlaunch — search/fetch provider registry, registration-order-independent selection, request/result vocabulary, and the WebError taxonomy",
-  "version": "0.1.3-alpha.2",
+  "version": "0.2.0-beta.1",
   "publishConfig": {
     "access": "public"
   },

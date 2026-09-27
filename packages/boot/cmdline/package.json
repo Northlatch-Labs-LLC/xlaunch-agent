@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/cmdline",
   "description": "Immutable command-line handoff from a xlaunch launcher to any app plugin that injects cmdlineArgs",
-  "version": "0.1.3-alpha.2",
+  "version": "0.2.0-beta.1",
   "publishConfig": {
     "access": "public"
   },

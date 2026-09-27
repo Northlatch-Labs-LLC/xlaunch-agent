@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/cli",
   "description": "xlaunch CLI: profile boot, plugin management, and the browser UI alias",
-  "version": "0.1.3-alpha.2",
+  "version": "0.2.0-beta.1",
   "publishConfig": {
     "access": "public"
   },

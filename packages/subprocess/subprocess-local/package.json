@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/subprocess-local",
   "description": "Local-subprocess implementation of the Xlaunch subprocess seam",
-  "version": "0.1.3-alpha.2",
+  "version": "0.2.0-beta.1",
   "publishConfig": {
     "access": "public"
   },
