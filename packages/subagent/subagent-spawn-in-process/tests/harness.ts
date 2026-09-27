@@ -29,10 +29,10 @@ export async function spawnHarness(workdir: string): Promise<Context> {
   })
   await ctx.plugin(AgentLoop, { agents: [] })
   await ctx.plugin(LlmGateway, {
-        apiKeyEnv: 'XLAUNCH_API_KEY',
-        baseURL: process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:3001/v1',
-        models: [{ id: 'auto' }, { id: 'fusion' }],
-      })
+    apiKeyEnv: 'XLAUNCH_API_KEY',
+    baseURL: process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:3001/v1',
+    models: [{ id: 'auto' }, { id: 'fusion' }],
+  })
   await ctx.plugin(LocalSubprocessRuntime)
   await ctx.plugin(BashEnvPlugin)
   await ctx.plugin(LocalBashExecutor, { cwd: workdir, timeoutMs: 30_000 })

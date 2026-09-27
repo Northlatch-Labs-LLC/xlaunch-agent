@@ -131,7 +131,7 @@ export function FilesTool({
 
   // A focus request from the transcript: open the file and reveal it in the tree.
   useEffect(() => {
-    if (focus === undefined || focus.kind !== 'file' || root === undefined) return
+    if (focus === undefined || root === undefined) return
     if (sessionId === undefined || focus.sessionId !== String(sessionId)) return
     const relative = relativeToWorkspace(root, focus.path)
     if (relative === undefined || relative === '') {
@@ -143,7 +143,7 @@ export function FilesTool({
     for (const parent of parents) void loadDirectory(parent)
     void showFile(relative)
     // `focus.request` is the trigger: the same file asked for twice reopens.
-  }, [focus?.request]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [focus?.request])
 
   const toggleDirectory = useCallback((path: string) => {
     setExpanded((current) => {

@@ -30,10 +30,10 @@ async function harness(): Promise<Context> {
   await mountAgentLoopTestDependencies(built)
   await built.plugin(AgentLoop, { agents: [] })
   await built.plugin(LlmGateway, {
-        apiKeyEnv: 'XLAUNCH_API_KEY',
-        baseURL: process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:3001/v1',
-        models: [{ id: 'auto' }, { id: 'fusion' }],
-      })
+    apiKeyEnv: 'XLAUNCH_API_KEY',
+    baseURL: process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:3001/v1',
+    models: [{ id: 'auto' }, { id: 'fusion' }],
+  })
   await built.plugin(SubagentRuntime)
   await built.plugin(Spawn, { providerName: 'spawn' })
   await built.plugin(WorkerThreadWorkflowEngine, { provider: 'spawn' })

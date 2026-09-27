@@ -70,7 +70,7 @@ export function apply(ctx: ClientContext): void {
     const current = workbenchTools.getSnapshot()
     const next = readTools()
     const unchanged = current.length === next.length
-      && current.every((tool, index) => tool.id === next[index]?.id && tool.label === next[index]?.label)
+      && current.every((tool, index) => tool.id === next[index].id && tool.label === next[index].label)
     if (!unchanged) workbenchTools.set(next)
   }
 

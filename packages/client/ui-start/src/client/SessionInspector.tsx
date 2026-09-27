@@ -150,7 +150,7 @@ export function SessionInspector({
               <Stat label={t('panel.usage.cacheRead')} value={count(usage.cacheReadTokens)} />
               <Stat label={t('panel.usage.cacheWrite')} value={count(usage.cacheWriteTokens)} />
               <Stat label={t('panel.usage.total')} value={count(total)} total />
-              {stats === undefined || stats === null
+              {stats === undefined
                 ? null
                 : (
                   <>

@@ -20,10 +20,10 @@ describe.skipIf(!process.env.XLAUNCH_API_KEY)('first-prompt title provider with 
     contexts.push(ctx)
     await ctx.plugin(LlmRuntime)
     await ctx.plugin(LlmGateway, {
-          apiKeyEnv: 'XLAUNCH_API_KEY',
-          baseURL: process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:3001/v1',
-          models: [{ id: 'auto' }],
-        })
+      apiKeyEnv: 'XLAUNCH_API_KEY',
+      baseURL: process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:3001/v1',
+      models: [{ id: 'auto' }],
+    })
     await ctx.plugin(SessionStore)
     await ctx.plugin(SessionProjectionRegistry)
     await ctx.plugin(SessionTitleService, {

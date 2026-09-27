@@ -30,7 +30,6 @@
  */
 
 import type { Context } from '@xlaunch/cordis'
-import type { AttachmentStore } from '@xlaunch/attachment'
 import { credentialRef } from '@xlaunch/credentials'
 import type {} from '@xlaunch/settings'
 import { LlmError } from '@xlaunch/llm'
@@ -142,7 +141,7 @@ async function interrogate(
   }
   const models: LlmDiscoveredModel[] = []
   for (const entry of entries as WireModelEntry[]) {
-    if (typeof entry?.id !== 'string' || entry.id.length === 0) continue
+    if (typeof entry.id !== 'string' || entry.id.length === 0) continue
     const contextWindow = positiveInteger(entry.context_length, entry.max_model_len)
     const maxTokens = positiveInteger(entry.max_output_tokens)
     models.push({
@@ -210,7 +209,7 @@ export function apply(ctx: Context, config: ResolvedGatewayConfig): void {
   const deps: GatewayAdapterDeps = {
     route: (provider: string) => routes().get(provider),
     resolveApiKey,
-    attachments: () => ctx.get('attachments') as AttachmentStore | undefined,
+    attachments: () => ctx.get('attachments'),
   }
 
   const adapter = new GatewayAdapter(deps)

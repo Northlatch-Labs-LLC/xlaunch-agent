@@ -79,10 +79,10 @@ async function mountPlugin(
   await mountAgentLoopTestDependencies(ctx)
   // The composition's `xlaunch` route on the gateway adapter, pointed at the mock gateway when one is stubbed.
   await ctx.plugin(LlmGateway, {
-        apiKeyEnv: 'XLAUNCH_API_KEY',
-        baseURL: process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:9/v1',
-        models: [{ id: 'auto' }],
-      })
+    apiKeyEnv: 'XLAUNCH_API_KEY',
+    baseURL: process.env.XLAUNCH_GATEWAY_URL ?? 'http://127.0.0.1:9/v1',
+    models: [{ id: 'auto' }],
+  })
   await ctx.plugin(AgentLoop, { agents: [] })
   await ctx.plugin(JsonlSessionPersistence, { root: storageDir })
   await new Promise(resolve => setTimeout(resolve, 50))

@@ -133,6 +133,7 @@ export class UserCommandsController extends TypertRemoteService {
    * @returns the commands in their configured order.
    */
   @Remote
+  // oxlint-disable-next-line typescript/require-await -- the @Remote contract hands the caller a promise; this body is synchronous
   async status(): Promise<UserCommandsStatusValue> {
     const commands: UserCommandValue[] = this.source().commands.map((command) => {
       const managed = this.managed.get(command.name)

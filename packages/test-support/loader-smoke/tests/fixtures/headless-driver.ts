@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-/** Snapshot-only one-shot Loader driver: stream one fixture turn as canonical JSONL over the ACP profile bundle with its protocol server disabled by the overlay. */
+/** Snapshot-only one-shot Loader driver: stream one fixture turn as canonical JSONL over the
+ * ACP profile bundle with its protocol server disabled by the overlay. */
 
 import type { Context } from '@xlaunch/cordis'
 import { installFailLoud, loadEnv, resolveConfigPath } from '@xlaunch/app-boot'

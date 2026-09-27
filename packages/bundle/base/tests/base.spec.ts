@@ -50,7 +50,7 @@ describe('xlaunch-base bundle', () => {
     const baseURL = rows.find(row => row.id === 'llm-gateway')?.config?.['baseURL']
     const fallback = /\?\?\s*'([^']+)'/.exec(
       typeof baseURL === 'object' && baseURL !== null && '__jsExpr' in baseURL
-        ? String((baseURL as { __jsExpr: unknown }).__jsExpr)
+        ? String((baseURL).__jsExpr)
         : '',
     )?.[1]
     expect(fallback).toBe(DEFAULT_BASE_URL)

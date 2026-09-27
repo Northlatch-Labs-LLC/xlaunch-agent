@@ -63,6 +63,15 @@ export class MemorySettingsController {
   private files: RemoteReading<MemoryFilesValue> = { kind: 'loading' }
   private editor: MemoryState['editor'] = { kind: 'closed' }
   private generation = 0
+
+  /**
+   * The editor state as it stands now. A method read rather than a field read:
+   * user events can reassign the field while a remote read or write is on the
+   * wire, and a call re-reads it instead of inheriting the caller's narrowing.
+   */
+  private editorNow(): MemoryState['editor'] {
+    return this.editor
+  }
   private snapshot: MemoryState
   private readonly offProjects: () => void
 
@@ -128,7 +137,10 @@ export class MemorySettingsController {
     } catch (error: unknown) {
       read = { kind: 'failed', message: String(error) }
     }
-    if (this.editor.kind !== 'opening' || this.editor.path !== file.path) return
+    // A user event can reassign this.editor while the read is on the wire; the
+    // guard re-reads the state rather than trusting the pre-await narrowing.
+    const now = this.editorNow()
+    if (now.kind !== 'opening' || now.path !== file.path) return
     this.editor = read.kind === 'ready'
       ? { kind: 'open', value: { file, saved: read.value, draft: read.value, saving: false, saveError: undefined } }
       : { kind: 'failed', path: file.path, message: read.kind === 'failed' ? read.message : 'the read did not finish' }
@@ -157,7 +169,10 @@ export class MemorySettingsController {
     } catch (error: unknown) {
       written = { kind: 'failed', message: String(error) }
     }
-    if (this.editor.kind !== 'open' || this.editor.value.file.path !== editing.file.path) return
+    // A user event can reassign this.editor while the write is on the wire; the
+    // guard re-reads the state rather than trusting the pre-await narrowing.
+    const now = this.editorNow()
+    if (now.kind !== 'open' || now.value.file.path !== editing.file.path) return
     // Text typed while the write was crossing the wire stays in the draft.
     const current = this.editor.value
     this.editor = written.kind === 'ready'

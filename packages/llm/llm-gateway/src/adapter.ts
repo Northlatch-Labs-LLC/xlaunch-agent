@@ -159,7 +159,6 @@ async function projectMessage(
   const results: WireMessage[] = []
   const toolResults = message.content.filter(block => block.type === 'tool-result')
   for (const block of toolResults) {
-    if (block.type !== 'tool-result') continue
     results.push({
       role: 'tool',
       tool_call_id: String(block.toolCallId),
@@ -197,7 +196,7 @@ async function projectMessage(
   if (parts.length === 0 && toolCalls.length === 0) return results
   const role = message.role === 'system' ? 'system' : message.role
   const onlyText = parts.every(part => part.type === 'text')
-  const content = onlyText ? parts.map(part => (part.type === 'text' ? part.text : '')).join('') : parts
+  const content = onlyText ? parts.map(part => part.text).join('') : parts
   if (role === 'assistant' && toolCalls.length > 0) {
     results.push({ role, content: parts.length === 0 ? null : content, tool_calls: toolCalls })
     return results

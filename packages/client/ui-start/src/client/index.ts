@@ -144,7 +144,7 @@ export function apply(ctx: ClientContext): void {
   const readUsage = (): UsageReading => {
     const reading = readAcross<UsageRow>((summary, id) => {
       const usage = summary.projectionValues?.tokenUsage
-      if (usage === undefined || usage === null) return undefined
+      if (usage === undefined) return undefined
       const stats = summary.projectionValues?.sessionStats
       return [{
         sessionId: id,
@@ -153,7 +153,7 @@ export function apply(ctx: ClientContext): void {
         outputTokens: usage.outputTokens,
         cacheReadTokens: usage.cacheReadTokens,
         cacheWriteTokens: usage.cacheWriteTokens,
-        ...(stats === undefined || stats === null ? {} : { stats }),
+        ...(stats === undefined ? {} : { stats }),
       }]
     })
     return { rows: reading.rows, unmeasured: reading.unread, sessions: reading.sessions }
