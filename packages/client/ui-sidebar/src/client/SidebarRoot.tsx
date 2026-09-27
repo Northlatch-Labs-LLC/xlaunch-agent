@@ -158,13 +158,19 @@ export function SidebarRoot({
                     : (
                       <span className={css.localBuildBrand}>
                         <span className={css.localBuildTitle}>{t('brand.localBuild')}</span>
-                        <span className={css.buildVersion}>{buildVersion}</span>
                       </span>
                     ),
                 })}
               </span>
             </span>
           </button>
+        )}
+        {/* The version badge sits in the row itself, not inside the brand-name
+            slot's fallback: an occupant (the official brand) replaces the slot
+            wholesale, and the build version must stay visible in every
+            composition — it is the only place the running release is named. */}
+        {wide && buildVersion !== undefined && (
+          <span className={clsx(css.buildVersion, css.rowVersion)} title={buildVersion}>{buildVersion}</span>
         )}
         {/* Rail resting state is the whale mark; hovering swaps in the panel
             icon (the expand affordance, figma sidebar-hover flow). */}

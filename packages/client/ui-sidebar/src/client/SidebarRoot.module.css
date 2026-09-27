@@ -373,3 +373,14 @@
 .sectionsArea:empty {
   display: none;
 }
+
+/* The row-level version badge: beside the brand button, sized up from the
+   6px lockup original so the running release reads at a glance. */
+.rowVersion {
+  flex: none;
+  height: 16px;
+  padding: 0 4px;
+  font-size: 9px;
+  line-height: 16px;
+  border-radius: 3px;
+}
