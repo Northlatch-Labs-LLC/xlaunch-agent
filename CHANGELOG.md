@@ -6,6 +6,8 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ## [Unreleased]
 
+## [0.2.0-beta.1] - 2026-09-26
+
 ### Added
 
 - Security documentation set: `SECURITY.md` at the repository root owns vulnerability reporting (security@northlatch.dev, response expectations, scope, supported versions), and `docs/security/` adds the threat model (`threat-model.md`), the operator hardening guide (`hardening.md`), and the audit-trail reference (`audit-trail.md`) with an index page tying them to [SAFETY.md](SAFETY.md); the README and the user documentation index link the new pages.
@@ -30,4 +32,5 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Browser use and computer use leave the core; they return as add-ons. Skill deletion doubles as the uninstall remote.
 
-[Unreleased]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/161acda7e3d5e13beb702f74e3124a55515d0fa1...HEAD
+[Unreleased]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/xlaunch-v0.2.0-beta.1...HEAD
+[0.2.0-beta.1]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/161acda7e3d5e13beb702f74e3124a55515d0fa1...xlaunch-v0.2.0-beta.1
