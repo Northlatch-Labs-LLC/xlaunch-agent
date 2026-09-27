@@ -134,6 +134,14 @@ async function publishTarball(
       return
     }
     if (tries === PUBLISH_ATTEMPTS || !isTransientFailure(output)) {
+      if (output.includes('code EOTP') || output.includes('requires a one-time password')) {
+        throw new Error(
+          `npm publish ${name}@${version} needs a one-time password`
+          + '\nThe registry printed an authentication URL above: open it in a browser, sign in,'
+          + ' then re-run this command. Everything already published is skipped, so each'
+          + ' authenticated run continues from the first package that is still missing.',
+        )
+      }
       throw new Error(`npm publish ${name}@${version} failed:\n${output}`)
     }
     const backoff = PUBLISH_SPACING_MS * 2 ** (tries - 1)
