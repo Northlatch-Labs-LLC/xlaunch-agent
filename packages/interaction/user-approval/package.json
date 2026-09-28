@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/user-approval",
   "description": "User-approval seam (ctx.approval) for Xlaunch: one-shot permission decisions dispatched to composed answerers over the approval/request waterfall, fail-closed by default",
-  "version": "0.2.0-beta.2",
+  "version": "0.2.0-beta.3",
   "publishConfig": {
     "access": "public"
   },

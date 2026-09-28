@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/api-capabilities-controller",
   "description": "Capability management Remotes: the Host side of the Settings pages for MCP servers and the other things the harness can do",
-  "version": "0.2.0-beta.2",
+  "version": "0.2.0-beta.3",
   "publishConfig": {
     "access": "public"
   },
