@@ -11,22 +11,33 @@ RUN apt-get update \
   && rm -rf /var/lib/apt/lists/* \
   && useradd --create-home --shell /bin/bash agent
 
-WORKDIR /payload
-COPY package.json ./
-COPY tarballs ./tarballs
+# The Xlaunch harness as a server-served app: the harness installs from the
+# published registry bundle (one package carrying its whole dependency tree),
+# the web profile binds all interfaces behind the host traefik, and agents run
+# with a real toolchain. Node 26 for parity with the release-tested runtime.
+FROM node:26-bookworm-slim
+
+RUN apt-get update \
+  && apt-get install -y --no-install-recommends \
+    git curl ca-certificates openssh-client ripgrep \
+    python3 make g++ \
+  && rm -rf /var/lib/apt/lists/* \
+  && useradd --create-home --shell /bin/bash agent
+
+WORKDIR /harness
 COPY chat-only.yml /chat-only.yml
 COPY chat-preset.yml /tmp-chat-preset.yml
-RUN npm install --no-audit --no-fund
+# npm 12 skips lifecycle scripts of new dependencies by default; the bundle is
+# built for that — node-pty and koffi ship their platform prebuilds inside.
+RUN printf '{"name":"xlaunch-hosted","private":true}\n' > package.json \
+  && npm install --no-audit --no-fund @xlaunch/cli@0.2.0-beta.2
 
-# The harness tree moves to its durable home; HOME carries the credential
-# store (the 30-day browser-auth secret) and lands on a named volume. The
-# workspace seeds two selectable directories: the picker lists directories
+# The workspace seeds two selectable directories: the picker lists directories
 # only, so an empty workspace root gives the public flow nothing to choose.
 # The chat preset lands in the user preset dir and becomes the default a
 # session mounts when it names none — chat only, no tool rows.
 WORKDIR /harness
-RUN cp -a /payload/node_modules ./node_modules \
-  && mkdir -p /workspace/harness /workspace/playground /home/agent/.agent-presets/chat \
+RUN mkdir -p /workspace/harness /workspace/playground /home/agent/.agent-presets/chat \
   && printf '%s\n' \
     '# Xlaunch Harness — public chat' '' \
     'This directory is the presented workspace. Chat runs against the Xlaunch' \
