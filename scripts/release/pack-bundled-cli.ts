@@ -230,7 +230,14 @@ function stageBundle(options: { from: string; payload: string }): { stage: strin
 function packBundle(stage: string, out: string, version: string, bundled: readonly string[]): string {
   mkdirSync(out, { recursive: true })
   const tarball = join(out, `xlaunch-cli-${version}.tgz`)
-  capture('tar', ['-czf', tarball, '-C', stage, 'package'])
+  // Registry-safe tar: plain ustar (no PAX extended headers), no extended
+  // attributes, and no AppleDouble `._` metadata entries — the npm registry's
+  // upload validator rejects any tarball entry outside `package/`, and macOS
+  // tar defaults emit all three.
+  capture('tar', [
+    '--format=ustar', '--no-xattrs', '--exclude', '.DS_Store', '--exclude', '._*',
+    '-czf', tarball, '-C', stage, 'package',
+  ], { env: { ...process.env, COPYFILE_DISABLE: '1' } })
   const listing = capture('tar', ['-tzf', tarball])
   const missing = bundled.filter(name => !listing.includes(`package/node_modules/${name}/package.json`))
   if (missing.length > 0) {
