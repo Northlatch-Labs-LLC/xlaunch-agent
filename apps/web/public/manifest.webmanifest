@@ -1,10 +1,13 @@
 {
   "id": "/",
   "name": "Xlaunch Agent",
-  "short_name": "Xlaunch Agent",
+  "short_name": "Xlaunch",
+  "description": "The Xlaunch agent harness: sessions, workflows, and orchestrated subagents.",
   "start_url": "/",
   "scope": "/",
-  "display": "fullscreen",
+  "display": "standalone",
+  "background_color": "#f4f0e8",
+  "theme_color": "#f4f0e8",
   "icons": [
     {
       "src": "/favicon.svg",
@@ -17,6 +20,18 @@
       "sizes": "512x512",
       "type": "image/png",
       "purpose": "any"
+    },
+    {
+      "src": "/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ]
 }
