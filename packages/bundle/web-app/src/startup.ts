@@ -48,7 +48,7 @@ function webCommand(): Command {
     .name('xlaunch --profile web')
     .description('Serve the Xlaunch browser UI.')
     .helpOption('-h, --help', 'show this help')
-    .option('--host <host>', 'bind host')
+    .option('--host <host>', 'bind host; 0.0.0.0 (all interfaces) additionally requires --trusted-host, naming the remote authority that will reach the harness')
     .option('--no-open', 'do not open the Web UI in the default browser')
     .option('--port <port>', 'listen port; pass 0 to let the OS pick a free one')
     .option('--trusted-host <authority...>', 'extra authority the /api browser-trust fence accepts (host or host:port; repeatable)')
@@ -62,17 +62,23 @@ Examples:
 
 /**
  * Parse and provide the Web invocation as an ordinary Cordis service. The
- * command's action publishes the flags this invocation named; `--host 0.0.0.0`
- * or a non-numeric `--port` is a usage error, so on rejection (and on `--help`)
- * nothing is provided.
+ * command's action publishes the flags this invocation named; an all-interfaces
+ * `--host 0.0.0.0` without a named remote authority, or a non-numeric
+ * `--port`, is a usage error, so on rejection (and on `--help`) nothing is
+ * provided.
  * @param ctx - plugin context carrying the command line.
  */
 export function apply(ctx: Context): void {
   const program = webCommand()
   program.action(() => {
     const options = program.opts<WebOptions>()
-    if (options.host === '0.0.0.0') {
-      program.error('error: --host 0.0.0.0 is intentionally not supported yet for safety: it would expose remote code execution to the network; use 127.0.0.1 instead')
+    if (options.host === '0.0.0.0' && (options.trustedHost ?? []).length === 0) {
+      // The harness executes model-chosen code; serving it beyond loopback is
+      // a deliberate deployment act. The gate demands the remote authority in
+      // the same breath as the exposure, so all-interfaces is never an
+      // accident of a flag — and the browser-trust fence has the authority it
+      // needs to protect the API surface that exposure creates.
+      program.error('error: --host 0.0.0.0 serves the harness to the network; name the remote authority in the same command, e.g. --trusted-host harness.example.com:443')
     }
     if (options.port !== undefined && !/^\d+$/.test(options.port)) {
       program.error(`error: --port must be a number, got ${JSON.stringify(options.port)}`)
