@@ -120,14 +120,15 @@ export async function apply(ctx: Context, config?: ConnectionConfig): Promise<vo
   // silently authorizing its hostname prefix at request time.
   for (const entry of trustedHosts) assertTrustedAuthority(entry)
   assertImageBodyCapacity(ctx, maxRequestBodyBytes)
+  const accessGatewayUrl = config?.accessGatewayUrl
+  const accessValidator = accessGatewayUrl !== undefined && accessGatewayUrl !== ''
+    ? gatewaySessionValidator(accessGatewayUrl)
+    : undefined
   const connection = new HostConnectionService(
     ctx,
     trustedHosts,
-    await BrowserAuth.create(ctx.root, ctx.credentials, cookieMaxAgeDays, {
-      accessValidator: config?.accessGatewayUrl !== undefined && config.accessGatewayUrl !== ''
-        ? gatewaySessionValidator(config.accessGatewayUrl)
-        : undefined,
-    }),
+    await BrowserAuth.create(ctx.root, ctx.credentials, cookieMaxAgeDays,
+      accessValidator === undefined ? undefined : { accessValidator }),
   )
   ctx.inject(['webServer'], (webCtx) => {
     assertImageBodyCapacity(webCtx, maxRequestBodyBytes)
