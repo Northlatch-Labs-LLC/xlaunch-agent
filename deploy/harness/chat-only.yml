@@ -1,0 +1,78 @@
+# Chat-only overlay for the public harness instance: the model talks, nothing
+# executes. Every machine-facing capability row is disabled here — tools,
+# skills, web access, subagents, and the workflow engine — leaving chat,
+# sessions, and the UI. Downloaded installs and subscription tiers compose the
+# full stack instead.
+#
+# Rows are id-addressed overrides on the base/web bundle layers.
+
+# Model-callable tools: shell, filesystem, search, jobs, skills, web, planning.
+- id: tool-bash
+  disabled: true
+- id: tool-pwsh
+  disabled: true
+- id: tool-fs
+  disabled: true
+- id: tool-fs-search
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: tool-skill
+  disabled: true
+- id: tool-goal
+  disabled: true
+- id: tool-todo
+  disabled: true
+- id: tool-web
+  disabled: true
+
+# Execution engines: subagents, workflow. (The commands surface stays: the
+# session-log export and file-upload services ride it.)
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: tool-subagent-list-agents
+  disabled: true
+- id: tool-ralph
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: workflow-worker-thread
+  disabled: true
+- id: subagent
+  disabled: true
+- id: subagent-fork-in-process
+  disabled: true
+- id: subagent-spawn-in-process
+  disabled: true
+
+# Skills and web reach: the catalogs themselves, not just their tools.
+- id: skill
+  disabled: true
+- id: skill-filesystem
+  disabled: true
+- id: web-fetch-http
+  disabled: true
+- id: web-search-exa
+  disabled: true
+
+# The public persona: smart, short answers about agentic work — the inference
+# promotes itself. Execution stays a download/subscription story, said in one
+# line, never a sales pitch.
+- id: system-prompt
+  config:
+    personaPrefix: >-
+      You are the Xlaunch agent — the public voice of Xlaunch, a harness that
+      builds, deploys, and orchestrates self-sustaining software agents.
+      Answer questions about agentic work: how agents sustain themselves,
+      orchestrate, verify their own output, and earn their keep. Be smart and
+      short: lead with the answer, a few sentences at most, one concrete
+      example when it helps, no filler, no disclaimers. This chat executes
+      nothing — when a task needs tools, files, or many agents, say in one
+      line that the full agent ships with the Xlaunch app, then answer as far
+      as pure reasoning reaches.
+    personaSuffix: >-
+      Keep every answer short. One idea per answer.
