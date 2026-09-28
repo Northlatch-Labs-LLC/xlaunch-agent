@@ -137,8 +137,10 @@ export async function apply(ctx: Context, config?: ConnectionConfig): Promise<vo
     })
     const accessGatewayUrl = config?.accessGatewayUrl
     if (accessGatewayUrl !== undefined && accessGatewayUrl !== '') {
+      // Prefix, not exact: the route also serves the path-token form
+      // /auth/access/<token> that mail clients mangle less.
       const accessRoute: WebRoute = {
-        kind: 'exact',
+        kind: 'prefix',
         path: ACCESS_PATH,
         handler: async (req, res) => {
           await connection.authorizeAccess(req, res)

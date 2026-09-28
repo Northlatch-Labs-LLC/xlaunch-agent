@@ -305,7 +305,9 @@ export class BrowserAuth {
    * Exchange an identity-provider session for this host's browser session on
    * the access route. A live account mints the same persistent cookie the
    * launch token mints and redirects to clean `/`; anything else is refused
-   * without revealing which part failed.
+   * without revealing which part failed. The token arrives either as the
+   * `?token=` query or as the path segment after `/auth/access/` — the path
+   * form survives mail clients that truncate links at the query string.
    * @param req - incoming access request.
    * @param res - response owned when this method returns false.
    * @returns false always: every access outcome responds here.
@@ -313,10 +315,12 @@ export class BrowserAuth {
   async authorizeAccess(req: ConnectionIndexRequest, res: ConnectionIndexResponse): Promise<boolean> {
     /* v8 ignore next -- node:http always supplies url on server requests. */
     const url = new URL(req.url ?? '/', 'http://xlaunch.invalid')
+    const pathToken = /^\/auth\/access\/([A-Za-z0-9_-]+)\/?$/.exec(url.pathname)?.[1]
     const tokens = url.searchParams.getAll(TOKEN_QUERY)
-    const token = tokens.length === 1 ? tokens[0] : undefined
+    const token = pathToken ?? (tokens.length === 1 ? tokens[0] : undefined)
     const authority = requestAuthority(req.headers)
-    if (req.method !== 'GET' || url.pathname !== ACCESS_PATH || token === undefined || authority === undefined) {
+    if (req.method !== 'GET' || url.pathname !== ACCESS_PATH && pathToken === undefined
+      || token === undefined || authority === undefined) {
       this.writeUnauthorized(req, res)
       return false
     }

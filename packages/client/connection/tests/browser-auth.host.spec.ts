@@ -270,6 +270,22 @@ describe('BrowserAuth access exchange', () => {
     }))).toBe(true)
   })
 
+  it('accepts the path-token form for mail clients that truncate query strings', async () => {
+    const auth = await BrowserAuth.create({}, credentials(new RecordCredentials()), 30, {
+      accessValidator: async token => token === 'path-token',
+    })
+    const res = response()
+    await auth.authorizeAccess(request('/auth/access/path-token'), res.value)
+    expect(res.state.status).toBe(303)
+    expect(res.state.headers?.location).toBe('/')
+    const trailing = response()
+    await auth.authorizeAccess(request('/auth/access/path-token/'), trailing.value)
+    expect(trailing.state.status).toBe(303)
+    const multi = response()
+    await auth.authorizeAccess(request('/auth/access/a/b'), multi.value)
+    expect(multi.state.status).toBe(401)
+  })
+
   it('refuses an unknown session without minting a cookie', async () => {
     const store = new RecordCredentials()
     const auth = await BrowserAuth.create({}, credentials(store), 30, { accessValidator: async () => false })
