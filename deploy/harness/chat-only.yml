@@ -79,6 +79,46 @@
 
 # The workspace browser presents /workspace and nothing above it: the browsing
 # stays (it presents the harness), the host account's own memory does not.
+# The auto chooser is disabled and the browse pair is composed directly —
+# the documented pin — so the backend carries the root config the auto row
+# has no vocabulary for.
 - id: directory-picker
+  disabled: true
+- insert:
+    - id: directory-picker-browse-host
+      name: '@xlaunch/host-directory-picker-browse'
+      config:
+        root: /workspace
+    - id: directory-picker-browse-surface
+      name: '@xlaunch/client-ui-directory-picker-browse'
+
+# The gateway's auto router currently resolves to a retired upstream
+# (nvidia/nemo -> OpenRouter 404), so the public instance defaults to a
+# concrete flagship and keeps auto/fusion in the picker for those who want
+# them. The llm-gateway row restates every key it owns (patch semantics).
+- id: llm-gateway
   config:
-    root: /workspace
+    displayName: Xlaunch Gateway
+    apiKeyEnv: XLAUNCH_API_KEY
+    baseURL: https://gateway.xlaunch.work/v1
+    models:
+      - id: z-ai-glm-5-3
+        name: GLM 5.3
+        contextWindow: 128000
+        maxTokens: 8192
+        input: [text, image]
+      - id: auto
+        name: Auto
+        contextWindow: 128000
+        maxTokens: 8192
+        input: [text, image]
+      - id: fusion
+        name: Fusion
+        contextWindow: 128000
+        maxTokens: 8192
+        input: [text, image]
+
+- id: agent-default-model
+  config:
+    provider: xlaunch
+    model: glm-4.7-flash

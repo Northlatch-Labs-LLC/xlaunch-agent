@@ -15,15 +15,18 @@ WORKDIR /payload
 COPY package.json ./
 COPY tarballs ./tarballs
 COPY chat-only.yml /chat-only.yml
+COPY chat-preset.yml /tmp-chat-preset.yml
 RUN npm install --no-audit --no-fund
 
 # The harness tree moves to its durable home; HOME carries the credential
 # store (the 30-day browser-auth secret) and lands on a named volume. The
 # workspace seeds two selectable directories: the picker lists directories
 # only, so an empty workspace root gives the public flow nothing to choose.
+# The chat preset lands in the user preset dir and becomes the default a
+# session mounts when it names none — chat only, no tool rows.
 WORKDIR /harness
 RUN cp -a /payload/node_modules ./node_modules \
-  && mkdir -p /workspace/harness /workspace/playground \
+  && mkdir -p /workspace/harness /workspace/playground /home/agent/.agent-presets/chat \
   && printf '%s\n' \
     '# Xlaunch Harness — public chat' '' \
     'This directory is the presented workspace. Chat runs against the Xlaunch' \
@@ -31,6 +34,12 @@ RUN cp -a /payload/node_modules ./node_modules \
     > /workspace/harness/README.md \
   && printf '%s\n' '# Playground' '' 'A scratch directory for trying the public chat.' \
     > /workspace/playground/README.md \
+  && rm -rf /harness/node_modules/@xlaunch/agent-presets/presets/minimal \
+           /harness/node_modules/@xlaunch/agent-presets/presets/power \
+           /harness/node_modules/@xlaunch/agent-presets/presets/ptc \
+           /harness/node_modules/@xlaunch/agent-presets/presets/cordis \
+  && cp /tmp-chat-preset.yml /harness/node_modules/@xlaunch/agent-presets/presets/standard/agent.cordis.yml \
+  && rm /tmp-chat-preset.yml \
   && chown -R agent:agent /harness /workspace /home/agent
 
 USER agent
@@ -38,6 +47,8 @@ WORKDIR /workspace
 VOLUME /home/agent
 VOLUME /workspace
 EXPOSE 3080
+HEALTHCHECK --interval=30s --timeout=5s --start-period=25s --retries=3 \
+  CMD node -e "fetch('http://127.0.0.1:3080/manifest.webmanifest').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
 
 ENTRYPOINT ["node", "/harness/node_modules/@xlaunch/cli/lib/bin.js", \
   "--profile", "web", "--patch", "/chat-only.yml", \
