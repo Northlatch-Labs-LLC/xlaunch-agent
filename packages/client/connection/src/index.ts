@@ -8,7 +8,7 @@ import type { WebRoute } from '@xlaunch/host-webserver'
 import { API_PATH } from './api-path.ts'
 import { bridge, DEFAULT_MAX_REQUEST_BODY_BYTES } from './http-bridge.ts'
 import { assertTrustedAuthority } from './api-request-trust.ts'
-import { BrowserAuth } from './browser-auth.ts'
+import { ACCESS_PATH, BrowserAuth, gatewaySessionValidator } from './browser-auth.ts'
 import { HostConnectionService } from './rpc-host.ts'
 import { ConnectionRecoveryConfigSchema, resolveConnectionConfig, type ConnectionRecoveryConfig } from './recovery-config.ts'
 
@@ -85,6 +85,14 @@ export interface ConnectionConfig {
   cookieMaxAgeDays?: number
   /** Maximum buffered JSON body for every `/api` request. Default: 300 MiB. */
   maxRequestBodyBytes?: number
+  /**
+   * Public origin of the Xlaunch Gateway that signs customers in. When set,
+   * `GET /auth/access?token=` exchanges a live Gateway customer session for
+   * this host's browser session — the sign-in path for hosted deployments
+   * whose users arrive from the site's account page. Unset (default): the
+   * access route does not exist and only the process launch token signs in.
+   */
+  accessGatewayUrl?: string
 }
 
 export const Config: z<ConnectionConfig> = z.object({
@@ -92,6 +100,7 @@ export const Config: z<ConnectionConfig> = z.object({
   trustedHosts: z.array(String).default([]),
   cookieMaxAgeDays: z.natural().min(1).default(30),
   maxRequestBodyBytes: z.natural().min(1).default(DEFAULT_MAX_REQUEST_BODY_BYTES),
+  accessGatewayUrl: z.string(),
 })
 
 /**
@@ -114,13 +123,28 @@ export async function apply(ctx: Context, config?: ConnectionConfig): Promise<vo
   const connection = new HostConnectionService(
     ctx,
     trustedHosts,
-    await BrowserAuth.create(ctx.root, ctx.credentials, cookieMaxAgeDays),
+    await BrowserAuth.create(ctx.root, ctx.credentials, cookieMaxAgeDays, {
+      accessValidator: config?.accessGatewayUrl !== undefined && config.accessGatewayUrl !== ''
+        ? gatewaySessionValidator(config.accessGatewayUrl)
+        : undefined,
+    }),
   )
   ctx.inject(['webServer'], (webCtx) => {
     assertImageBodyCapacity(webCtx, maxRequestBodyBytes)
     webCtx.on('webserver/index-inject', (table) => {
       table.push({ kind: 'global', name: '__XLAUNCH_CONNECTION_RECOVERY__', value: recovery })
     })
+    const accessGatewayUrl = config?.accessGatewayUrl
+    if (accessGatewayUrl !== undefined && accessGatewayUrl !== '') {
+      const accessRoute: WebRoute = {
+        kind: 'exact',
+        path: ACCESS_PATH,
+        handler: async (req, res) => {
+          await connection.authorizeAccess(req, res)
+        },
+      }
+      webCtx.effect(() => webCtx.webServer.register(accessRoute), 'client-connection: /auth/access route')
+    }
     const fetchHandler = connection.createSharedFetchHandler(API_PATH)
     const route: WebRoute = {
       kind: 'prefix',

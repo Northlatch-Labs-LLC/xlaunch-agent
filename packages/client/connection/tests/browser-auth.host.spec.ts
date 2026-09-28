@@ -3,7 +3,7 @@
 import { createHmac } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CredentialProvider } from '@xlaunch/credentials'
-import { BrowserAuth } from '../src/browser-auth.ts'
+import { BrowserAuth, gatewaySessionValidator } from '../src/browser-auth.ts'
 import type { ConnectionIndexRequest, ConnectionIndexResponse } from '../src/rpc.ts'
 import { RecordCredentials } from './browser-credentials.ts'
 
@@ -246,5 +246,83 @@ describe('BrowserAuth', () => {
 
     await expect(createAuth(new RecordCredentials(), Number.MAX_SAFE_INTEGER))
       .rejects.toThrow(/safe timestamp range/u)
+  })
+})
+
+describe('BrowserAuth access exchange', () => {
+  afterEach(() => { vi.unstubAllGlobals() })
+
+  it('exchanges a live gateway session for the persistent cookie and a clean redirect', async () => {
+    const store = new RecordCredentials()
+    const validator = vi.fn(async (token: string) => token === 'gateway-session')
+    const auth = await BrowserAuth.create({}, credentials(store), 30, { accessValidator: validator })
+    const res = response()
+    const served = await auth.authorizeAccess(request('/auth/access?token=gateway-session'), res.value)
+    expect(served).toBe(false)
+    expect(validator).toHaveBeenCalledWith('gateway-session')
+    expect(res.state.status).toBe(303)
+    expect(res.state.headers?.location).toBe('/')
+    const setCookie = res.state.headers?.['set-cookie'] ?? ''
+    expect(setCookie.startsWith('xlaunch-auth-')).toBe(true)
+    const [name, value] = setCookie.split(';')[0]!.split('=')
+    expect(auth.isAuthenticated(request('/', '127.0.0.1:3080', {
+      cookie: `${name}=${value}`,
+    }))).toBe(true)
+  })
+
+  it('refuses an unknown session without minting a cookie', async () => {
+    const store = new RecordCredentials()
+    const auth = await BrowserAuth.create({}, credentials(store), 30, { accessValidator: async () => false })
+    const res = response()
+    const served = await auth.authorizeAccess(request('/auth/access?token=nope'), res.value)
+    expect(served).toBe(false)
+    expect(res.state.status).toBe(401)
+    expect(res.state.headers?.['set-cookie']).toBeUndefined()
+    expect(res.state.body).toContain('xlaunch.work')
+  })
+
+  it('answers 502 when the identity provider cannot be reached', async () => {
+    const store = new RecordCredentials()
+    const auth = await BrowserAuth.create({}, credentials(store), 30, {
+      accessValidator: async () => { throw new Error('down') },
+    })
+    const res = response()
+    await auth.authorizeAccess(request('/auth/access?token=any'), res.value)
+    expect(res.state.status).toBe(502)
+  })
+
+  it('keeps the access route closed when no validator is configured', async () => {
+    const auth = await createAuth(new RecordCredentials())
+    const res = response()
+    await auth.authorizeAccess(request('/auth/access?token=any'), res.value)
+    expect(res.state.status).toBe(401)
+  })
+
+  it('refuses wrong paths, methods, and duplicate tokens', async () => {
+    const auth = await BrowserAuth.create({}, credentials(new RecordCredentials()), 30, {
+      accessValidator: async () => true,
+    })
+    for (const url of ['/auth/other?token=a', '/auth/access?token=a&token=b']) {
+      const res = response()
+      await auth.authorizeAccess(request(url), res.value)
+      expect(res.state.status).toBe(401)
+    }
+    const post = response()
+    await auth.authorizeAccess(request('/auth/access?token=a', '127.0.0.1:3080', { method: 'POST' }), post.value)
+    expect(post.state.status).toBe(401)
+  })
+
+  it('gatewaySessionValidator accepts a live account and refuses errors', async () => {
+    const fetchMock = vi.fn(async (url: unknown, init?: { headers?: Record<string, string> }) => {
+      expect(String(url)).toBe('https://gw.invalid/customer-api/me')
+      if (init?.headers?.authorization === 'Bearer good') {
+        return { ok: true, json: async () => ({ email: 'a@b.c' }) }
+      }
+      return { ok: false, json: async () => ({}) }
+    })
+    vi.stubGlobal('fetch', fetchMock)
+    const validator = gatewaySessionValidator('https://gw.invalid')
+    await expect(validator('good')).resolves.toBe(true)
+    await expect(validator('bad')).resolves.toBe(false)
   })
 })
