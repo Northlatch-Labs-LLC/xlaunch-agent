@@ -6,6 +6,11 @@
  */
 @import 'tailwindcss';
 
+/* Explicit source: consumers reach this stylesheet through their
+   node_modules, and Tailwind v4's automatic detection excludes node_modules
+   trees — without this directive no component class would ever compile. */
+@source './**/*.{ts,tsx}';
+
 @theme inline {
   --color-background: var(--xl-alias-bg-layer-1);
   --color-foreground: var(--xl-alias-label-primary);

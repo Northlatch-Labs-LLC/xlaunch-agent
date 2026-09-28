@@ -115,7 +115,7 @@
 }
 
 .colorSystem {
-  --meter-tint: var(--xl-static-neutral-bluish-400);
+  --meter-tint: var(--xl-static-ink-faint);
 }
 
 .colorTools {

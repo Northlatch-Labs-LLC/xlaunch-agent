@@ -177,6 +177,11 @@ export default defineConfig({
     // browserizes the vendored Cordis Loader's only Node import.
     alias: [
       { find: /^node:module$/, replacement: src('./src/node-module-stub.ts') },
+      // The shadcn surface's stylesheet must reach the Tailwind plugin as a
+      // repository file: its bare specifier resolves through the workspace
+      // symlink into node_modules, which @tailwindcss/vite skips — so nothing
+      // under it (theme, sources, utilities) would ever compile.
+      { find: /^@xlaunch\/client-ui-shadcn\/styles\.css$/, replacement: src('../../packages/client/ui-shadcn/src/styles.css') },
     ],
   },
   define: {
