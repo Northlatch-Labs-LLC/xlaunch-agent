@@ -149,6 +149,25 @@ function stageBundle(options: { from: string; payload: string }): { stage: strin
   }
   const selfShortName = manifest.name.split('/')[1]
 
+  // Version fence: the payload tree is a built artifact that only
+  // scripts/payload.mjs refreshes, and bundling a stale one ships old code
+  // inside a new version number. Members on the family version line — those
+  // with a family-version tarball in the pack directory — must match the seed
+  // exactly. Packages on their own version line (the cordis vendor forks, the
+  // landlock addon) are exempt: an old number there is their normal version,
+  // not staleness.
+  const stale: string[] = []
+  const familyDir = join(closure, '@xlaunch')
+  for (const member of listDirectory(familyDir)) {
+    if (member === selfShortName) continue
+    if (!existsSync(join(options.from, `xlaunch-${member}-${manifest.version}.tgz`))) continue
+    const pkg = readManifest(familyDir, member)
+    if (pkg?.version !== manifest.version) stale.push(`@xlaunch/${member}@${String(pkg?.version ?? 'none')}`)
+  }
+  if (stale.length > 0) {
+    throw new Error(`payload closure is stale (${stale.length} members not at ${manifest.version}, e.g. ${stale.slice(0, 3).join(', ')}); run apps/desktop: npm run payload first`)
+  }
+
   // Copy the payload closure whole: every scope, every unscoped package.
   for (const entry of listDirectory(closure)) {
     if (entry.startsWith('.')) continue

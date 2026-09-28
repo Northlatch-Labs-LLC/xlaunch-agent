@@ -30,12 +30,14 @@ COPY chat-preset.yml /tmp-chat-preset.yml
 # npm 12 skips lifecycle scripts of new dependencies by default; the bundle is
 # built for that — node-pty and koffi ship their platform prebuilds inside.
 RUN printf '{"name":"xlaunch-hosted","private":true}\n' > package.json \
-  && npm install --no-audit --no-fund @xlaunch/cli@0.2.0-beta.2
+  && npm install --no-audit --no-fund @xlaunch/cli@0.2.0-beta.3
 
 # The workspace seeds two selectable directories: the picker lists directories
 # only, so an empty workspace root gives the public flow nothing to choose.
 # The chat preset lands in the user preset dir and becomes the default a
-# session mounts when it names none — chat only, no tool rows.
+# session mounts when it names none — chat only, no tool rows. The presets
+# directory is resolved through Node because the bundle installs the family
+# nested inside the cli package, not hoisted at the top level.
 WORKDIR /harness
 RUN mkdir -p /workspace/harness /workspace/playground /home/agent/.agent-presets/chat \
   && printf '%s\n' \
@@ -45,11 +47,10 @@ RUN mkdir -p /workspace/harness /workspace/playground /home/agent/.agent-presets
     > /workspace/harness/README.md \
   && printf '%s\n' '# Playground' '' 'A scratch directory for trying the public chat.' \
     > /workspace/playground/README.md \
-  && rm -rf /harness/node_modules/@xlaunch/agent-presets/presets/minimal \
-           /harness/node_modules/@xlaunch/agent-presets/presets/power \
-           /harness/node_modules/@xlaunch/agent-presets/presets/ptc \
-           /harness/node_modules/@xlaunch/agent-presets/presets/cordis \
-  && cp /tmp-chat-preset.yml /harness/node_modules/@xlaunch/agent-presets/presets/standard/agent.cordis.yml \
+  && PRESETS="$(node -p "require.resolve('@xlaunch/agent-presets/package.json', { paths: ['/harness/node_modules/@xlaunch/cli/lib/bin.js'] }).slice(0, -'/package.json'.length)")/presets" \
+  && rm -rf "$PRESETS/minimal" "$PRESETS/power" "$PRESETS/ptc" "$PRESETS/cordis" \
+  && mkdir -p "$PRESETS/standard" \
+  && cp /tmp-chat-preset.yml "$PRESETS/standard/agent.cordis.yml" \
   && rm /tmp-chat-preset.yml \
   && chown -R agent:agent /harness /workspace /home/agent
 
