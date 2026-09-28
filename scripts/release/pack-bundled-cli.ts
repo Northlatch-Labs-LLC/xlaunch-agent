@@ -55,7 +55,8 @@ const VARIANT_ABI = new Set(['gnu', 'msvc'])
  */
 function shipsVariant(name: string): boolean {
   const tokens = name.slice(name.lastIndexOf('/') + 1).split('-')
-  if (VARIANT_ABI.has(tokens[tokens.length - 1])) tokens.pop()
+  const last = tokens.at(-1)
+  if (last !== undefined && VARIANT_ABI.has(last)) tokens.pop()
   const arch = tokens.pop()
   const os = tokens.pop()
   return os !== undefined && arch !== undefined && VARIANT_OS.has(os) && VARIANT_ARCH.has(arch)
@@ -76,10 +77,11 @@ function listDirectory(directory: string): string[] {
  */
 function findCliTarball(from: string): string {
   const candidates = listDirectory(from).filter(name => /^xlaunch-cli-\d.*\.tgz$/.test(name))
-  if (candidates.length !== 1) {
+  const candidate = candidates[0]
+  if (candidates.length !== 1 || candidate === undefined) {
     throw new Error(`expected exactly one packed cli tarball in ${from}, found ${candidates.length}; run the family pack first`)
   }
-  return join(resolve(from), candidates[0])
+  return join(resolve(from), candidate)
 }
 
 /**
@@ -143,6 +145,7 @@ function stageBundle(options: { from: string; payload: string }): { stage: strin
     name: string
     version: string
     dependencies?: Record<string, string>
+    bundleDependencies?: string[]
   }
   const selfShortName = manifest.name.split('/')[1]
 
