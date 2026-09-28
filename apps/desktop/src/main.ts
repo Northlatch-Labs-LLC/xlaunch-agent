@@ -128,7 +128,7 @@ function createWindow(url: string): void {
     minWidth: 900,
     minHeight: 600,
     title: 'Xlaunch',
-    backgroundColor: '#f5f5f4',
+    backgroundColor: '#f4f0e8',
     titleBarStyle: process.platform === 'darwin' ? 'hiddenInset' : 'default',
     // An in-memory session. Every launch starts a new harness on a free port
     // with a new launch token, and its sign-in cookie is named after that
