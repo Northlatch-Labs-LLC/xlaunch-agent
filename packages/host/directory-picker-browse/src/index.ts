@@ -38,6 +38,20 @@ function ancestryCrumbs(target: string): DirectoryEntry[] {
 }
 
 /**
+ * Ancestry chain cut at `root` inclusive: the breadcrumb rows of a scoped
+ * listing. The caller has already proved `target` inside `root`, so the walk
+ * always finds the cut; a defensive miss (a race between fence and read)
+ * falls back to the single root crumb rather than exposing anything above.
+ */
+function scopedCrumbs(target: string, root: string): DirectoryEntry[] {
+  const crumbs = ancestryCrumbs(target)
+  const cut = crumbs.findIndex(crumb => crumb.path === root)
+  return cut === -1
+    ? [{ name: basename(root) === '' ? root : basename(root), path: root, hidden: false }]
+    : crumbs.slice(cut)
+}
+
+/**
  * True when the path names one fixed filesystem location regardless of
  * process state: POSIX-absolute on POSIX; on Windows only drive-qualified
  * (`C:\…`) or complete UNC (`\\server\share…`) forms. Rooted drive-less
@@ -181,6 +195,13 @@ async function directoryRow(
 export interface Config {
   /** Complete-result bound of one listing level; see {@link BrowseDirectoryPicker.Config}. */
   maxEntries: number
+  /**
+   * Containment root: an absolute path the picker opens at and can never
+   * navigate above. A hosted deployment points this at the workspace it
+   * presents; unset keeps whole-filesystem scope (the seam's recorded
+   * default for installed apps).
+   */
+  root?: string
 }
 
 /** The `ctx.directoryPicker` browse implementation (stable capability object per service life). */
@@ -194,6 +215,9 @@ export default class BrowseDirectoryPicker extends DirectoryPicker {
    */
   static Config: z<Config> = z.object({
     maxEntries: z.natural().min(1).default(1000),
+    // Schemastery object fields are optional unless required; an absent root
+    // leaves whole-filesystem scope.
+    root: z.string(),
   })
 
   private readonly browseCapability: DirectoryPickerCapability = {
@@ -214,6 +238,30 @@ export default class BrowseDirectoryPicker extends DirectoryPicker {
     return this.browseCapability
   }
 
+  /**
+   * The containment root as a resolved path, or undefined for
+   * whole-filesystem scope. Computed once: `root` arriving as a relative
+   * string would otherwise rebase per call.
+   */
+  private get scopedRoot(): string | undefined {
+    return this.config.root === undefined ? undefined : resolve(this.config.root)
+  }
+
+  /**
+   * Refuse paths outside the scoped root (the root itself passes). A symlink
+   * target escaping the root is caught by the same prefix fence because the
+   * wire path, not the link identity, is what a client navigates.
+   * @param target - resolved candidate path.
+   * @param root - the containment root, when scoped.
+   * @param kind - the operation's DirectoryPickerError kind.
+   * @param what - the operation phrase for the message.
+   */
+  private assertInsideScope(target: string, root: string | undefined, kind: 'directory-unreadable' | 'directory-create-failed', what: string): void {
+    if (root === undefined) return
+    if (target === root || target.startsWith(root.endsWith(posix.sep) ? root : root + posix.sep)) return
+    throw new DirectoryPickerError(kind, target, `cannot ${what} ${target}: outside the configured root ${root}`)
+  }
+
   private async list(path?: string, signal?: AbortSignal): Promise<DirectoryListing> {
     const home = homedir()
     // The seam contract takes fully qualified paths only; resolve() would
@@ -222,7 +270,9 @@ export default class BrowseDirectoryPicker extends DirectoryPicker {
     if (path !== undefined && !fullyQualified(path)) {
       throw new DirectoryPickerError('directory-unreadable', path, `cannot list "${path}": not a fully qualified path`)
     }
-    const target = resolve(path ?? home)
+    const root = this.scopedRoot
+    const target = resolve(path ?? root ?? home)
+    this.assertInsideScope(target, root, 'directory-unreadable', 'list')
     // Stream the level (opendir, one dirent at a time) into a name-sorted
     // window of maxEntries + 1 candidates: memory stays bounded no matter how
     // many children the directory holds, the window keeps the name-sorted
@@ -293,7 +343,14 @@ export default class BrowseDirectoryPicker extends DirectoryPicker {
       }
       entries.push(row)
     }
-    return { path: target, home, crumbs: ancestryCrumbs(target), entries, truncated }
+    // Breadcrumbs stop at the scoped root when one is configured: the fence
+    // above already proved the target inside it, so the root crumb is the
+    // first row and nothing above it is offered as a jump target. With scope,
+    // the client's "Home" concept is the root itself.
+    const crumbs = root === undefined
+      ? ancestryCrumbs(target)
+      : scopedCrumbs(target, root)
+    return { path: target, home: root ?? home, crumbs, entries, truncated }
   }
 
   private async createDirectory(path: string, name: string): Promise<string> {
@@ -303,6 +360,7 @@ export default class BrowseDirectoryPicker extends DirectoryPicker {
       throw new DirectoryPickerError('directory-create-failed', path, `cannot create under "${path}": not a fully qualified parent path`)
     }
     const parent = resolve(path)
+    this.assertInsideScope(parent, this.scopedRoot, 'directory-create-failed', 'create under')
     // The backend owns segment validation; the Remote controller also refuses
     // invalid wire input, but direct service consumers must hit the same fence.
     if (name.trim() === '' || name === '.' || name === '..' || /[/\\]/.test(name)) {

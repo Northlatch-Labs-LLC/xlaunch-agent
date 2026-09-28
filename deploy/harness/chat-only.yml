@@ -76,3 +76,9 @@
       as pure reasoning reaches.
     personaSuffix: >-
       Keep every answer short. One idea per answer.
+
+# The workspace browser presents /workspace and nothing above it: the browsing
+# stays (it presents the harness), the host account's own memory does not.
+- id: directory-picker
+  config:
+    root: /workspace

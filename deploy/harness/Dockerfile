@@ -18,10 +18,20 @@ COPY chat-only.yml /chat-only.yml
 RUN npm install --no-audit --no-fund
 
 # The harness tree moves to its durable home; HOME carries the credential
-# store (the 30-day browser-auth secret) and lands on a named volume.
+# store (the 30-day browser-auth secret) and lands on a named volume. The
+# workspace seeds two selectable directories: the picker lists directories
+# only, so an empty workspace root gives the public flow nothing to choose.
 WORKDIR /harness
 RUN cp -a /payload/node_modules ./node_modules \
-  && mkdir -p /workspace && chown -R agent:agent /harness /workspace /home/agent
+  && mkdir -p /workspace/harness /workspace/playground \
+  && printf '%s\n' \
+    '# Xlaunch Harness — public chat' '' \
+    'This directory is the presented workspace. Chat runs against the Xlaunch' \
+    'Gateway on a fixed wallet; tools and orchestration ship with the app.' \
+    > /workspace/harness/README.md \
+  && printf '%s\n' '# Playground' '' 'A scratch directory for trying the public chat.' \
+    > /workspace/playground/README.md \
+  && chown -R agent:agent /harness /workspace /home/agent
 
 USER agent
 WORKDIR /workspace
