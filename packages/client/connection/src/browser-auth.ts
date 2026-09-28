@@ -69,19 +69,21 @@ const ACCESS_VALIDATION_TIMEOUT_MS = 10_000
 
 /**
  * Build an access validator against an Xlaunch Gateway: a token is accepted
- * when the Gateway's customer API answers that it names an account.
+ * when the Gateway's customer API answers that it names a live account.
  * @param gatewayUrl - the Gateway's public origin.
  * @returns the validator.
  */
-export function gatewaySessionValidator(gatewayUrl: string): AccessValidator {
+export function gatewayAccessValidator(gatewayUrl: string): AccessValidator {
   return async (token) => {
-    const response = await fetch(new URL('customer-api/me', gatewayUrl), {
-      headers: { authorization: `Bearer ${token}` },
+    const response = await fetch(new URL('customer-api/harness-verify', gatewayUrl), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token }),
       signal: AbortSignal.timeout(ACCESS_VALIDATION_TIMEOUT_MS),
     })
     if (!response.ok) return false
-    const body = await response.json() as { email?: unknown }
-    return typeof body.email === 'string' && body.email !== ''
+    const body = await response.json() as { ok?: unknown; email?: unknown }
+    return body.ok === true && typeof body.email === 'string' && body.email !== ''
   }
 }
 

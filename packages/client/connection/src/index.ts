@@ -8,7 +8,7 @@ import type { WebRoute } from '@xlaunch/host-webserver'
 import { API_PATH } from './api-path.ts'
 import { bridge, DEFAULT_MAX_REQUEST_BODY_BYTES } from './http-bridge.ts'
 import { assertTrustedAuthority } from './api-request-trust.ts'
-import { ACCESS_PATH, BrowserAuth, gatewaySessionValidator } from './browser-auth.ts'
+import { ACCESS_PATH, BrowserAuth, gatewayAccessValidator } from './browser-auth.ts'
 import { HostConnectionService } from './rpc-host.ts'
 import { ConnectionRecoveryConfigSchema, resolveConnectionConfig, type ConnectionRecoveryConfig } from './recovery-config.ts'
 
@@ -122,7 +122,7 @@ export async function apply(ctx: Context, config?: ConnectionConfig): Promise<vo
   assertImageBodyCapacity(ctx, maxRequestBodyBytes)
   const accessGatewayUrl = config?.accessGatewayUrl
   const accessValidator = accessGatewayUrl !== undefined && accessGatewayUrl !== ''
-    ? gatewaySessionValidator(accessGatewayUrl)
+    ? gatewayAccessValidator(accessGatewayUrl)
     : undefined
   const connection = new HostConnectionService(
     ctx,

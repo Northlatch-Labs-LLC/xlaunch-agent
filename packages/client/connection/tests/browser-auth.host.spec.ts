@@ -3,7 +3,7 @@
 import { createHmac } from 'node:crypto'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CredentialProvider } from '@xlaunch/credentials'
-import { BrowserAuth, gatewaySessionValidator } from '../src/browser-auth.ts'
+import { BrowserAuth, gatewayAccessValidator } from '../src/browser-auth.ts'
 import type { ConnectionIndexRequest, ConnectionIndexResponse } from '../src/rpc.ts'
 import { RecordCredentials } from './browser-credentials.ts'
 
@@ -312,16 +312,18 @@ describe('BrowserAuth access exchange', () => {
     expect(post.state.status).toBe(401)
   })
 
-  it('gatewaySessionValidator accepts a live account and refuses errors', async () => {
-    const fetchMock = vi.fn(async (url: unknown, init?: { headers?: Record<string, string> }) => {
-      expect(String(url)).toBe('https://gw.invalid/customer-api/me')
-      if (init?.headers?.authorization === 'Bearer good') {
-        return { ok: true, json: async () => ({ email: 'a@b.c' }) }
+  it('gatewayAccessValidator accepts a live account and refuses errors', async () => {
+    const fetchMock = vi.fn(async (url: unknown, init?: { method?: string; body?: string }) => {
+      expect(String(url)).toBe('https://gw.invalid/customer-api/harness-verify')
+      expect(init?.method).toBe('POST')
+      const parsed = JSON.parse(init?.body ?? '{}') as { token?: string }
+      if (parsed.token === 'good') {
+        return { ok: true, json: async () => ({ ok: true, email: 'a@b.c' }) }
       }
       return { ok: false, json: async () => ({}) }
     })
     vi.stubGlobal('fetch', fetchMock)
-    const validator = gatewaySessionValidator('https://gw.invalid')
+    const validator = gatewayAccessValidator('https://gw.invalid')
     await expect(validator('good')).resolves.toBe(true)
     await expect(validator('bad')).resolves.toBe(false)
   })
