@@ -4,9 +4,12 @@
   - button "Session log":
     - text: Session log
     - img
+  - button "Workbench":
+    - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Session"
 - navigation "Turn navigation":
   - button "Jump to turn 1"
   - button "Jump to turn 2"
@@ -62,8 +65,8 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current auto":
-  - text: auto
+- button "Select model, current xlaunch/auto":
+  - text: xlaunch/auto
   - img
 - button "Send message" [disabled]
 - text: 1 turns · 2 steps LLM {{duration}} · Tool call {{duration}} TTFT avg {{duration}} · {{throughput}} tok/s Cache hit 98% Input 15.8K tok · Output 135 tok

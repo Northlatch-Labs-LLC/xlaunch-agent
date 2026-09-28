@@ -6,9 +6,12 @@
   - button "Session log":
     - text: Session log
     - img
+  - button "Workbench":
+    - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Session"
 - group "Command input": /goal Keep the composer context panels aligned
 - 'button "goal Goal created Status: active Objective: Keep the composer context panels aligned Rounds: 0/256 Activation: armed Commands: /goal edit <objective>, /goal pause, /goal clear"':
   - img
@@ -26,6 +29,10 @@
   - img
   - img
   - text: Context injection @xlaunch/system-prompt
+- button "Context injection time-context":
+  - img
+  - img
+  - text: Context injection time-context
 - paragraph: partial
 - status: Deep diving...
 - region "To-dos":
@@ -45,7 +52,7 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current auto":
-  - text: auto
+- button "Select model, current xlaunch/auto":
+  - text: xlaunch/auto
   - img
 - button "Stop generating"

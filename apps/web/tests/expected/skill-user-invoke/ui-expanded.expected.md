@@ -6,9 +6,12 @@
   - button "Session log":
     - text: Session log
     - img
+  - button "Workbench":
+    - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Session"
 - button "System prompt":
   - img
   - img
@@ -27,6 +30,10 @@
   - img
   - img
   - text: Context injection user-invoke-demo
+- button "Context injection time-context":
+  - img
+  - img
+  - text: Context injection time-context
 - paragraph: USER_INVOKE_REPLY acknowledged; following the injected skill.
 - button "Copy":
   - img
@@ -46,8 +53,8 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current Xlaunch Auto":
-  - text: Xlaunch Auto
+- button "Select model, current xlaunch/auto":
+  - text: xlaunch/auto
   - img
 - button "0% of context used"
 - button "Send message" [disabled]

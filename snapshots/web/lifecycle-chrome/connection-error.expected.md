@@ -1,3 +1,5 @@
+- link "Add credits":
+  - /url: https://xlaunch.work/account
 - button "Settings":
   - img
   - text: Settings

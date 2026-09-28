@@ -4,15 +4,42 @@
     - button "通用设置":
       - img
       - text: 通用设置
+    - button "外观":
+      - img
+      - text: 外观
     - button "模型":
       - img
       - text: 模型
+    - button "浏览器使用":
+      - img
+      - text: 浏览器使用
     - button "插件":
       - img
       - text: 插件
     - button "Agent 预设":
       - img
       - text: Agent 预设
+    - button "MCP 服务器":
+      - img
+      - text: MCP 服务器
+    - button "技能":
+      - img
+      - text: 技能
+    - button "命令":
+      - img
+      - text: 命令
+    - button "钩子":
+      - img
+      - text: 钩子
+    - button "记忆":
+      - img
+      - text: 记忆
+    - button "子代理":
+      - img
+      - text: 子代理
+    - button "用量统计":
+      - img
+      - text: 用量统计
   - button "打开配置文件"
   - button "关闭":
     - img
@@ -49,6 +76,16 @@
         - img
         - text: 查看
       - 'button "复制: 极简模式"':
+        - img
+        - text: 复制
+    - listitem:
+      - 'button "设为默认: Power mode"':
+        - text: Power mode 内置 Everything in Standard mode plus str_replace_editor for targeted file edits, instead of rewriting a whole file to change one line. The larger tool catalog makes every request's prompt longer.
+        - code: power
+      - 'button "查看: Power mode"':
+        - img
+        - text: 查看
+      - 'button "复制: Power mode"':
         - img
         - text: 复制
     - listitem:

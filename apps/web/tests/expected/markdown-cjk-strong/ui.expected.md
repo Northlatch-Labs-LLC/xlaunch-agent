@@ -4,9 +4,12 @@
   - button "Session log":
     - text: Session log
     - img
+  - button "Workbench":
+    - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Session"
 - text: Render adjacent CJK strong emphasis. {{clock}}
 - button "Copy":
   - img
@@ -54,8 +57,8 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current Xlaunch Auto":
-  - text: Xlaunch Auto
+- button "Select model, current xlaunch/auto":
+  - text: xlaunch/auto
   - img
 - button "Send message" [disabled]
 - text: 1 turns · 1 steps LLM {{duration}}
