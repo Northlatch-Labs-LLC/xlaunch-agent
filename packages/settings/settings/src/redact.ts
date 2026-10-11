@@ -15,13 +15,16 @@ import type z from '@xlaunch/schemastery'
  */
 interface SchemaNode {
   type?: string
-  meta?: { role?: unknown }
+  /** The metadata the structural checks read; each field is narrowed on use. */
+  meta?: { role?: unknown; required?: unknown; pattern?: unknown }
   /** `object` properties, keyed by property name. */
   dict?: Record<string, SchemaNode>
   /** `dict`/`array` element schema, and the schema a `transform` wraps. */
   inner?: SchemaNode
   /** `union`, `intersect` and `tuple` member schemas. */
   list?: SchemaNode[]
+  /** The fixed value of a `const` node. */
+  value?: unknown
 }
 
 /**
@@ -62,6 +65,71 @@ function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value)
 }
 
+/**
+ * Whether this node's structure admits the value, judged without running any
+ * resolver: every check is a relaxation of the resolver's own throw conditions,
+ * so a value a member schema accepts in resolution also admits structurally.
+ * Nodes the structure cannot judge (intersect, lazy, unknown types) admit
+ * nothing, which can only shrink the candidate set of {@link unionBranchOf} and
+ * end in the whole-value withholding — never in a wrong per-field walk.
+ */
+function structurallyAdmits(node: SchemaNode | undefined, value: unknown, seen: Set<SchemaNode>): boolean {
+  if (node === undefined) return false
+  if (seen.has(node)) return true
+  seen.add(node)
+  try {
+    switch (node.type) {
+      case 'const': return deepEquals(value, node.value)
+      case 'string': {
+        if (typeof value !== 'string') return false
+        const pattern = node.meta?.pattern
+        if (isRecord(pattern) && typeof pattern.source === 'string') {
+          if (!new RegExp(pattern.source, typeof pattern.flags === 'string' ? pattern.flags : undefined).test(value)) return false
+        }
+        return true
+      }
+      case 'number': return typeof value === 'number'
+      case 'boolean': return typeof value === 'boolean'
+      case 'object': {
+        if (!isRecord(value)) return false
+        return Object.entries(node.dict ?? {}).every(([key, child]) => {
+          const entry = value[key]
+          // A required property refuses null and absent input before its own
+          // resolver runs; anything else inherits the container's admission.
+          if (entry === undefined || entry === null) return child.meta?.required !== true
+          return structurallyAdmits(child, entry, seen)
+        })
+      }
+      case 'dict':
+        return isRecord(value) && Object.values(value).every(entry => structurallyAdmits(node.inner, entry, seen))
+      case 'array':
+        return Array.isArray(value) && value.every(entry => structurallyAdmits(node.inner, entry, seen))
+      case 'union':
+        return node.list?.some(member => structurallyAdmits(member, value, seen)) === true
+      // A transform accepts exactly what the schema it wraps accepts; the walk
+      // itself still refuses a transform, whose output is the callback's shape.
+      case 'transform': return structurallyAdmits(node.inner, value, seen)
+      default: return false
+    }
+  } finally {
+    seen.delete(node)
+  }
+}
+
+/** Whether two JSON-shaped values are equal, for `const` discrimination. */
+function deepEquals(left: unknown, right: unknown): boolean {
+  return JSON.stringify(left) === JSON.stringify(right)
+}
+
+/**
+ * The one union member whose structure admits the value, or undefined when zero
+ * or several do — the walker then cannot tell which branch a value took.
+ */
+function unionBranchOf(node: SchemaNode, value: unknown): SchemaNode | undefined {
+  const admitting = (node.list ?? []).filter(member => structurallyAdmits(member, value, new Set()))
+  return admitting.length === 1 ? admitting[0] : undefined
+}
+
 function walk(node: SchemaNode | undefined, value: unknown, path: string[], secrets: RedactedSecret[]): unknown {
   if (node === undefined) return value
   if (node.meta?.role === 'secret') {
@@ -98,10 +166,23 @@ function walk(node: SchemaNode | undefined, value: unknown, path: string[], secr
       if (!Array.isArray(value)) return value
       return value.map((entry, index) => walk(node.inner, entry, [...path, String(index)], secrets))
     }
+    case 'union': {
+      // The redactor never runs a resolver, so it cannot ask a union which
+      // branch a value took. When the structure leaves exactly one candidate,
+      // the branch is known and the walk descends into it; anything ambiguous
+      // falls through to the whole-value rule below.
+      if (declaresSecret(node)) {
+        const branch = unionBranchOf(node, value)
+        if (branch !== undefined) return walk(branch, value, path, secrets)
+        secrets.push({ path, set: value !== undefined })
+        return undefined
+      }
+      return value
+    }
     default:
-      // A union, intersection, tuple or transform does not say which branch a
-      // value took, so a secret declared anywhere beneath one cannot be removed
-      // field by field. The whole value is withheld and recorded as one secret
+      // An intersection, tuple, or transform does not say which shape a value
+      // took, so a secret declared anywhere beneath one cannot be removed field
+      // by field. The whole value is withheld and recorded as one secret
       // position: a form loses a field it could have shown, and no secret
       // crosses the wire.
       if (declaresSecret(node)) {
@@ -115,11 +196,15 @@ function walk(node: SchemaNode | undefined, value: unknown, path: string[], secr
 /**
  * Remove every `role('secret')` field a schema declares from a value. The
  * walker follows `object`, `dict`, and `array` containers, and removes a secret
- * declared on a field reachable through them. A union, intersection, tuple or
- * transform that declares a secret anywhere beneath it is withheld whole and
- * recorded as one secret position, because the walker cannot tell which branch
- * a value took; model a secret on a plain field to keep its siblings visible.
- * The input is never mutated.
+ * declared on a field reachable through them. A union descends into the one
+ * member whose structure admits the value — judged on the schema alone, never
+ * by running a resolver — so a secret beneath a discriminated union is removed
+ * field by field. When no member, or several, admit the value; when the
+ * matching member is itself a transform; or when a secret sits beneath an
+ * intersection, tuple, or transform, the whole value is withheld and recorded
+ * as one secret position, because the walker cannot tell which shape the value
+ * took; model a secret on a plain field to keep its siblings visible. The
+ * input is never mutated.
  * @param schema - live schemastery schema describing the value.
  * @param value - the value to strip; `undefined` yields an empty record with
  *   object-property secret slots still enumerated.

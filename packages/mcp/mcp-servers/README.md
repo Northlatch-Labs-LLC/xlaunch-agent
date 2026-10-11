@@ -107,7 +107,7 @@ No direct invalidation; the mounted bridge owns every request-prefix change, and
 
 <a id="known-limitations-and-deferred-work"></a>
 
-- **Connection values are stored unredacted** — the `mcp-client` schema declares no `role('secret')` field, so `env` and `headers` values ride the settings document and its redacted views verbatim; they are local-file data, not credential references.
+- **Connection values are stored in clear in the settings document** — the `env` and `headers` values are `role('secret')` fields, so every redacted settings view (every wire surface) withholds them and enumerates their positions; the Host document itself and the plugin's mounted connection read the real values. A redacted view is therefore not a backup: a surface can replace a value but never read it back.
 - **`enabled` is a settings-level fact** — a cordis.yml row of `@xlaunch/mcp-client` itself has no `enabled` field; deployment-mounted servers are toggled by patching the row, not through this section.
 - **Remount is dispose-then-mount** — toggling or editing an enabled entry drops its live connection and tools before the replacement connects; there is no overlapping-generation handoff.
 

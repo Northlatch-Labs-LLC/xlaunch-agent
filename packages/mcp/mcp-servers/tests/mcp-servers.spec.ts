@@ -407,6 +407,35 @@ describe('the status read and its invalidation', () => {
   })
 })
 
+describe('redacted settings views', () => {
+  it('withholds env and header values while keeping the connection metadata', async () => {
+    const { settings } = await boot({
+      [MCP_SERVERS_SETTINGS_NAMESPACE]: {
+        servers: [
+          { enabled: true, connection: { transport: 'stdio', serverName: 'a', command: 'run-a', env: { GH_TOKEN: 'sekrit' } } },
+          { connection: { transport: 'streamable-http', serverName: 'b', url: 'http://localhost:3000/mcp', headers: { Authorization: 'Bearer tok' } } },
+        ],
+      },
+    })
+    const [descriptor] = settings.describe({ redactSecrets: true })
+    const servers = (descriptor?.value as { servers: Array<{ connection: Record<string, unknown> }> }).servers
+    expect(servers[0]!.connection).toMatchObject({ serverName: 'a', command: 'run-a' })
+    expect(servers[0]!.connection.env).toEqual({})
+    expect(servers[1]!.connection).toMatchObject({ serverName: 'b', url: 'http://localhost:3000/mcp' })
+    expect(servers[1]!.connection.headers).toEqual({})
+    expect(JSON.stringify(descriptor)).not.toContain('sekrit')
+    expect(JSON.stringify(descriptor)).not.toContain('Bearer tok')
+    // Every removed value is enumerated, addressed by its path.
+    expect(descriptor?.secrets).toEqual([
+      { path: ['servers', '0', 'connection', 'env', 'GH_TOKEN'], set: true },
+      { path: ['servers', '1', 'connection', 'headers', 'Authorization'], set: true },
+    ])
+    // The Host-facing read keeps the real values the plugin mounts with.
+    const [verbatim] = settings.describe()
+    expect(JSON.stringify(verbatim)).toContain('sekrit')
+  })
+})
+
 describe('validation and teardown', () => {
   it('refuses a write that duplicates a server name and keeps the last good list', async () => {
     const { settings, controller } = await boot({

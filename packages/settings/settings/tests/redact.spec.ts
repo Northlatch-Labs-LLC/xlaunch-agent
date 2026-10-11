@@ -96,26 +96,54 @@ describe('redactSecrets', () => {
     ])
   })
 
-  it('withholds a whole value whose secret sits behind a union, intersection or transform', () => {
+  it('descends into the one union member whose structure admits the value', () => {
+    const Route = z.object({
+      route: z.union([
+        z.object({ kind: z.const('local'), token: z.string().role('secret'), dir: z.string().required() }),
+        z.object({ kind: z.const('remote'), url: z.string().required() }),
+      ]),
+    })
+    const { value, secrets } = redactSecrets(Route as z<never>, {
+      route: { kind: 'local', token: 'hidden', dir: '/tmp' },
+    })
+    // Only the secret is gone; the sibling fields of the matching branch stay.
+    expect(value).toEqual({ route: { kind: 'local', dir: '/tmp' } })
+    expect(secrets).toEqual([{ path: ['route', 'token'], set: true }])
+  })
+
+  it('descends into a union member through the transform it wraps, then withholds the transform whole', () => {
     const Behind = z.object({
-      route: z.union([z.object({ token: z.string().role('secret') }), z.string()]),
+      shaped: z.union([
+        z.transform(z.object({ pin: z.string().role('secret') }), value => value),
+        z.string(),
+      ]),
+    })
+    const { value, secrets } = redactSecrets(Behind as z<never>, { shaped: { pin: 'hidden' } })
+    // The transform's output is the callback's shape, which the walker cannot
+    // know, so the matched member is withheld whole rather than walked.
+    expect(value).toEqual({})
+    expect(secrets).toEqual([{ path: ['shaped'], set: true }])
+  })
+
+  it('withholds a whole value when a union branch is ambiguous or opaque', () => {
+    const Behind = z.object({
+      // Both members admit {key: string}: one names it a secret, one does not.
+      ambiguous: z.union([z.object({ key: z.string().role('secret') }), z.object({ key: z.string() })]),
+      // An intersection never says which member contributed a field.
       both: z.intersect([z.object({ key: z.string().role('secret') }), z.object({ url: z.string() })]),
-      shaped: z.transform(z.object({ pin: z.string().role('secret') }), value => value),
       plain: z.union([z.string(), z.number()]),
     })
     const { value, secrets } = redactSecrets(Behind as z<never>, {
-      route: { token: 'hidden' },
+      ambiguous: { key: 'hidden' },
       both: { key: 'hidden', url: 'https://x' },
-      shaped: { pin: 'hidden' },
       plain: 'shown',
     })
     // A union with no secret beneath it still passes through.
     expect(value).toEqual({ plain: 'shown' })
     expect(JSON.stringify(value)).not.toContain('hidden')
     expect(secrets).toEqual([
-      { path: ['route'], set: true },
+      { path: ['ambiguous'], set: true },
       { path: ['both'], set: true },
-      { path: ['shaped'], set: true },
     ])
   })
 

@@ -110,13 +110,20 @@ const Reconnect: z<ReconnectConfig> = z.object({
   maxAttempts: z.number().step(1).min(1).max(Number.MAX_SAFE_INTEGER).default(RECONNECT_DEFAULTS.maxAttempts),
 })
 
+/**
+ * Map whose keys are visible and whose values are credentials (`AUTH=…` env
+ * pairs, `Authorization: …` headers). The `secret` role removes every value
+ * from redacted settings views while the plugin itself reads real values.
+ */
+const SecretValues = z.dict(z.string().required().role('secret'))
+
 export const Config = z.union([
   z.object({
     transport: z.const('stdio'),
     serverName: z.string().required().pattern(SERVER_NAME_PATTERN),
     command: z.string().required(),
     args: z.array(String).default([]),
-    env: z.dict(String).default({}),
+    env: SecretValues.default({}),
     cwd: z.string().default(''),
     toolCallTimeoutMs: z.number().default(DEFAULT_TOOL_CALL_TIMEOUT_MS),
     failOnStartupError: z.boolean().default(false),
@@ -126,7 +133,7 @@ export const Config = z.union([
     transport: z.const('streamable-http'),
     serverName: z.string().required().pattern(SERVER_NAME_PATTERN),
     url: z.string().required(),
-    headers: z.dict(String).default({}),
+    headers: SecretValues.default({}),
     toolCallTimeoutMs: z.number().default(DEFAULT_TOOL_CALL_TIMEOUT_MS),
     failOnStartupError: z.boolean().default(false),
     reconnect: Reconnect,
