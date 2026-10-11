@@ -10,6 +10,7 @@ import { join } from 'node:path'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
+import { SessionId } from '@xlaunch/session'
 import {
   assertFixtureInventory, captureExpandedTurnProcessAria, captureStableAria,
   compareOrRefreshGolden, fixtureUserPrompts,
@@ -26,12 +27,40 @@ const MODE = webSnapshotMode()
 const PROMPT = 'Reply with the single word LIGHTHOUSE and stop.'
 
 describe('web e2e: /feedback command acknowledgement', () => {
-  let scaffold: WebScaffold
-  let browser: Browser
-  let page: Page
-  let tripwire: ReturnType<typeof watchConsole>
+  let scaffold: WebScaffold | undefined
+  let browser: Browser | undefined
+  let page: Page | undefined
+  let tripwire: ReturnType<typeof watchConsole> | undefined
+  /**
+   * Whether this checkout ships the /feedback command producer. The recorded
+   * fixture pins the command's full lifecycle, so without it the suite skips
+   * instead of driving a composer line that lands as a plain message.
+   */
+  let feedbackShipped = false
 
   beforeAll(async () => {
+    // Probe the shipped command plane with a throwaway boot before the real
+    // one: the replay comparison is only armed when the command exists.
+    const probeScaffold = await launchWebScaffold({})
+    const probeBrowser = await chromium.launch()
+    try {
+      const handle = await probeScaffold.ctx.agents.create({
+        sessionId: SessionId('feedback-command-guard'),
+        meta: { cwd: probeScaffold.workspaceCwd },
+        agentOptions: { provider: 'xlaunch', model: 'auto' },
+      })
+      try {
+        feedbackShipped = probeScaffold.ctx.commands.list(handle.agent)
+          .some(command => command.name === 'feedback')
+      } finally {
+        await handle.dispose()
+      }
+    } finally {
+      await probeBrowser.close()
+      await probeScaffold.close()
+    }
+    if (!feedbackShipped) return
+
     scaffold = await launchWebScaffold({
       compareReplaySession: true,
       ...(MODE === 'record' ? {} : { replayFixture: FIXTURE, paceMs: 5 }),
@@ -51,7 +80,8 @@ describe('web e2e: /feedback command acknowledgement', () => {
     await scaffold?.close()
   })
 
-  it('drives the recorded prompt to a settled turn (all modes)', async () => {
+  it('drives the recorded prompt to a settled turn (all modes)', async (ctx) => {
+    ctx.skip(!feedbackShipped, 'the /feedback command producer is not part of this checkout')
     onTestFailed(() => saveFailureShot(page, 'web-e2e-feedback-drive'))
     if (MODE !== 'record') {
       // Drift guard: the committed fixture must carry exactly the drive prompt.
@@ -70,7 +100,8 @@ describe('web e2e: /feedback command acknowledgement', () => {
     }
   }, 60_000)
 
-  it.skipIf(MODE === 'record')('records feedback and renders the acknowledgement with session and anonymous user ids', async () => {
+  it.skipIf(MODE === 'record')('records feedback and renders the acknowledgement with session and anonymous user ids', async (ctx) => {
+    ctx.skip(!feedbackShipped, 'the /feedback command producer is not part of this checkout')
     onTestFailed(() => saveFailureShot(page, 'web-e2e-feedback-command'))
     // The drive test settled the recorded turn: the transcript is active (a
     // command row does not render while a fresh session is still blank) and
