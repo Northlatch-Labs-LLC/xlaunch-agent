@@ -2,7 +2,7 @@
 // over the real Host Typert Remote flow.
 import { fileURLToPath } from 'node:url'
 import { join } from 'node:path'
-import { readFileSync } from 'node:fs'
+import { existsSync, readFileSync } from 'node:fs'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
 import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
@@ -32,8 +32,12 @@ function profileEntries(path: string): unknown[] {
   return parsed
 }
 
+// The anchored experimental packages are workspace-local and may be absent
+// from a checkout; the panel they serve does not exist without them.
+const teamPackagesPresent = INSTALL_ANCHORS.every(anchor => existsSync(anchor))
+
 describe('Agent Teams panel overlay', () => {
-  it('matches the shipped Host and Web profile layers', () => {
+  it.skipIf(!teamPackagesPresent)('matches the shipped Host and Web profile layers', () => {
     expect(profileEntries(OVERLAY)).toEqual([
       ...profileEntries(HOST_PATCH),
       ...profileEntries(WEB_PATCH),
@@ -41,7 +45,7 @@ describe('Agent Teams panel overlay', () => {
   })
 })
 
-describe('web e2e: Agent Teams panel', () => {
+describe.skipIf(!teamPackagesPresent)('web e2e: Agent Teams panel', () => {
   let scaffold: WebScaffold
   let browser: Browser
   let page: Page
