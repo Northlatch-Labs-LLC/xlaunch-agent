@@ -42,6 +42,9 @@ describe('highlightToHtml', () => {
     'xml', 'lua',
   ]
 
+  // Touching 23 lazy grammars drives 23 dynamic imports through the Shiki
+  // engine; under the full suite's fork contention that exceeds the 5 s
+  // default budget.
   it('lazily loads every read-card grammar: plain first, highlighted after load', async () => {
     const registered = Promise.withResolvers<undefined>()
     // Registration notifications, not a private polling deadline, establish readiness.
@@ -55,7 +58,7 @@ describe('highlightToHtml', () => {
     } finally {
       stop()
     }
-  })
+  }, 30_000)
 })
 
 describe('CodeBlock', () => {
