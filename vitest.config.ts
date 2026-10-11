@@ -132,6 +132,7 @@ const processBoundTests = [
   'packages/llm/llm-gateway/tests/adapter.spec.ts',
   'packages/boot/app-boot/tests/app-boot.spec.ts',
   'packages/workflow/workflow-worker-thread/tests/session.spec.ts',
+  'scripts/change-scope.spec.ts',
 ]
 
 export default defineConfig({

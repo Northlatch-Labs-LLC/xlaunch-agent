@@ -162,7 +162,9 @@ function stageBundle(options: { from: string; payload: string }): { stage: strin
     if (member === selfShortName) continue
     if (!existsSync(join(options.from, `xlaunch-${member}-${manifest.version}.tgz`))) continue
     const pkg = readManifest(familyDir, member)
-    if (pkg?.version !== manifest.version) stale.push(`@xlaunch/${member}@${String(pkg?.version ?? 'none')}`)
+    if (pkg?.version !== manifest.version) {
+      stale.push(`@xlaunch/${member}@${typeof pkg?.version === 'string' ? pkg.version : 'none'}`)
+    }
   }
   if (stale.length > 0) {
     throw new Error(`payload closure is stale (${stale.length} members not at ${manifest.version}, e.g. ${stale.slice(0, 3).join(', ')}); run apps/desktop: npm run payload first`)
@@ -218,7 +220,7 @@ function stageBundle(options: { from: string; payload: string }): { stage: strin
   manifest.dependencies ??= {}
   for (const name of bundled) {
     const pkg = readManifest(bundleRoot, name)
-    const version = String(pkg?.version ?? '')
+    const version = typeof pkg?.version === 'string' ? pkg.version : ''
     if (name.startsWith('@xlaunch/') && name !== '@xlaunch/node-addon-landlock-run') {
       manifest.dependencies[name] = `^${manifest.version}`
     } else {
