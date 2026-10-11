@@ -7,6 +7,22 @@ import type {
 } from '@xlaunch/attachment'
 import { assertNever } from '@xlaunch/util-values'
 
+/**
+ * Flatten a block list to the plain text a provider slot that accepts only a
+ * string requires. Visible text is kept in order, nested tool results are
+ * flattened recursively, and every other block kind contributes nothing.
+ * @param blocks - model-facing content blocks.
+ * @returns concatenated visible text.
+ */
+export function blocksToText(blocks: readonly ContentBlock[]): string {
+  let out = ''
+  for (const block of blocks) {
+    if (block.type === 'text') out += block.text
+    else if (block.type === 'tool-result') out += blocksToText(block.content)
+  }
+  return out
+}
+
 /** Execution-world path that model tools can use to read one normalized attachment. */
 export interface ImageAttachmentAccess {
   /** Absolute path to immutable normalized bytes; callers must treat it as read-only. */

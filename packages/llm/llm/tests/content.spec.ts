@@ -4,6 +4,7 @@ import type { AttachmentStore, ImageMediaType } from '@xlaunch/attachment'
 import {
   ToolCallId,
   contentHasFile,
+  contentHasImage,
   createUserMessage,
   fileHandleText,
   projectFilesToText,
@@ -388,6 +389,22 @@ describe('file projection', () => {
         content: [fileBlock('deep.txt')],
       }],
     }])).toBe(true)
+  })
+
+  it('answers false for a nested tool result carrying no file', () => {
+    expect(contentHasFile([{
+      type: 'tool-result',
+      toolCallId: ToolCallId('call-1'),
+      content: [{ type: 'text', text: 'plain' }],
+    }])).toBe(false)
+  })
+
+  it('answers false for a nested tool result carrying no image', () => {
+    expect(contentHasImage([{
+      type: 'tool-result',
+      toolCallId: ToolCallId('call-1'),
+      content: [{ type: 'text', text: 'plain' }],
+    }])).toBe(false)
   })
 
   it('renders the handle with the read path or the explicit no-path fallback', () => {
