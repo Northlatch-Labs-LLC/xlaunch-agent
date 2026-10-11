@@ -49,6 +49,9 @@ export interface AnthropicAdapterDeps {
  * models the route was never told about. Reasoning-effort metadata is never
  * produced: the Messages API takes no reasoning-effort field, so an
  * effort-bearing request to one of these routes is refused before dispatch.
+ * A declared modality list that is empty resolves to the defaults too,
+ * because the gateway's settings schema materializes an absent `input` array
+ * as empty rather than absent.
  * @param provider - the registered route.
  * @param model - the exact model id.
  * @param profile - the declared model profile, when the model is a declared one.
@@ -64,7 +67,9 @@ export function resolveAnthropicModel(
     provider,
     id: profile.id,
     name: profile.name ?? profile.id,
-    inputModalities: profile.input ?? ANTHROPIC_DEFAULT_INPUT,
+    inputModalities: profile.input === undefined || profile.input.length === 0
+      ? ANTHROPIC_DEFAULT_INPUT
+      : profile.input,
     context: { contextWindow: profile.contextWindow ?? ANTHROPIC_DEFAULT_CONTEXT_WINDOW },
     defaultMaxTokens: profile.maxTokens ?? ANTHROPIC_DEFAULT_MAX_TOKENS,
   }
@@ -124,7 +129,9 @@ export class AnthropicAdapter extends LlmAdapter {
       provider,
       id: model.id,
       name: model.name ?? model.id,
-      inputModalities: model.input ?? ANTHROPIC_DEFAULT_INPUT,
+      inputModalities: model.input === undefined || model.input.length === 0
+        ? ANTHROPIC_DEFAULT_INPUT
+        : model.input,
     })) ?? [])
   }
 

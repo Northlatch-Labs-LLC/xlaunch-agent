@@ -816,7 +816,14 @@ describe('adapter metadata', () => {
     const { models: _omitted, ...routeWithoutModels } = route
     const adapter = new AnthropicAdapter({
       route: provider => provider === 'claude-direct'
-        ? { ...route, models: [{ id: 'claude-sonnet-4-5', name: 'Sonnet', input: ['text'] }, { id: 'claude-haiku-4-5' }] }
+        ? {
+          ...route,
+          models: [
+            { id: 'claude-sonnet-4-5', name: 'Sonnet', input: ['text'] },
+            { id: 'claude-haiku-4-5', input: [] },
+            { id: 'claude-opus-4-6' },
+          ],
+        }
         : provider === 'blank'
           ? routeWithoutModels
           : undefined,
@@ -836,6 +843,12 @@ describe('adapter metadata', () => {
         name: 'claude-haiku-4-5',
         inputModalities: ['text', 'image'],
       },
+      {
+        provider: 'claude-direct',
+        id: 'claude-opus-4-6',
+        name: 'claude-opus-4-6',
+        inputModalities: ['text', 'image'],
+      },
     ])
     expect(await adapter.listModels('blank')).toEqual([])
     expect(() => adapter.listModels('missing-route'))
@@ -846,7 +859,10 @@ describe('adapter metadata', () => {
     const adapter = new AnthropicAdapter({
       route: () => ({
         ...route,
-        models: [{ id: 'claude-sonnet-4-5', maxTokens: 77 }, { id: 'claude-haiku-4-5' }],
+        models: [
+          { id: 'claude-sonnet-4-5', maxTokens: 77, input: ['text'] },
+          { id: 'claude-haiku-4-5', input: [] },
+        ],
       }),
       resolveApiKey: () => Promise.resolve(undefined),
       attachments: () => undefined,
@@ -855,10 +871,11 @@ describe('adapter metadata', () => {
       provider: 'claude-direct',
       id: 'claude-sonnet-4-5',
       name: 'claude-sonnet-4-5',
-      inputModalities: ['text', 'image'],
+      inputModalities: ['text'],
       context: { contextWindow: 200_000 },
       defaultMaxTokens: 77,
     })
+    // An empty declared list is the settings schema's spelling of absent.
     expect(await adapter.resolveModel('claude-direct', 'claude-haiku-4-5')).toEqual({
       provider: 'claude-direct',
       id: 'claude-haiku-4-5',

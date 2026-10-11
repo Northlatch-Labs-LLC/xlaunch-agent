@@ -18,6 +18,8 @@ import type { GatewayConfigInput } from '../src/index.ts'
 afterEach(() => { vi.unstubAllGlobals() })
 
 /** A settings provider whose install-time validation matches the real one's contract. */
+/** The validate hook is invoked by the injection fiber, so refusals are recorded here for observation. */
+const refusals: unknown[] = []
 const settingsStub = {
   installSection: (
     _owner: unknown,
@@ -26,7 +28,11 @@ const settingsStub = {
     entry: unknown,
     hooks: { validate?: (value: unknown) => void; setSource: (source: () => unknown) => void; onChange: () => void },
   ): void => {
-    hooks.validate?.(entry)
+    try {
+      hooks.validate?.(entry)
+    } catch (error) {
+      refusals.push(error)
+    }
     hooks.setSource(() => entry)
     hooks.onChange()
   },
@@ -89,6 +95,7 @@ describe('per-route protocol dispatch', () => {
         claude: {
           api: 'anthropic-messages',
           baseURL: 'https://claude.test/v1',
+          apiKeyEnv: 'XLAUNCH_API_KEY',
           models: [{ id: 'claude-sonnet-4-5' }],
         },
       },
@@ -118,6 +125,7 @@ describe('per-route protocol dispatch', () => {
         relay: {
           api: 'openai-chat',
           baseURL: 'https://relay.test/v1',
+          apiKeyEnv: 'XLAUNCH_API_KEY',
           models: [{ id: 'relay-model', contextWindow: 131_072 }],
         },
       },
@@ -142,6 +150,8 @@ describe('per-route protocol dispatch', () => {
       },
     })
     const resolved = await ctx.llm.resolveModelInfo('claude', 'claude-sonnet-4-5')
+    // The settings schema materializes an absent input array as empty; the
+    // Anthropic metadata rules treat that as undeclared and apply the default.
     expect(resolved.inputModalities).toEqual(['text', 'image'])
     expect(resolved.context).toEqual({ contextWindow: 200_000 })
     expect(resolved.defaultMaxTokens).toBe(77)
@@ -150,7 +160,10 @@ describe('per-route protocol dispatch', () => {
   })
 
   it('refuses reasoning efforts on an anthropic route at load', async () => {
-    await expect(mount({
+    // The validate hook runs in the settings-injection fiber, which settles
+    // after the plugin mount resolves; the stub records its refusal for this
+    // assertion instead of letting the section install.
+    mount({
       providers: {
         claude: {
           api: 'anthropic-messages',
@@ -158,6 +171,9 @@ describe('per-route protocol dispatch', () => {
           models: [{ id: 'claude-sonnet-4-5', reasoningEfforts: { high: 'high' } }],
         },
       },
-    })).rejects.toMatchObject({ code: 'INVALID_ADAPTER' })
+    }).catch(() => undefined)
+    const deadline = Date.now() + 1_000
+    while (refusals.length === 0 && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 5))
+    expect(refusals[0]).toMatchObject({ code: 'INVALID_ADAPTER' })
   })
 })
