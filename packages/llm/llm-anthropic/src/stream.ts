@@ -14,13 +14,11 @@
 import type { AttachmentStore } from '@xlaunch/attachment'
 import {
   attributionHeaders,
-  EMPTY_RESPONSE_CODE,
-  failTransport,
+  flushStreamResult,
   guardedSseEvents,
   LlmError,
-  readRefusalDetail,
-  refusalLlmError,
-  retryAfterHeaderMs,
+  postWireRequest,
+  refusalMessage,
 } from '@xlaunch/llm'
 import type { FinishReason, GenerateOptions, StreamChunk, TokenUsage, ToolCallId } from '@xlaunch/llm'
 import { anthropicRequestBody, anthropicMessagesUrl } from './request.ts'
@@ -64,27 +62,6 @@ function codeForErrorType(type: string | undefined): string {
   }
   if (type === 'overloaded_error' || type === 'api_error') return 'SERVER'
   return 'PROVIDER'
-}
-
-/**
- * Say what a refused request means in the words a person acts on, then the
- * provider's own text whole.
- * @param provider - the route that refused.
- * @param status - the HTTP status it answered with.
- * @param detail - its body text.
- * @param retryAfterMs - the delay it asked for, if any.
- * @returns the failure message.
- */
-function describeRefusal(
-  provider: string,
-  status: number,
-  detail: string,
-  retryAfterMs: number | undefined,
-): string {
-  const refusal = `${provider} returned ${String(status)}: ${detail}`
-  return retryAfterMs === undefined
-    ? refusal
-    : `${refusal} (the provider asked to be retried after about ${String(Math.max(1, Math.round(retryAfterMs / 1000)))} s)`
 }
 
 /**
@@ -155,31 +132,12 @@ export async function* streamAnthropicCall(
 ): AsyncGenerator<StreamChunk> {
   const body = await anthropicRequestBody(options, profile, attachments)
   const timeout = AbortSignal.timeout(endpoint.timeoutMs)
-  const signal = options.signal === undefined ? timeout : AbortSignal.any([options.signal, timeout])
-  let response: Response
-  try {
-    response = await fetch(anthropicMessagesUrl(endpoint), {
-      method: 'POST',
-      headers: {
-        ...attributionHeaders(),
-        ...endpoint.headers,
-        'content-type': 'application/json',
-        'anthropic-version': ANTHROPIC_API_VERSION,
-        ...apiKey === undefined || apiKey.length === 0 ? {} : { 'x-api-key': apiKey },
-      },
-      body: JSON.stringify(body),
-      signal,
-    })
-  } catch (error) {
-    // A refused connection, a reset, or the route's own deadline: none of
-    // these reach the provider, so none carries provider facts to report.
-    failTransport(error, timeout, options.signal)
-  }
-  if (!response.ok || response.body === null) {
-    const detail = await readRefusalDetail(response)
-    const retryAfterMs = retryAfterHeaderMs(response)
-    throw refusalLlmError(options.provider, response.status, detail, retryAfterMs, describeRefusal)
-  }
+  const response = await postWireRequest(anthropicMessagesUrl(endpoint), {
+    ...attributionHeaders(),
+    ...endpoint.headers,
+    'anthropic-version': ANTHROPIC_API_VERSION,
+    ...apiKey === undefined || apiKey.length === 0 ? {} : { 'x-api-key': apiKey },
+  }, JSON.stringify(body), timeout, options.signal, options.provider, refusalMessage)
 
   const open = new Map<number, OpenBlock>()
   const opened: OpenBlock[] = []
@@ -331,48 +289,12 @@ export async function* streamAnthropicCall(
     broken = error
   }
 
-  for (const state of opened) {
-    if (state.kind === 'tool-call') {
-      yield {
-        type: 'block-end',
-        index: state.index,
-        block: { type: 'tool-call', id: state.id as ToolCallId, name: state.name, arguments: state.text },
-      }
-    } else if (state.kind === 'text') {
-      yield { type: 'block-end', index: state.index, block: { type: 'text', text: state.text } }
-    } else {
-      yield { type: 'block-end', index: state.index, block: { type: 'reasoning', text: state.text } }
-    }
-  }
-  if (usage !== undefined) yield { type: 'usage', usage: projectUsage(usage) }
-  // A completion that finished cleanly and carried nothing is not an answer.
-  // Committing it would end the turn with an empty assistant message, so it
-  // is reported as the code the retry policy already lists for it.
-  if (broken === undefined && stopReason !== undefined && opened.length === 0) {
-    yield {
-      type: 'finish',
-      reason: {
-        kind: 'error',
-        failure: { message: 'model returned a completed response with no content', code: EMPTY_RESPONSE_CODE },
-      },
-    }
-    return
-  }
-  if (broken !== undefined) {
-    yield { type: 'finish', reason: { kind: 'error', failure: broken.failure } }
-    return
-  }
-  // A body that simply stops, with no stop reason and no message_stop, is a
-  // truncated answer. Reporting it as a clean stop would commit a half
-  // message as if the model had chosen to end there, so it is delivered as a
-  // transport failure the policy can retry — in band, because the blocks
-  // already read stay on the attempt.
-  if (stopReason === undefined && !closed) {
-    yield {
-      type: 'finish',
-      reason: { kind: 'error', failure: { message: 'Stream ended without a stop reason', code: 'TRANSPORT' } },
-    }
-    return
-  }
-  yield { type: 'finish', reason: projectFinish(stopReason, sawToolCall) }
+  yield* flushStreamResult(opened, usage === undefined ? undefined : projectUsage(usage), {
+    provider: options.provider,
+    closed,
+    broken,
+    blocked: undefined,
+    stopReason,
+    sawToolCall,
+  }, projectFinish)
 }

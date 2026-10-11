@@ -1,10 +1,11 @@
 /**
  * The per-route protocol dispatch: a route declaring `api:
  * anthropic-messages` is translated by `@xlaunch/llm-anthropic` (Messages
- * endpoint, `x-api-key`, its defaults), a route declaring `openai-chat` keeps
- * the chat completions wire, and a section that equips an anthropic route
- * with reasoning efforts is refused at load because the protocol carries no
- * effort field.
+ * endpoint, `x-api-key`, its defaults), a route declaring `api: gemini` is
+ * translated by `@xlaunch/llm-gemini` (streaming generateContent endpoint,
+ * `x-goog-api-key`, its defaults), a route declaring `openai-chat` keeps the
+ * chat completions wire, and a section that equips a route whose protocol
+ * carries no effort field with reasoning efforts is refused at load.
  */
 
 import { afterEach, describe, expect, it, vi } from 'vitest'
@@ -139,6 +140,34 @@ describe('per-route protocol dispatch', () => {
     await ctx.fiber.dispose()
   })
 
+  it('serves a gemini route through the streaming generateContent wire', async () => {
+    const fetch = vi.fn((_url: string, _init: RequestInit) => Promise.resolve(new Response(
+      'data: {"candidates":[{"content":{"parts":[{"text":"From the generateContent wire"}],"role":"model"},"finishReason":"STOP","index":0}],"usageMetadata":{"promptTokenCount":2,"candidatesTokenCount":5,"totalTokenCount":7}}\n\n',
+      { status: 200, headers: { 'content-type': 'text/event-stream' } },
+    )))
+    vi.stubGlobal('fetch', fetch)
+    const ctx = await mount({
+      providers: {
+        gemini: {
+          api: 'gemini',
+          baseURL: 'https://gemini.test/v1beta',
+          apiKeyEnv: 'XLAUNCH_API_KEY',
+          models: [{ id: 'gemini-2.5-flash', contextWindow: 1_000_000 }],
+        },
+      },
+    })
+    const chunks = await streamThrough(ctx, { provider: 'gemini', model: 'gemini-2.5-flash' })
+    expect(chunks.at(-1)).toEqual({ type: 'finish', reason: { kind: 'stop' } })
+    expect(chunks.filter(chunk => chunk.type === 'text-delta')).toEqual([
+      { type: 'text-delta', index: 0, text: 'From the generateContent wire' },
+    ])
+    expect(fetch).toHaveBeenCalledTimes(1)
+    const [url, init] = fetch.mock.calls[0] as [string, RequestInit]
+    expect(url).toBe('https://gemini.test/v1beta/models/gemini-2.5-flash:streamGenerateContent?alt=sse')
+    expect((init.headers as Record<string, string>)['x-goog-api-key']).toBe('key')
+    await ctx.fiber.dispose()
+  })
+
   it('resolves an anthropic-route model under the Anthropic defaults', async () => {
     const ctx = await mount({
       providers: {
@@ -159,10 +188,29 @@ describe('per-route protocol dispatch', () => {
     await ctx.fiber.dispose()
   })
 
-  it('refuses reasoning efforts on an anthropic route at load', async () => {
+  it('resolves a gemini-route model under the Gemini defaults', async () => {
+    const ctx = await mount({
+      providers: {
+        gemini: {
+          api: 'gemini',
+          baseURL: 'https://gemini.test/v1beta',
+          models: [{ id: 'gemini-2.5-flash', maxTokens: 77 }],
+        },
+      },
+    })
+    const resolved = await ctx.llm.resolveModelInfo('gemini', 'gemini-2.5-flash')
+    // The same empty-means-undeclared rule the Anthropic metadata applies.
+    expect(resolved.inputModalities).toEqual(['text', 'image'])
+    expect(resolved.context).toEqual({ contextWindow: 1_000_000 })
+    expect(resolved.defaultMaxTokens).toBe(77)
+    expect(resolved.reasoning).toBeUndefined()
+    await ctx.fiber.dispose()
+  })
+
+  it('refuses reasoning efforts on a route whose protocol carries no effort field', async () => {
     // The validate hook runs in the settings-injection fiber, which settles
-    // after the plugin mount resolves; the stub records its refusal for this
-    // assertion instead of letting the section install.
+    // after the plugin mount resolves; the stub records its refusals for
+    // these assertions instead of letting the sections install.
     mount({
       providers: {
         claude: {
@@ -172,8 +220,21 @@ describe('per-route protocol dispatch', () => {
         },
       },
     }).catch(() => undefined)
+    mount({
+      providers: {
+        gemini: {
+          api: 'gemini',
+          baseURL: 'https://gemini.test/v1beta',
+          models: [{ id: 'gemini-2.5-flash', reasoningEfforts: { high: 'high' } }],
+        },
+      },
+    }).catch(() => undefined)
     const deadline = Date.now() + 1_000
-    while (refusals.length === 0 && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 5))
-    expect(refusals[0]).toMatchObject({ code: 'INVALID_ADAPTER' })
+    while (refusals.length < 2 && Date.now() < deadline) await new Promise(resolve => setTimeout(resolve, 5))
+    expect(refusals).toHaveLength(2)
+    for (const refusal of refusals) expect(refusal).toMatchObject({ code: 'INVALID_ADAPTER' })
+    const messages = refusals.map(refusal => (refusal as { message?: string }).message ?? '')
+    expect(messages.some(message => message.includes('anthropic-messages'))).toBe(true)
+    expect(messages.some(message => message.includes('"gemini"'))).toBe(true)
   })
 })

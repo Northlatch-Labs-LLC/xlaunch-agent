@@ -7,7 +7,7 @@ kind: "package-group"
 
 ## Summary
 
-The llm group provides the harness's model-call capability: one provider-neutral service through which any composition streams requests to a model provider, plus the adapters, retry execution, and measurement. The core `llm` package defines the message, content-block, and stream-chunk vocabulary every plugin and the session log use; the `llm-gateway` adapter serves configured routes across the gateway's wire protocols, with `llm-anthropic` carrying the native Anthropic Messages protocol; `llm-retry` re-runs failed requests at durable agent-step boundaries; and `token-meter` measures request and context pressure from the durable log. This page maps the group; each package README owns its per-package contract.
+The llm group provides the harness's model-call capability: one provider-neutral service through which any composition streams requests to a model provider, plus the adapters, retry execution, and measurement. The core `llm` package defines the message, content-block, and stream-chunk vocabulary every plugin and the session log use; the `llm-gateway` adapter serves configured routes across the gateway's wire protocols, with `llm-anthropic` carrying the native Anthropic Messages protocol and `llm-gemini` the native Gemini protocol; `llm-retry` re-runs failed requests at durable agent-step boundaries; and `token-meter` measures request and context pressure from the durable log. This page maps the group; each package README owns its per-package contract.
 
 ## Table of Contents
 
@@ -24,6 +24,7 @@ The llm group provides the harness's model-call capability: one provider-neutral
 |---|---|---|
 | [`llm/`](llm/README.md) | Streams one model call through a registered provider adapter and shares the harness message, block, and chunk vocabulary | `ctx.llm` |
 | [`llm-anthropic/`](llm-anthropic/README.md) | Carries the native `anthropic-messages` wire protocol: request serialization, SSE stream translation, and the adapter routes are served through | registers on `ctx.llm` |
+| [`llm-gemini/`](llm-gemini/README.md) | Carries the native `gemini` wire protocol (streaming generateContent): request serialization, SSE stream translation, and the adapter routes are served through | registers on `ctx.llm` |
 | [`llm-gateway/`](llm-gateway/README.md) | Serves every configured provider route — the base bundle's `xlaunch` gateway route and any gateway catalog provider — through gateway wire protocols | registers on `ctx.llm` |
 | [`llm-retry/`](llm-retry/README.md) | Retries failed model requests under each provider's policy at durable agent-step boundaries | listens to `agent/request-error` |
 | [`token-meter/`](token-meter/README.md) | Measures request and context pressure from the durable session log with a fixed heuristic | `ctx.tokenMeter` |

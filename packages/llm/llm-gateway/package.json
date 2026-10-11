@@ -33,6 +33,7 @@
     "@xlaunch/credentials": "workspace:^",
     "@xlaunch/llm": "workspace:^",
     "@xlaunch/llm-anthropic": "workspace:^",
+    "@xlaunch/llm-gemini": "workspace:^",
     "@xlaunch/settings": "workspace:^"
   },
   "dependencies": {
@@ -44,6 +45,7 @@
     "@xlaunch/credentials": "workspace:^",
     "@xlaunch/llm": "workspace:^",
     "@xlaunch/llm-anthropic": "workspace:^",
+    "@xlaunch/llm-gemini": "workspace:^",
     "@xlaunch/settings": "workspace:^"
   }
 }

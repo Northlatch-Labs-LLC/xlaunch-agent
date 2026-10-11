@@ -443,6 +443,9 @@
       "path": "./packages/llm/llm-gateway"
     },
     {
+      "path": "./packages/llm/llm-gemini"
+    },
+    {
       "path": "./packages/shell/bash-local"
     },
     {

@@ -296,6 +296,7 @@
       "@xlaunch/llm/invariant": ["./packages/llm/llm/src/invariant.ts"],
       "@xlaunch/llm-anthropic": ["./packages/llm/llm-anthropic/src"],
       "@xlaunch/llm-gateway": ["./packages/llm/llm-gateway/src"],
+      "@xlaunch/llm-gemini": ["./packages/llm/llm-gemini/src"],
       "@xlaunch/llm-mock-server": ["./packages/test-support/llm-mock-server/src"],
       "@xlaunch/llm-replay": ["./packages/test-support/llm-replay/src"],
       "@xlaunch/llm-retry": ["./packages/llm/llm-retry/src"],

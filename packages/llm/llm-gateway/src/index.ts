@@ -34,6 +34,7 @@ import { credentialRef } from '@xlaunch/credentials'
 import type {} from '@xlaunch/settings'
 import { LlmError } from '@xlaunch/llm'
 import { ANTHROPIC_PROTOCOL } from '@xlaunch/llm-anthropic'
+import { GEMINI_PROTOCOL } from '@xlaunch/llm-gemini'
 import type {
   AdapterRegistrationHandle,
   DirectoryRegistrationHandle,
@@ -160,13 +161,14 @@ async function interrogate(
  * every field's shape, so what is left is what it cannot express: a declared
  * route must not claim a name the section root already owns, because that
  * route is edited at a different settings address and only one of the two
- * profiles could ever be the one a request used; and a route speaking the
- * Anthropic Messages protocol must not declare reasoning efforts, because the
- * protocol's requests carry no effort field and the adapter would be
- * advertising levels it silently drops.
+ * profiles could ever be the one a request used; and a route speaking a
+ * protocol whose requests carry no reasoning-effort field must not declare
+ * reasoning efforts, because the adapter would be advertising levels it
+ * silently drops.
  * @param value - the resolved section.
  */
 function validate(value: ResolvedGatewayConfig): void {
+  const effortless = new Set([ANTHROPIC_PROTOCOL, GEMINI_PROTOCOL])
   for (const [route, profile] of Object.entries(value.providers)) {
     if (route.length === 0) {
       throw new LlmError(`${PROVIDERS_KEY} may not carry an empty route name`, 'INVALID_ADAPTER')
@@ -177,9 +179,9 @@ function validate(value: ResolvedGatewayConfig): void {
         'INVALID_ADAPTER',
       )
     }
-    if (profile.api === ANTHROPIC_PROTOCOL && profile.models.some(model => Object.keys(model.reasoningEfforts ?? {}).length > 0)) {
+    if (effortless.has(profile.api) && profile.models.some(model => Object.keys(model.reasoningEfforts ?? {}).length > 0)) {
       throw new LlmError(
-        `route "${route}" speaks ${ANTHROPIC_PROTOCOL}, whose requests carry no reasoning-effort field; drop models.*.reasoningEfforts`,
+        `route "${route}" speaks ${profile.api}, whose requests carry no reasoning-effort field; drop models.*.reasoningEfforts`,
         'INVALID_ADAPTER',
       )
     }

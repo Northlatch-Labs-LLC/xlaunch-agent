@@ -6077,9 +6077,21 @@ importers:
       '@xlaunch/llm-anthropic':
         specifier: workspace:^
         version: link:../llm-anthropic
+      '@xlaunch/llm-gemini':
+        specifier: workspace:^
+        version: link:../llm-gemini
       '@xlaunch/settings':
         specifier: workspace:^
         version: link:../../settings/settings
+
+  packages/llm/llm-gemini:
+    devDependencies:
+      '@xlaunch/attachment':
+        specifier: workspace:^
+        version: link:../../attachment/attachment
+      '@xlaunch/llm':
+        specifier: workspace:^
+        version: link:../llm
 
   packages/llm/llm-retry:
     dependencies:

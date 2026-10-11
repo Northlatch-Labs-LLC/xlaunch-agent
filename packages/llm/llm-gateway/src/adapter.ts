@@ -42,6 +42,7 @@ import {
 } from '@xlaunch/llm'
 import { DEFAULT_CONTEXT_WINDOW, DEFAULT_INPUT, DEFAULT_MAX_TOKENS } from './config.ts'
 import { ANTHROPIC_PROTOCOL, resolveAnthropicModel, streamAnthropicCall } from '@xlaunch/llm-anthropic'
+import { GEMINI_PROTOCOL, resolveGeminiModel, streamGeminiCall } from '@xlaunch/llm-gemini'
 import type { GatewayModelProfile, ResolvedGatewayRoute } from './config.ts'
 
 /** Request version bounds for an image sent inline as base64. */
@@ -395,7 +396,8 @@ export class GatewayAdapter extends LlmAdapter {
    * Resolve metadata for one exact model. An id the configuration does not
    * declare still resolves, because the Gateway may serve models this Bench
    * was never told about. An `anthropic-messages` route resolves through the
-   * Anthropic metadata rules, which declare no reasoning efforts.
+   * Anthropic metadata rules, and a `gemini` route through the Gemini rules;
+   * neither protocol declares reasoning efforts.
    * @param provider - the registered route.
    * @param model - the exact model id.
    * @returns resolved model metadata.
@@ -405,6 +407,9 @@ export class GatewayAdapter extends LlmAdapter {
     const profile = route.models.find(entry => entry.id === model)
     if (route.api === ANTHROPIC_PROTOCOL) {
       return Promise.resolve(resolveAnthropicModel(provider, model, profile))
+    }
+    if (route.api === GEMINI_PROTOCOL) {
+      return Promise.resolve(resolveGeminiModel(provider, model, profile))
     }
     if (profile === undefined) {
       return Promise.resolve({ provider, id: model, name: model })
@@ -425,8 +430,8 @@ export class GatewayAdapter extends LlmAdapter {
 
   /**
    * Dispatch one call to the route the request names and translate its stream.
-   * The route's protocol selects the wire: `anthropic-messages` routes are
-   * translated by `@xlaunch/llm-anthropic`, everything else speaks the
+   * The route's protocol selects the wire: `anthropic-messages` and `gemini`
+   * routes are translated by their own packages, everything else speaks the
    * OpenAI chat completions protocol.
    * @param options - the assembled request.
    * @returns the harness chunk stream.
@@ -437,6 +442,10 @@ export class GatewayAdapter extends LlmAdapter {
     const apiKey = await this.deps.resolveApiKey(options.provider)
     if (route.api === ANTHROPIC_PROTOCOL) {
       yield* streamAnthropicCall(options, route, apiKey, this.deps.attachments, profile)
+      return
+    }
+    if (route.api === GEMINI_PROTOCOL) {
+      yield* streamGeminiCall(options, route, apiKey, this.deps.attachments, profile)
       return
     }
     const body = await buildBody(options, profile, this.deps)
