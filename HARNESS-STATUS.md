@@ -103,7 +103,7 @@ The real gap. Each of these runs right now and only the model can drive it.
 
 | Package | Capability | Prompt cost when added | Status |
 |---|---|---|---|
-| mcp-client | MCP servers | Per connected server's tools | PENDING |
+| mcp-client | MCP servers | Per connected server's tools | SHIPPED — mounted through the base bundle's `mcp-servers` manager row (dormant until the `mcp-servers:` settings section lists servers); the ACP protocol's per-session `mcpServers` also mounts it agent-scoped |
 | webhook | Inbound triggers | 0 (host only) | PENDING |
 | webhook-github | GitHub review automation | 0 (host only) | PENDING |
 | hook-protocol | Hook protocol | 0 (host only) | PENDING |
@@ -130,7 +130,7 @@ The real gap. Each of these runs right now and only the model can drive it.
 | Computer Use | Blocked — no engine |
 | Memory | PENDING |
 | Subagents | PENDING |
-| MCP Servers | PENDING — needs §4 |
+| MCP Servers | SHIPPED — Settings → MCP Servers (ui-settings-mcp): list, add, remove, enable/disable, live connection phase; requires the `mcpServers` Remote, so it mounts wherever the manager does (all base-backed profiles) |
 | Skills | PENDING — data is live in the Session tab |
 | Commands | PENDING |
 | Hooks | PENDING — needs §4 |
@@ -205,7 +205,7 @@ Typert namespace; without one a settings screen has nothing to read.
 |---|---|---|---|---|---|
 | Skills | `@xlaunch/skill` + `skill-filesystem` | Yes, via presets | `skills/list` only | Lossy: drops source, provider, path; user-invocable only | None. No enable/disable exists; extra roots (`customSkillDirs`) are load-time config |
 | Commands | `@xlaunch/commands` | Yes | `list`, `execute` | Yes | None. A command is a plugin closure; no on-disk format exists |
-| MCP Servers | `@xlaunch/mcp-client` | No | None | None | None. One row per server; `serverName`, stdio or streamable-http |
+| MCP Servers | `@xlaunch/mcp-servers` (manages `@xlaunch/mcp-client`) | Yes — the `mcp-servers` row ships in the base bundle, so `web`, `sdk` and `acp` all carry it | `mcpServers`: `status()` | Yes — every configured server with its live phase, disabled ones included | The `mcp-servers:` settings section: Web page writes it; `sdk`/`acp` edit `settings.yaml` by hand (hot-reloaded) |
 | Hooks | `hook-protocol`, `hooks-claude-code`, `hooks-codex` | No (CLI/ACP only) | None | None | None. Config is read once at load from an explicit `configPath`; understands the Claude Code settings shape, no discovery |
 | Memory | `@xlaunch/agent-instructions` | Yes | None | None. Byte sizes live in `loadBaselineInstructionSet`, unexposed | None |
 | Subagents | `@xlaunch/subagent` | Yes | `subagents`: `list`, `prompt`, `interruptByParent` | Live child sessions only | No definition catalog exists; agent presets are the named-agent engine |

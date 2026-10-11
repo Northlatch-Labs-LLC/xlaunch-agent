@@ -1,0 +1,75 @@
+{
+  "name": "@xlaunch/client-ui-settings-mcp",
+  "description": "MCP Servers settings page: the server list, its enable toggles, live connection state, and the add form",
+  "version": "0.2.0-beta.3",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Northlatch-Labs-LLC/xlaunch-agent.git",
+    "directory": "packages/client/ui-settings-mcp"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "xlaunch": {
+    "client": {
+      "inject": [
+        "@xlaunch/api-remotes",
+        "@xlaunch/client-locale",
+        "@xlaunch/client-ui-settings"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "author": "Northlatch Labs LLC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Northlatch-Labs-LLC/xlaunch-agent.git",
+    "directory": "packages/client/ui-settings-mcp"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/api-remotes": "workspace:^",
+    "@xlaunch/client-locale": "workspace:^",
+    "@xlaunch/client-test-runtime": "workspace:^",
+    "@xlaunch/client-ui-primitives": "workspace:^",
+    "@xlaunch/client-ui-renderer": "workspace:^",
+    "@xlaunch/client-ui-settings": "workspace:^",
+    "@xlaunch/client-ui-slots": "workspace:^",
+    "@xlaunch/mcp-servers": "workspace:^",
+    "@testing-library/react": "^16.1.0",
+    "@types/react": "~18.3.1",
+    "@xlaunch/cordis": "workspace:^",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts"
+  ]
+}

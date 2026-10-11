@@ -8,7 +8,6 @@
   "files": [
     "src/hooks.ts",
     "src/index.ts",
-    "src/mcp-servers.ts",
     "src/memory.ts",
     "src/portal.ts",
     "src/subagent-providers.ts",
@@ -21,9 +20,6 @@
     },
     {
       "path": "../../../vendor/schemastery"
-    },
-    {
-      "path": "../../mcp/mcp-client"
     },
     {
       "path": "../../settings/settings"

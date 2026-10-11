@@ -64,6 +64,11 @@ describe('xlaunch-base bundle', () => {
     expect(rows.find(row => row.id === 'web-fetch-http')).toBeDefined()
     expect(rows.find(row => row.id === 'tool-web')?.config).toMatchObject({ fetch: true })
     expect(manifest.dependencies).toHaveProperty('@xlaunch/web-fetch-http')
+    // The user's MCP servers mount dormant: the row carries no config of its
+    // own, and the settings section it reads is the only place servers come
+    // from. sdk-minimal deliberately omits this row (its README records why).
+    expect(rows.find(row => row.id === 'mcp-servers')).toMatchObject({ name: '@xlaunch/mcp-servers' })
+    expect(manifest.dependencies).toHaveProperty('@xlaunch/mcp-servers')
   })
 
   it('gates each shell stack by platform with a symmetric disabled expression', () => {

@@ -668,6 +668,9 @@
       "path": "./packages/mcp/mcp-client"
     },
     {
+      "path": "./packages/mcp/mcp-servers/tsconfig.host.json"
+    },
+    {
       "path": "./packages/host/directory-picker"
     },
     {

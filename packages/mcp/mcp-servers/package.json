@@ -1,0 +1,62 @@
+{
+  "name": "@xlaunch/mcp-servers",
+  "description": "Host manager for the user's MCP servers: one @xlaunch/mcp-client per enabled entry of the mcp-servers settings section",
+  "version": "0.2.0-beta.3",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Northlatch-Labs-LLC/xlaunch-agent.git",
+    "directory": "packages/mcp/mcp-servers"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types/types.js"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts"
+  ],
+  "license": "MIT",
+  "author": "Northlatch Labs LLC",
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/settings": "workspace:^",
+    "@xlaunch/tools": "workspace:^"
+  },
+  "dependencies": {
+    "@xlaunch/mcp-client": "workspace:^",
+    "@xlaunch/schemastery": "workspace:^",
+    "@xlaunch/typert-protocol": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/settings": "workspace:^",
+    "@xlaunch/tools": "workspace:^"
+  }
+}

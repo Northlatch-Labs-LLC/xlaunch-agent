@@ -79,6 +79,7 @@
     "@xlaunch/client-ui-session": "workspace:^",
     "@xlaunch/client-ui-settings": "workspace:^",
     "@xlaunch/client-ui-settings-general": "workspace:^",
+    "@xlaunch/client-ui-settings-mcp": "workspace:^",
     "@xlaunch/client-ui-settings-models": "workspace:^",
     "@xlaunch/client-ui-settings-plugin-inventory": "workspace:^",
     "@xlaunch/client-ui-settings-plugins": "workspace:^",

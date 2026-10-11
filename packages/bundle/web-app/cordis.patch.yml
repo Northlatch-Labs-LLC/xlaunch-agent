@@ -364,6 +364,12 @@
     - id: ui-settings-plugins
       name: '@xlaunch/client-ui-settings-plugins'
 
+    # MCP Servers page: the list the base bundle's manager mounts from, its
+    # enable toggles, live connection state, and the add form. Mounts only
+    # when the host serves the mcpServers Remote.
+    - id: ui-settings-mcp
+      name: '@xlaunch/client-ui-settings-mcp'
+
     # Plan control: the composer plan seat over the plan projection + /plan channel.
     - id: ui-plan
       name: '@xlaunch/client-ui-plan'

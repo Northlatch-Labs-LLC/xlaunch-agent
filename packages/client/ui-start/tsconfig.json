@@ -51,6 +51,9 @@
       "path": "../../session/session-stats"
     },
     {
+      "path": "../../core/session"
+    },
+    {
       "path": "../../api/capabilities-controller/tsconfig.client.json"
     }
   ]

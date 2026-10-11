@@ -1,23 +1,24 @@
 /**
  * MCP Servers settings section: the external tool servers a person has added,
- * what each one is doing right now, and the form that adds another.
+ * what each one is doing right now, its enable toggle, and the form that adds
+ * another.
  *
- * @module @xlaunch/client-ui-start/McpServersSection
+ * @module @xlaunch/client-ui-settings-mcp/McpServersSection
  */
 
 import { useState } from 'react'
 import { Tag } from '@xlaunch/client-ui-primitives'
 import type { HostObservable, InjectFace, PropsLocale, PropsRuntime } from '@xlaunch/client-ui-slots'
-import type { McpServerValue } from '@xlaunch/api-capabilities-controller/types'
-import { parsePairs, type McpServerEntry, type McpServersState } from './mcp-servers-controller.ts'
-import css from './SkillsSection.module.css'
-import form from './McpServersSection.module.css'
+import type { McpServerValue } from '@xlaunch/mcp-servers/types'
+import { parsePairs, type McpServerConnection, type McpServersState } from './mcp-servers-controller.ts'
+import css from './McpServersSection.module.css'
 
 /** What the registration supplies to the section. */
 export interface McpServersSectionInjected {
   reload: () => void
-  add: (entry: McpServerEntry) => void
+  add: (entry: McpServerConnection) => void
   remove: (serverName: string) => void
+  setEnabled: (serverName: string, enabled: boolean) => void
   hooks: {
     /** Section state, bound by the renderer as useMcpServers. */
     mcpServers: HostObservable<McpServersState>
@@ -27,7 +28,7 @@ export interface McpServersSectionInjected {
 /** Props the renderer binds for the section. */
 export type McpServersSectionProps =
   PropsRuntime<'settings.section'>
-  & PropsLocale<'start.points'>
+  & PropsLocale<'settings.mcp'>
   & InjectFace<McpServersSectionInjected>
 
 /** The Host's server-name rule, mirrored so the form can say why a name is refused before it is sent. */
@@ -45,29 +46,31 @@ export function McpServersSection(props: McpServersSectionProps) {
 
   return (
     <div className={css['section']}>
-      <h2 className={css['heading']}>{t('mcp.title')}</h2>
-      <p className={css['intro']}>{t('mcp.intro')}</p>
+      <h2 className={css['heading']}>{t('title')}</h2>
+      <p className={css['intro']}>{t('intro')}</p>
 
-      {!state.available ? <p className={css['note']}>{t('mcp.absent')}</p> : (
+      {!state.available ? <p className={css['note']}>{t('absent')}</p> : (
         <>
           <div className={css['bar']}>
-            <button type="button" className={css['button']} onClick={props.reload}>{t('mcp.reload')}</button>
+            <button type="button" className={css['button']} onClick={props.reload}>{t('reload')}</button>
           </div>
-          {state.status.kind === 'loading' ? <p className={css['note']} role="status">{t('mcp.loading')}</p> : null}
+          {state.status.kind === 'loading' ? <p className={css['note']} role="status">{t('loading')}</p> : null}
           {state.status.kind === 'failed'
-            ? <p className={css['error']} role="alert">{t('mcp.failed', { message: state.status.message })}</p>
+            ? <p className={css['error']} role="alert">{t('failed', { message: state.status.message })}</p>
             : null}
           {state.status.kind === 'ready'
             ? state.status.servers.length === 0
-              ? <p className={css['note']}>{t('mcp.none')}</p>
+              ? <p className={css['note']}>{t('none')}</p>
               : (
                 <ul className={css['list']}>
                   {state.status.servers.map(server => (
                     <ServerRow
                       key={server.serverName}
                       server={server}
+                      enabled={state.enabledByServer[server.serverName] ?? true}
                       t={t}
                       disabled={!canWrite}
+                      onToggle={(enabled) => { props.setEnabled(server.serverName, enabled) }}
                       onRemove={() => { props.remove(server.serverName) }}
                     />
                   ))}
@@ -75,11 +78,11 @@ export function McpServersSection(props: McpServersSectionProps) {
               )
             : null}
 
-          <h3 className={css['subheading']}>{t('mcp.add')}</h3>
-          {!state.writable ? <p className={css['note']} role="status">{t('mcp.readOnly')}</p> : null}
+          <h3 className={css['subheading']}>{t('add')}</h3>
+          {!state.writable ? <p className={css['note']} role="status">{t('readOnly')}</p> : null}
           <AddForm t={t} disabled={!canWrite} onAdd={props.add} />
           {state.rejected === undefined ? null : (
-            <p className={css['error']} role="alert">{t('mcp.rejected', { name: state.rejected })}</p>
+            <p className={css['error']} role="alert">{t('rejected', { name: state.rejected })}</p>
           )}
         </>
       )}
@@ -87,35 +90,49 @@ export function McpServersSection(props: McpServersSectionProps) {
   )
 }
 
-/** One configured server: its namespace, what it connects to, and its live state. */
-function ServerRow({ server, t, disabled, onRemove }: {
+/** One configured server: its namespace, what it connects to, its live state, and its toggle. */
+function ServerRow({ server, enabled, t, disabled, onToggle, onRemove }: {
   server: McpServerValue
+  enabled: boolean
   t: McpServersSectionProps['t']
   disabled: boolean
+  onToggle: (enabled: boolean) => void
   onRemove: () => void
 }) {
   const { status } = server
   return (
-    <li className={css['skill']}>
+    <li className={css['skill']} data-disabled={enabled ? undefined : ''}>
       <div className={css['skillHead']}>
         <span className={css['name']}>{server.serverName}</span>
-        <Tag tone="neutral">{server.transport === 'stdio' ? t('mcp.transport.stdio') : t('mcp.transport.http')}</Tag>
+        <Tag tone="neutral">{server.transport === 'stdio' ? t('transport.stdio') : t('transport.http')}</Tag>
         <Tag tone={status.phase === 'connected' ? 'neutral' : 'quiet'}>
           {status.phase === 'connected'
-            ? t('mcp.phase.connected', { count: status.toolCount })
+            ? t('phase.connected', { count: status.toolCount })
             : status.phase === 'connecting'
-              ? t('mcp.phase.connecting', { attempt: status.attempt })
-              : status.phase === 'retrying'
-                ? t('mcp.phase.retrying', { attempt: status.attempt, max: status.maxAttempts })
-                : t('mcp.phase.stopped')}
+              ? t('phase.connecting', { attempt: status.attempt })
+              : status.phase === 'stopped'
+                ? status.reason === 'disabled' ? t('phase.disabled') : t('phase.stopped')
+                : t('phase.retrying', { attempt: status.attempt, max: status.maxAttempts })}
         </Tag>
-        <span className={form['spacer']} />
+        <span className={css['spacer']} />
+        <button
+          type="button"
+          className={css['toggle']}
+          aria-pressed={enabled}
+          disabled={disabled}
+          title={t('toggle.hint')}
+          onClick={() => { onToggle(!enabled) }}
+        >
+          {enabled ? t('toggle.on') : t('toggle.off')}
+        </button>
         <button type="button" className={css['button']} disabled={disabled} onClick={onRemove}>
-          {t('mcp.remove')}
+          {t('remove')}
         </button>
       </div>
       <code className={css['path']}>{server.target}</code>
-      {status.phase === 'stopped' ? <p className={css['error']}>{t('mcp.stopped.reason', { reason: status.reason })}</p> : null}
+      {status.phase === 'stopped' && status.reason !== 'disabled'
+        ? <p className={css['error']}>{t('stopped.reason', { reason: status.reason })}</p>
+        : null}
       {(status.phase === 'stopped' || status.phase === 'retrying') && status.error !== undefined
         ? <p className={css['error']}>{status.error}</p>
         : null}
@@ -127,7 +144,7 @@ function ServerRow({ server, t, disabled, onRemove }: {
 function AddForm({ t, disabled, onAdd }: {
   t: McpServersSectionProps['t']
   disabled: boolean
-  onAdd: (entry: McpServerEntry) => void
+  onAdd: (entry: McpServerConnection) => void
 }) {
   const [transport, setTransport] = useState<'stdio' | 'streamable-http'>('stdio')
   const [serverName, setServerName] = useState('')
@@ -140,18 +157,18 @@ function AddForm({ t, disabled, onAdd }: {
   const submit = (): void => {
     const name = serverName.trim()
     if (!SERVER_NAME.test(name)) {
-      setProblem(t('mcp.problem.name'))
+      setProblem(t('problem.name'))
       return
     }
     const parsed = parsePairs(pairs, transport === 'stdio' ? '=' : ':')
     if (!parsed.ok) {
-      setProblem(t('mcp.problem.pair', { line: parsed.line }))
+      setProblem(t('problem.pair', { line: parsed.line }))
       return
     }
     const extra = Object.keys(parsed.value).length === 0 ? undefined : parsed.value
     if (transport === 'stdio') {
       if (command.trim() === '') {
-        setProblem(t('mcp.problem.command'))
+        setProblem(t('problem.command'))
         return
       }
       const list = args.split('\n').map(line => line.trim()).filter(line => line !== '')
@@ -164,7 +181,7 @@ function AddForm({ t, disabled, onAdd }: {
       })
     } else {
       if (!/^https?:\/\//.test(url.trim())) {
-        setProblem(t('mcp.problem.url'))
+        setProblem(t('problem.url'))
         return
       }
       onAdd({
@@ -184,77 +201,85 @@ function AddForm({ t, disabled, onAdd }: {
 
   return (
     <form
-      className={form['form']}
+      className={css['form']}
       onSubmit={(event) => {
         event.preventDefault()
         submit()
       }}
     >
-      <label className={form['field']}>
-        <span className={css['label']}>{t('mcp.field.transport')}</span>
+      <div className={css['field']}>
+        <label className={css['label']} htmlFor="mcp-add-transport">{t('field.transport')}</label>
         <select
+          id="mcp-add-transport"
           className={css['select']}
           value={transport}
           disabled={disabled}
           onChange={(event) => { setTransport(event.target.value === 'stdio' ? 'stdio' : 'streamable-http') }}
         >
-          <option value="stdio">{t('mcp.transport.stdio')}</option>
-          <option value="streamable-http">{t('mcp.transport.http')}</option>
+          <option value="stdio">{t('transport.stdio')}</option>
+          <option value="streamable-http">{t('transport.http')}</option>
         </select>
-      </label>
-      <label className={form['field']}>
-        <span className={css['label']}>{t('mcp.field.name')}</span>
+      </div>
+      <div className={css['field']}>
+        <label className={css['label']} htmlFor="mcp-add-name">{t('field.name')}</label>
         <input
+          id="mcp-add-name"
           className={css['input']}
           type="text"
           value={serverName}
           disabled={disabled}
           onChange={(event) => { setServerName(event.target.value) }}
         />
-        <span className={css['note']}>{t('mcp.field.name.hint')}</span>
-      </label>
+        <span className={css['note']}>{t('field.name.hint')}</span>
+      </div>
       {transport === 'stdio'
         ? (
           <>
-            <label className={form['field']}>
-              <span className={css['label']}>{t('mcp.field.command')}</span>
+            <div className={css['field']}>
+              <label className={css['label']} htmlFor="mcp-add-command">{t('field.command')}</label>
               <input
+                id="mcp-add-command"
                 className={css['input']}
                 type="text"
                 value={command}
                 disabled={disabled}
                 onChange={(event) => { setCommand(event.target.value) }}
               />
-            </label>
-            <label className={form['field']}>
-              <span className={css['label']}>{t('mcp.field.args')}</span>
+            </div>
+            <div className={css['field']}>
+              <label className={css['label']} htmlFor="mcp-add-args">{t('field.args')}</label>
               <textarea
-                className={form['area']}
+                id="mcp-add-args"
+                className={css['area']}
                 rows={3}
                 value={args}
                 disabled={disabled}
                 onChange={(event) => { setArgs(event.target.value) }}
               />
-              <span className={css['note']}>{t('mcp.field.args.hint')}</span>
-            </label>
+              <span className={css['note']}>{t('field.args.hint')}</span>
+            </div>
           </>
         )
         : (
-          <label className={form['field']}>
-            <span className={css['label']}>{t('mcp.field.url')}</span>
+          <div className={css['field']}>
+            <label className={css['label']} htmlFor="mcp-add-url">{t('field.url')}</label>
             <input
+              id="mcp-add-url"
               className={css['input']}
               type="text"
               value={url}
               disabled={disabled}
               onChange={(event) => { setUrl(event.target.value) }}
             />
-          </label>
+          </div>
         )}
-      <label className={form['field']}>
-        <span className={css['label']}>{transport === 'stdio' ? t('mcp.field.env') : t('mcp.field.headers')}</span>
+      <div className={css['field']}>
+        <label className={css['label']} htmlFor="mcp-add-pairs">
+          {transport === 'stdio' ? t('field.env') : t('field.headers')}
+        </label>
         <textarea
-          className={form['area']}
+          id="mcp-add-pairs"
+          className={css['area']}
           rows={3}
           value={pairs}
           disabled={disabled}
@@ -263,12 +288,12 @@ function AddForm({ t, disabled, onAdd }: {
           onChange={(event) => { setPairs(event.target.value) }}
         />
         <span className={css['note']}>
-          {transport === 'stdio' ? t('mcp.field.env.hint') : t('mcp.field.headers.hint')}
+          {transport === 'stdio' ? t('field.env.hint') : t('field.headers.hint')}
         </span>
-      </label>
+      </div>
       {problem === undefined ? null : <p className={css['error']} role="alert">{problem}</p>}
       <div className={css['bar']}>
-        <button type="submit" className={css['button']} disabled={disabled}>{t('mcp.add.submit')}</button>
+        <button type="submit" className={css['button']} disabled={disabled}>{t('add.submit')}</button>
       </div>
     </form>
   )

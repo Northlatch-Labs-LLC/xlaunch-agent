@@ -26,13 +26,9 @@ import {
   CommandsSection, type CommandsSectionInjected, type UserCommandsSettings,
 } from './CommandsSection.tsx'
 import { HooksSection, type HookGroupEntry, type HooksSectionInjected, type HooksSettings } from './HooksSection.tsx'
-import { McpServersSection, type McpServersSectionInjected } from './McpServersSection.tsx'
 import { MemorySection, type MemorySectionInjected } from './MemorySection.tsx'
 import { MemorySettingsController } from './memory-controller.ts'
 import { SubagentsSection, type SubagentRunRow, type SubagentsSectionInjected } from './SubagentsSection.tsx'
-import {
-  MCP_SERVERS_NS, McpServersSettingsController, type McpServersSettings, type McpStatusState,
-} from './mcp-servers-controller.ts'
 import { SkillsSection, type SkillsSectionInjected } from './SkillsSection.tsx'
 import {
   SKILLS_NS, SkillsSettingsController, type CatalogState, type SkillsSettings,
@@ -256,39 +252,10 @@ export function apply(ctx: ClientContext): void {
     }),
   }, SkillsSection))
 
-  // The capability Remotes are optional in a composition. A Remote namespace
-  // is a service of its own, visible only to a context that injects it, so
-  // the whole page mounts under that injection and is absent without it.
-  ctx.inject(['remote.mcpServers'], (mcp) => {
-    const readMcpStatus = async (): Promise<McpStatusState> => {
-      const result = await mcp.remote.mcpServers.status()
-      if (!result.ok) return { kind: 'failed', message: `${result.error.code}: ${result.error.message}` }
-      return { kind: 'ready', servers: result.value.servers }
-    }
-    const mcpServers = new McpServersSettingsController({
-      scope: mcp.settingsScope.bind<McpServersSettings>({ namespace: MCP_SERVERS_NS }),
-      readStatus: readMcpStatus,
-    })
-    mcp.effect(() => () => { mcpServers.dispose() }, 'ui-start: MCP servers settings')
-    mcp.effect(
-      () => mcp.remote.$on('mcp-servers/change', () => { void mcpServers.reload() }),
-      'ui-start: MCP server state invalidations',
-    )
-    mcp.slots.inject('settings.section', () => mcp.slots.register({
-      name: 'settings.section',
-      id: 'mcp-servers',
-      order: 35,
-      label: () => t('mcp.nav'),
-      locale: NS,
-      inject: (): McpServersSectionInjected => ({
-        reload: () => { void mcpServers.reload() },
-        add: (entry) => { void mcpServers.add(entry) },
-        remove: (serverName) => { void mcpServers.remove(serverName) },
-        hooks: { mcpServers: mcpServers.state },
-      }),
-    }, McpServersSection))
-  })
-
+  // The MCP Servers page lives in @xlaunch/client-ui-settings-mcp now; the
+  // remaining capability Remotes are optional in a composition. A Remote
+  // namespace is a service of its own, visible only to a context that injects
+  // it, so the whole page mounts under that injection and is absent without it.
   ctx.inject(['remote.userCommands'], (scoped) => {
     const reading = new RemoteReadingStore(() => readRemote(() => scoped.remote.userCommands.status()))
     const field = new SettingFieldStore(

@@ -1,27 +1,28 @@
 /**
  * State behind the MCP Servers settings section: the configured servers with
- * their live connection state, and the two writes that change the list.
+ * their live connection state, and the writes that change the list or toggle
+ * one server without deleting its configuration.
  *
  * The list is the `mcp-servers` settings section; the Host mounts and disposes
  * servers as it changes. State comes from a Host read and is never guessed: a
  * read in flight and a failed read are their own states, not an empty list.
  *
- * @module @xlaunch/client-ui-start/mcp-servers-controller
+ * @module @xlaunch/client-ui-settings-mcp/mcp-servers-controller
  */
 
 import type { HostObservable } from '@xlaunch/client-ui-slots'
 import type { SettingsScope } from '@xlaunch/client-ui-settings/client'
-import type { McpServerValue } from '@xlaunch/api-capabilities-controller/types'
+import type { McpServerValue } from '@xlaunch/mcp-servers/types'
 
 /**
  * Namespace of the managed MCP servers. Spelled here rather than imported: a
- * client package must not depend on a Host package, and the controller that
- * owns it spells the same value.
+ * client package must not depend on a Host package, and the manager that owns
+ * it spells the same value.
  */
 export const MCP_SERVERS_NS = 'mcp-servers'
 
-/** One server entry as the settings document stores it; the Host fills every omitted default. */
-export type McpServerEntry =
+/** One server connection as the settings document stores it; the Host fills every omitted default. */
+export type McpServerConnection =
   | {
     transport: 'stdio'
     serverName: string
@@ -36,6 +37,12 @@ export type McpServerEntry =
     url: string
     headers?: Record<string, string>
   }
+
+/** One server entry as the settings document stores it; an omitted `enabled` means on. */
+export interface McpServerEntry {
+  enabled?: boolean
+  connection: McpServerConnection
+}
 
 /** The `mcp-servers` section as the Host serves it. */
 export interface McpServersSettings {
@@ -57,6 +64,8 @@ export interface McpServersState {
   readonly saving: boolean
   /** Name of the server the last add asked for and the Host did not keep. */
   readonly rejected: string | undefined
+  /** Resolved enable state per server name; a missing name is off the section entirely. */
+  readonly enabledByServer: Readonly<Record<string, boolean>>
 }
 
 /** What the controller needs from the client context. */
@@ -106,11 +115,11 @@ export class McpServersSettingsController {
   }
 
   /**
-   * Add one server to the list.
+   * Add one server to the list, enabled.
    * @param entry - the server as the form built it.
    */
-  async add(entry: McpServerEntry): Promise<void> {
-    await this.write([...this.entries(), entry], entry.serverName)
+  async add(entry: McpServerConnection): Promise<void> {
+    await this.write([...this.entries(), { enabled: true, connection: entry }], entry.serverName)
   }
 
   /**
@@ -118,7 +127,21 @@ export class McpServersSettingsController {
    * @param serverName - the server's namespace.
    */
   async remove(serverName: string): Promise<void> {
-    await this.write(this.entries().filter(entry => entry.serverName !== serverName), undefined)
+    await this.write(this.entries().filter(entry => entry.connection.serverName !== serverName), undefined)
+  }
+
+  /**
+   * Toggle one server without touching its connection; the Host mounts or
+   * disposes it accordingly.
+   * @param serverName - the server's namespace.
+   * @param enabled - whether the server mounts.
+   */
+  async setEnabled(serverName: string, enabled: boolean): Promise<void> {
+    await this.write(
+      this.entries().map(entry =>
+        entry.connection.serverName === serverName ? { ...entry, enabled } : entry),
+      undefined,
+    )
   }
 
   /** Release the scope subscription. */
@@ -147,7 +170,7 @@ export class McpServersSettingsController {
     } finally {
       this.saving = false
       // The Host validates each entry and the list; what it kept is what stands.
-      const kept = this.entries().some(entry => entry.serverName === added)
+      const kept = this.entries().some(entry => entry.connection.serverName === added)
       this.rejected = added !== undefined && !kept ? added : undefined
       this.publish()
     }
@@ -155,12 +178,17 @@ export class McpServersSettingsController {
 
   private build(): McpServersState {
     const scope = this.sources.scope.getSnapshot()
+    const enabledByServer: Record<string, boolean> = {}
+    for (const entry of scope.value?.servers ?? []) {
+      enabledByServer[entry.connection.serverName] = entry.enabled !== false
+    }
     return {
       available: scope.status === 'ready',
       writable: scope.writable,
       status: this.status,
       saving: this.saving,
       rejected: this.rejected,
+      enabledByServer,
     }
   }
 

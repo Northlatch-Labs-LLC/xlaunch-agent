@@ -81,6 +81,16 @@
     - id: settings
       name: '@xlaunch/settings-file'
 
+    # The user's MCP servers, mounted dormant: zero connections and zero tools
+    # until the `mcp-servers:` settings section lists entries — then one
+    # `@xlaunch/mcp-client` per enabled entry, remounted as the section changes
+    # and disposed when it empties. Editing that section is what the web
+    # MCP Servers page does; the sdk and acp profiles are steered by editing
+    # the settings document directly. Per connected server's tools are the only
+    # prompt cost, exactly as @xlaunch/mcp-client prices them.
+    - id: mcp-servers
+      name: '@xlaunch/mcp-servers'
+
     # Credential sources: inherited environment over the managed
     # `$XLAUNCH_HOME/.credentials.yaml`, with project and user `.env` fallbacks.
     # Adapters resolve references per request; the Models page writes only the
