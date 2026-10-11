@@ -111,6 +111,107 @@ describe('redactSecrets', () => {
     expect(secrets).toEqual([{ path: ['route', 'token'], set: true }])
   })
 
+  it('judges every relation of the admitting member: constants, scalars, arrays, dicts, nested objects', () => {
+    const Shape = z.object({
+      variant: z.union([
+        z.object({
+          kind: z.const('full'),
+          count: z.number(),
+          on: z.boolean(),
+          mode: z.union([z.const('a'), z.const('b')]),
+          tags: z.array(z.string().role('secret')),
+          pairs: z.dict(z.string().role('secret')),
+          nested: z.object({ token: z.string().role('secret') }),
+          name: z.string().required().pattern(/^[a-z]+$/),
+        }),
+        z.object({ kind: z.const('empty') }),
+      ]),
+    })
+    const { value, secrets } = redactSecrets(Shape as z<never>, {
+      variant: { kind: 'full', count: 2, on: true, mode: 'b', tags: ['t'], pairs: { k: 'v' }, nested: { token: 'x' }, name: 'ok' },
+    })
+    expect(value).toEqual({
+      // The array walker keeps a hole where an entry was removed, exactly as
+      // the object walker keeps the key with an undefined value.
+      variant: { kind: 'full', count: 2, on: true, mode: 'b', tags: [undefined], pairs: {}, nested: {}, name: 'ok' },
+    })
+    expect(secrets).toEqual([
+      { path: ['variant', 'tags', '0'], set: true },
+      { path: ['variant', 'pairs', 'k'], set: true },
+      { path: ['variant', 'nested', 'token'], set: true },
+    ])
+  })
+
+  it('refuses members whose scalars, patterns, or containers do not admit the value', () => {
+    const Shape = z.object({
+      variant: z.union([
+        z.object({ kind: z.const('count'), name: z.string().required().pattern(/^[a-z]+$/) }),
+        z.object({ kind: z.const('count'), tags: z.array(z.string().role('secret')), pairs: z.dict(z.string().role('secret')) }),
+        z.object({ kind: z.const('count'), n: z.number(), flag: z.boolean() }),
+      ]),
+    })
+    const { value, secrets } = redactSecrets(Shape as z<never>, { variant: { kind: 'count', n: 3, flag: true, tags: 'nope', pairs: 5 } })
+    // The required-pattern member lacks its field and the container member
+    // holds no array and no record where it declares them; the numeric member
+    // is the only candidate, and nothing in it is secret.
+    expect(value).toEqual({ variant: { kind: 'count', n: 3, flag: true, tags: 'nope', pairs: 5 } })
+    expect(secrets).toEqual([])
+  })
+
+  it('judges hand-built structural nodes when discriminating raw schema views', () => {
+    // A pattern-bearing member refuses a value the pattern rejects, and its
+    // pattern metadata carries no flags here.
+    const patterned = { type: 'object', dict: { k: { type: 'string', meta: { role: 'secret', pattern: { source: '^[a-z]+$' } } } } }
+    const { value, secrets } = redactSecrets({ type: 'union', list: [patterned] } as z<never>, { k: 'BAD' })
+    // The single member admits nothing, so the whole value is withheld rather
+    // than half-read.
+    expect(value).toBeUndefined()
+    expect(secrets).toEqual([{ path: [], set: true }])
+  })
+
+  it('falls back to whole-value withholding for structural nodes the checks cannot judge', () => {
+    const secret = { type: 'string', meta: { role: 'secret' } }
+    const dictless = { type: 'object' }
+    const listless = { type: 'union' }
+    const innerless = { type: 'dict' }
+    const arrayMember = { type: 'array', inner: secret }
+    const opaque = { type: 'intersect', list: [{ type: 'string' }] }
+    // An object member without a dict admits any record, so the pair is
+    // ambiguous and the whole value is withheld.
+    expect(redactSecrets({ type: 'union', list: [dictless, { type: 'object', dict: { k: secret } }] } as z<never>, { k: 'v' }))
+      .toEqual({ value: undefined, secrets: [{ path: [], set: true }] })
+    // A list-less union, an inner-less dict, and a non-record array member
+    // each refuse only themselves, leaving the judged member to walk.
+    expect(redactSecrets({ type: 'union', list: [listless, { type: 'object', dict: { k: secret } }] } as z<never>, { k: 'v' }))
+      .toEqual({ value: {}, secrets: [{ path: ['k'], set: true }] })
+    expect(redactSecrets({ type: 'union', list: [innerless, { type: 'object', dict: { k: secret } }] } as z<never>, { k: 'v' }))
+      .toEqual({ value: {}, secrets: [{ path: ['k'], set: true }] })
+    expect(redactSecrets({ type: 'union', list: [arrayMember, { type: 'string' }] } as z<never>, 'shown'))
+      .toEqual({ value: 'shown', secrets: [] })
+    expect(redactSecrets({ type: 'union', list: [opaque, { type: 'object', dict: { k: secret } }] } as z<never>, { k: 'v' }))
+      .toEqual({ value: {}, secrets: [{ path: ['k'], set: true }] })
+    expect(redactSecrets({ type: 'union', list: [dictless, { type: 'string' }] } as z<never>, 'shown'))
+      .toEqual({ value: 'shown', secrets: [] })
+    // An object member refused by a non-record value leaves the string member.
+    expect(redactSecrets({ type: 'union', list: [{ type: 'object', dict: { k: secret } }, { type: 'string' }] } as z<never>, 'shown'))
+      .toEqual({ value: 'shown', secrets: [] })
+    // A secret-bearing union without its member list withholds whole.
+    expect(redactSecrets({ type: 'union', dict: { k: secret } } as z<never>, { k: 'v' }))
+      .toEqual({ value: undefined, secrets: [{ path: [], set: true }] })
+  })
+
+  it('stops a cyclic member check at the node it has already visited', () => {
+    const secret = { type: 'string', meta: { role: 'secret' } }
+    const cyclic: { type: string; dict: Record<string, unknown> } = { type: 'object', dict: {} }
+    cyclic.dict['self'] = cyclic
+    cyclic.dict['k'] = secret
+    const good = { type: 'object', dict: { k: secret } }
+    // The self-referential member admits through the visited-node guard, so
+    // the union is ambiguous and the whole value is withheld; no walk descends.
+    expect(redactSecrets({ type: 'union', list: [cyclic, good] } as z<never>, { k: 'v', self: { k: 'v' } }))
+      .toEqual({ value: undefined, secrets: [{ path: [], set: true }] })
+  })
+
   it('descends into a union member through the transform it wraps, then withholds the transform whole', () => {
     const Behind = z.object({
       shaped: z.union([

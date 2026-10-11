@@ -204,6 +204,15 @@ describe('McpServersSettingsController', () => {
     controller.dispose()
   })
 
+  it('reports a write that never reached the Host as a failure, not a refusal', async () => {
+    const existing: McpServersSettings = { servers: [{ enabled: true, connection: stdio('a') }] }
+    const { scope } = fakeScope({ user: existing, value: existing, outcome: { kind: 'unanswered', message: 'not sent' } })
+    const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
+    expect(await controller.add(stdio('b'))).toBe(false)
+    expect(controller.state.getSnapshot().writeProblem).toEqual({ kind: 'failed', message: 'not sent' })
+    controller.dispose()
+  })
+
   it('reports a stale write as a conflict and a standing write clears the last problem', async () => {
     const existing: McpServersSettings = { servers: [{ enabled: true, connection: stdio('a') }] }
     const { scope, writes } = fakeScope({ user: existing, value: existing, outcome: { kind: 'conflict', message: 'moved on' } })
