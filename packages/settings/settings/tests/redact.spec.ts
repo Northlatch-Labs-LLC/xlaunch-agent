@@ -162,7 +162,7 @@ describe('redactSecrets', () => {
     // A pattern-bearing member refuses a value the pattern rejects, and its
     // pattern metadata carries no flags here.
     const patterned = { type: 'object', dict: { k: { type: 'string', meta: { role: 'secret', pattern: { source: '^[a-z]+$' } } } } }
-    const { value, secrets } = redactSecrets({ type: 'union', list: [patterned] } as z<never>, { k: 'BAD' })
+    const { value, secrets } = redactSecrets({ type: 'union', list: [patterned] } as never, { k: 'BAD' })
     // The single member admits nothing, so the whole value is withheld rather
     // than half-read.
     expect(value).toBeUndefined()
@@ -178,25 +178,25 @@ describe('redactSecrets', () => {
     const opaque = { type: 'intersect', list: [{ type: 'string' }] }
     // An object member without a dict admits any record, so the pair is
     // ambiguous and the whole value is withheld.
-    expect(redactSecrets({ type: 'union', list: [dictless, { type: 'object', dict: { k: secret } }] } as z<never>, { k: 'v' }))
+    expect(redactSecrets({ type: 'union', list: [dictless, { type: 'object', dict: { k: secret } }] } as never, { k: 'v' }))
       .toEqual({ value: undefined, secrets: [{ path: [], set: true }] })
     // A list-less union, an inner-less dict, and a non-record array member
     // each refuse only themselves, leaving the judged member to walk.
-    expect(redactSecrets({ type: 'union', list: [listless, { type: 'object', dict: { k: secret } }] } as z<never>, { k: 'v' }))
+    expect(redactSecrets({ type: 'union', list: [listless, { type: 'object', dict: { k: secret } }] } as never, { k: 'v' }))
       .toEqual({ value: {}, secrets: [{ path: ['k'], set: true }] })
-    expect(redactSecrets({ type: 'union', list: [innerless, { type: 'object', dict: { k: secret } }] } as z<never>, { k: 'v' }))
+    expect(redactSecrets({ type: 'union', list: [innerless, { type: 'object', dict: { k: secret } }] } as never, { k: 'v' }))
       .toEqual({ value: {}, secrets: [{ path: ['k'], set: true }] })
-    expect(redactSecrets({ type: 'union', list: [arrayMember, { type: 'string' }] } as z<never>, 'shown'))
+    expect(redactSecrets({ type: 'union', list: [arrayMember, { type: 'string' }] } as never, 'shown'))
       .toEqual({ value: 'shown', secrets: [] })
-    expect(redactSecrets({ type: 'union', list: [opaque, { type: 'object', dict: { k: secret } }] } as z<never>, { k: 'v' }))
+    expect(redactSecrets({ type: 'union', list: [opaque, { type: 'object', dict: { k: secret } }] } as never, { k: 'v' }))
       .toEqual({ value: {}, secrets: [{ path: ['k'], set: true }] })
-    expect(redactSecrets({ type: 'union', list: [dictless, { type: 'string' }] } as z<never>, 'shown'))
+    expect(redactSecrets({ type: 'union', list: [dictless, { type: 'string' }] } as never, 'shown'))
       .toEqual({ value: 'shown', secrets: [] })
     // An object member refused by a non-record value leaves the string member.
-    expect(redactSecrets({ type: 'union', list: [{ type: 'object', dict: { k: secret } }, { type: 'string' }] } as z<never>, 'shown'))
+    expect(redactSecrets({ type: 'union', list: [{ type: 'object', dict: { k: secret } }, { type: 'string' }] } as never, 'shown'))
       .toEqual({ value: 'shown', secrets: [] })
     // A secret-bearing union without its member list withholds whole.
-    expect(redactSecrets({ type: 'union', dict: { k: secret } } as z<never>, { k: 'v' }))
+    expect(redactSecrets({ type: 'union', dict: { k: secret } } as never, { k: 'v' }))
       .toEqual({ value: undefined, secrets: [{ path: [], set: true }] })
   })
 
@@ -208,7 +208,7 @@ describe('redactSecrets', () => {
     const good = { type: 'object', dict: { k: secret } }
     // The self-referential member admits through the visited-node guard, so
     // the union is ambiguous and the whole value is withheld; no walk descends.
-    expect(redactSecrets({ type: 'union', list: [cyclic, good] } as z<never>, { k: 'v', self: { k: 'v' } }))
+    expect(redactSecrets({ type: 'union', list: [cyclic, good] } as never, { k: 'v', self: { k: 'v' } }))
       .toEqual({ value: undefined, secrets: [{ path: [], set: true }] })
   })
 
