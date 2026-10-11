@@ -1,5 +1,5 @@
 - button "New session"
-- text: 0.2.0-beta.2-8419b80-dirty
+- text: {{build}}
 - button "Collapse sidebar":
   - img
 - button "New session":

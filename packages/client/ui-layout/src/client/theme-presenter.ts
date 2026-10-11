@@ -5,8 +5,9 @@
  * theme's alias-token overrides as inline CSS variables on body, the content
  * font-size axis (`--xlaunch-content-font-size`), and one presenter-owned
  * `meta[name="theme-color"]` for surrounding browser UI. Pure DOM writes, no
- * React involvement; the presenter only ever retracts what it wrote itself,
- * so foreign attributes, metadata, and inline styles survive.
+ * React involvement; the presenter only ever retracts what it wrote itself —
+ * besides the document's own pre-boot theme-color fallbacks, which attaching
+ * replaces — so foreign attributes, metadata, and inline styles survive.
  */
 import type { ThemeSnapshot } from '@xlaunch/client-ui-theme/client'
 
@@ -52,7 +53,16 @@ export class ThemePresenter {
       this.appliedTokens.push(name)
     }
     this.themeColorMeta.content = getComputedStyle(body).backgroundColor
-    if (!this.themeColorMeta.isConnected) document.head.append(this.themeColorMeta)
+    if (!this.themeColorMeta.isConnected) {
+      // The document ships static theme-color fallbacks for the first paint
+      // (light and dark media queries). Once the presenter owns the slot they
+      // are stale by construction — this meta follows the computed palette —
+      // so attaching replaces them instead of stacking on top.
+      for (const meta of document.head.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
+        meta.remove()
+      }
+      document.head.append(this.themeColorMeta)
+    }
   }
 
   /** Retract root color-scheme, the palette attribute, token variables, the font-size axis, and the owned metadata node. */
