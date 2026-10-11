@@ -3,6 +3,8 @@ import { AttachmentId, ImageVariantId } from '@xlaunch/attachment'
 import type { AttachmentStore, ImageMediaType } from '@xlaunch/attachment'
 import {
   ToolCallId,
+  OMITTED_IMAGE_PLACEHOLDER,
+  blocksToText,
   contentHasFile,
   contentHasImage,
   createUserMessage,
@@ -321,6 +323,27 @@ describe('model-facing image access', () => {
     }
     expect(() => offloadedImageText(ref, { readonlyPath: '/tmp/object' }))
       .toThrow('unreachable variant in image extension: "image/tiff"')
+  })
+})
+
+describe('blocksToText', () => {
+  it('never drops an image silently: nested and direct occurrences become the explicit placeholder', () => {
+    const nested = {
+      type: 'tool-result' as const,
+      toolCallId: ToolCallId('shot'),
+      content: [{ type: 'text' as const, text: 'shot:' }, image(3)],
+    }
+    expect(blocksToText([
+      { type: 'text', text: 'a' },
+      { type: 'reasoning', text: 'hidden' },
+      nested,
+      image(3),
+    ])).toBe(`ashot:${OMITTED_IMAGE_PLACEHOLDER}${OMITTED_IMAGE_PLACEHOLDER}`)
+  })
+
+  it('answers empty for text-only content and keeps the file fall-through to request assembly', () => {
+    expect(blocksToText([{ type: 'text', text: 'plain' }])).toBe('plain')
+    expect(blocksToText([])).toBe('')
   })
 })
 

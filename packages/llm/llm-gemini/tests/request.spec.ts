@@ -8,7 +8,8 @@
  */
 
 import { describe, expect, it } from 'vitest'
-import { createAssistantMessage, createMessage, createToolResultMessage, createUserMessage } from '@xlaunch/llm'
+import { AttachmentId } from '@xlaunch/attachment'
+import { createAssistantMessage, createMessage, createToolResultMessage, createUserMessage, OMITTED_IMAGE_PLACEHOLDER } from '@xlaunch/llm'
 import type { GenerateOptions, ToolCallId } from '@xlaunch/llm'
 import { geminiRequestBody, geminiStreamUrl } from '../src/request.ts'
 import { GEMINI_DEFAULT_MAX_TOKENS, GEMINI_SYNTHETIC_CALL_PREFIX } from '../src/protocol.ts'
@@ -130,6 +131,45 @@ describe('content projection', () => {
     const body = await bodyOf({ messages: [assistant, result] })
     const contents = body.contents as { role: string; parts: { functionResponse?: { response: unknown } }[] }[]
     expect(contents[1]?.parts[0]?.functionResponse?.response).toEqual({})
+  })
+
+  it('names an image the functionResponse cannot carry instead of dropping it', async () => {
+    const callId = 'call_abc' as ToolCallId
+    const assistant = createAssistantMessage({
+      content: [{ type: 'tool-call', id: callId, name: 'read_image', arguments: '{}' }],
+      source: { provider: 'gemini-direct', model: 'gemini-2.5-flash' },
+    })
+    const result = createToolResultMessage({
+      callId,
+      content: [
+        { type: 'text', text: 'here it is' },
+        {
+          type: 'image',
+          attachment: {
+            attachmentId: AttachmentId('sha256:0001'),
+            mediaType: 'image/png',
+            bytes: 3,
+            width: 2,
+            height: 2,
+          },
+        },
+      ],
+      isError: false,
+    })
+    const body = await bodyOf({ messages: [assistant, result] })
+    expect(body.contents).toEqual([
+      { role: 'model', parts: [{ functionCall: { id: 'call_abc', name: 'read_image', args: {} } }] },
+      {
+        role: 'user',
+        parts: [{
+          functionResponse: {
+            id: 'call_abc',
+            name: 'read_image',
+            response: { output: `here it is${OMITTED_IMAGE_PLACEHOLDER}` },
+          },
+        }],
+      },
+    ])
   })
 
   it('omits the id of a synthesized call on its response too', async () => {

@@ -7,10 +7,16 @@
  */
 
 import { describe, expect, it } from 'vitest'
+import { Context } from '@xlaunch/cordis'
+import AttachmentStore from '@xlaunch/attachment'
+import type {
+  ImageAttachmentRef, ImageRequestPolicy, RequestImageAttachment, SaveImageAttachment,
+} from '@xlaunch/attachment'
+import { AttachmentId, ImageVariantId } from '@xlaunch/attachment'
 import { createAssistantMessage, createMessage, createToolResultMessage, createUserMessage, LlmError } from '@xlaunch/llm'
 import type { GenerateOptions, ToolCallId } from '@xlaunch/llm'
 import { anthropicRequestBody, anthropicMessagesUrl } from '../src/request.ts'
-import { ANTHROPIC_DEFAULT_MAX_TOKENS } from '../src/protocol.ts'
+import { ANTHROPIC_DEFAULT_MAX_TOKENS, ANTHROPIC_IMAGE_REQUEST_POLICY } from '../src/protocol.ts'
 import type { AnthropicModelProfile } from '../src/protocol.ts'
 
 const noAttachments = (): undefined => undefined
@@ -212,6 +218,98 @@ describe('request controls', () => {
   it('refuses a reasoning effort instead of silently dropping it', async () => {
     await expect(bodyOf({ reasoningEffort: 'high' as never }))
       .rejects.toMatchObject({ failure: { code: 'UNSUPPORTED_OPTION' } })
+  })
+})
+
+describe('an image inside a tool result', () => {
+  const ref: ImageAttachmentRef = {
+    attachmentId: AttachmentId('sha256:0001'),
+    mediaType: 'image/png',
+    bytes: 3,
+    width: 2,
+    height: 2,
+  }
+
+  class StubStore extends AttachmentStore {
+    readonly imageLimits = {
+      maxImageBytes: 16,
+      maxImagesPerMessage: 4,
+      maxMessageImageBytes: 64,
+      maxImagePixels: 16,
+      maxImageDimension: 64,
+      mediaTypes: ['image/png'] as const,
+    }
+
+    seenPolicy: ImageRequestPolicy | undefined
+
+    override readImage(_ref: ImageAttachmentRef): Promise<never> {
+      return Promise.reject(new Error('not used'))
+    }
+
+    override validateImage(_input: SaveImageAttachment): Promise<void> {
+      return Promise.reject(new Error('not used'))
+    }
+
+    override saveImage(_input: SaveImageAttachment): Promise<never> {
+      return Promise.reject(new Error('not used'))
+    }
+
+    override readImageRequest(ref: ImageAttachmentRef, policy: ImageRequestPolicy): Promise<RequestImageAttachment> {
+      this.seenPolicy = policy
+      return Promise.resolve({
+        variantId: ImageVariantId('sha256:0001'),
+        attachment: ref,
+        data: Uint8Array.of(1, 2, 3),
+        mediaType: 'image/png',
+        bytes: 3,
+        width: 2,
+        height: 2,
+        depth: 'uchar',
+        space: 'srgb',
+        hasAlpha: false,
+      })
+    }
+  }
+
+  it('sends the tool_result content array with the image natively beside its text', async () => {
+    const callId = 'toolu_01A' as ToolCallId
+    const result = createToolResultMessage({
+      callId,
+      content: [{
+        type: 'tool-result',
+        toolCallId: callId,
+        content: [
+          { type: 'text', text: 'screenshot:' },
+          { type: 'image', attachment: ref },
+        ],
+      }],
+      isError: false,
+    })
+    const store = new StubStore(new Context())
+    const body = await anthropicRequestBody(optionsFor([result]), undefined, () => store)
+    expect(body.messages).toEqual([{
+      role: 'user',
+      content: [{
+        type: 'tool_result',
+        tool_use_id: 'toolu_01A',
+        content: [
+          { type: 'text', text: 'screenshot:' },
+          { type: 'image', source: { type: 'base64', media_type: 'image/png', data: Buffer.of(1, 2, 3).toString('base64') } },
+        ],
+      }],
+    }])
+    expect(store.seenPolicy).toEqual(ANTHROPIC_IMAGE_REQUEST_POLICY)
+  })
+
+  it('refuses a nested image when no attachment store is mounted', async () => {
+    const callId = 'toolu_01A' as ToolCallId
+    const result = createToolResultMessage({
+      callId,
+      content: [{ type: 'image', attachment: ref }],
+      isError: false,
+    })
+    await expect(anthropicRequestBody(optionsFor([result]), undefined, noAttachments))
+      .rejects.toMatchObject({ failure: { code: 'INVALID_REQUEST' } })
   })
 })
 

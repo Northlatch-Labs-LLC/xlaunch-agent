@@ -11,7 +11,16 @@ export type WireRequestBlock =
   | { type: 'text'; text: string }
   | { type: 'image'; source: { type: 'base64'; media_type: string; data: string } }
   | { type: 'tool_use'; id: string; name: string; input: Record<string, unknown> }
-  | { type: 'tool_result'; tool_use_id: string; content?: string; is_error?: true }
+  | { type: 'tool_result'; tool_use_id: string; content?: string | WireToolResultBlock[]; is_error?: true }
+
+/**
+ * One block of a `tool_result` content array. The API accepts text and image
+ * blocks there, so a tool result's images ride inside it natively instead of
+ * being dropped.
+ */
+export type WireToolResultBlock =
+  | { type: 'text'; text: string }
+  | { type: 'image'; source: { type: 'base64'; media_type: string; data: string } }
 
 /** One request message. Consecutive same-role messages are legal; the API combines them. */
 export interface WireRequestMessage {

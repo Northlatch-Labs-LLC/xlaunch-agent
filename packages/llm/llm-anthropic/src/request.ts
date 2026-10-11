@@ -8,11 +8,11 @@
  */
 
 import type { AttachmentStore, ImageAttachmentRef } from '@xlaunch/attachment'
-import { blocksToText, errorChain, LlmError } from '@xlaunch/llm'
+import { blocksToText, contentHasImage, errorChain, LlmError } from '@xlaunch/llm'
 import type { ContentBlock, GenerateOptions, ToolSchema } from '@xlaunch/llm'
 import { ANTHROPIC_DEFAULT_MAX_TOKENS, ANTHROPIC_IMAGE_REQUEST_POLICY } from './protocol.ts'
 import type { AnthropicEndpoint, AnthropicModelProfile } from './protocol.ts'
-import type { WireRequestBlock, WireRequestMessage, WireToolDefinition } from './wire-types.ts'
+import type { WireRequestBlock, WireRequestMessage, WireToolDefinition, WireToolResultBlock } from './wire-types.ts'
 
 /**
  * Read one request image and encode it as an inline base64 source block.
@@ -76,11 +76,44 @@ function wireTools(tools: readonly ToolSchema[]): WireToolDefinition[] {
 }
 
 /**
+ * Project one tool result's nested blocks onto the `tool_result` content
+ * array, which carries text and images natively. Text is kept in order, nested
+ * tool results flatten recursively, images become native blocks read under the
+ * request-image policy, and reasoning is not replayed.
+ * @param blocks - the tool result's model-facing blocks.
+ * @param attachments - the mounted attachment store, when one is mounted.
+ * @param signal - cancellation for image reads.
+ * @returns the content-array blocks, in order.
+ */
+async function wireToolResultBlocks(
+  blocks: readonly ContentBlock[],
+  attachments: () => AttachmentStore | undefined,
+  signal: AbortSignal | undefined,
+): Promise<WireToolResultBlock[]> {
+  const wire: WireToolResultBlock[] = []
+  for (const block of blocks) {
+    if (block.type === 'text') {
+      if (block.text.length > 0) wire.push({ type: 'text', text: block.text })
+    } else if (block.type === 'tool-result') {
+      wire.push(...await wireToolResultBlocks(block.content, attachments, signal))
+    } else if (block.type === 'image') {
+      const store = attachments()
+      if (store === undefined) {
+        throw new LlmError('no attachment store is mounted, so an image cannot be sent', 'INVALID_REQUEST')
+      }
+      wire.push({ type: 'image', source: await imageSource(store, block.attachment, signal) })
+    }
+  }
+  return wire
+}
+
+/**
  * Project the content blocks of one user-role or assistant-role message onto
  * wire blocks. Tool results become `tool_result` blocks (Anthropic carries
- * them inside user messages, not a separate role); assistant tool calls become
- * `tool_use` blocks; reasoning is not replayed, and files never reach an
- * adapter — request assembly projects them to handle text first.
+ * them inside user messages, not a separate role), keeping images that cannot
+ * ride the string form in the content array the API accepts; assistant tool
+ * calls become `tool_use` blocks; reasoning is not replayed, and files never
+ * reach an adapter — request assembly projects them to handle text first.
  * @param blocks - the message's model-facing blocks.
  * @param attachments - the mounted attachment store, when one is mounted.
  * @param signal - cancellation for image reads.
@@ -114,11 +147,15 @@ async function projectBlocks(
         })
         break
       case 'tool-result': {
-        const text = blocksToText(block.content)
+        // Images cannot ride the string form, so a tool result carrying one
+        // sends the content array the API accepts instead of dropping them.
+        const content = contentHasImage(block.content)
+          ? await wireToolResultBlocks(block.content, attachments, signal)
+          : blocksToText(block.content)
         wire.push({
           type: 'tool_result',
           tool_use_id: String(block.toolCallId),
-          ...text.length > 0 ? { content: text } : {},
+          ...(Array.isArray(content) || content.length > 0 ? { content } : {}),
           ...block.isError === true ? { is_error: true as const } : {},
         })
         break
