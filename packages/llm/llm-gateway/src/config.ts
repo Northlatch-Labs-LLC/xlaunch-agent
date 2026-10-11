@@ -16,6 +16,7 @@
 import z from '@xlaunch/schemastery'
 import { RetryPolicySchema } from '@xlaunch/llm'
 import type { RetryPolicyConfig } from '@xlaunch/llm'
+import { ANTHROPIC_PROTOCOL } from '@xlaunch/llm-anthropic'
 
 /** The route the shipped profile at the section root owns. */
 export const GATEWAY_PROVIDER = 'xlaunch'
@@ -26,8 +27,12 @@ export const GATEWAY_SETTINGS_NS = 'llm-gateway'
 /** The section key under which hand-declared routes are stored. */
 export const PROVIDERS_KEY = 'providers'
 
-/** Wire protocols a route may name, in the order the page offers them. */
-export const PROTOCOLS = ['openai-chat'] as const
+/**
+ * Wire protocols a route may name, in the order the page offers them. The
+ * Anthropic Messages protocol is translated by `@xlaunch/llm-anthropic`; the
+ * adapter dispatches a route naming it through that package.
+ */
+export const PROTOCOLS = ['openai-chat', ANTHROPIC_PROTOCOL] as const
 
 /** One wire protocol this adapter speaks. */
 export type GatewayProtocol = typeof PROTOCOLS[number]

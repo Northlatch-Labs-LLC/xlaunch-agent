@@ -7,7 +7,7 @@ kind: "package-reference"
 
 ## Summary
 
-`xlaunch-llm-gateway` is the sole adapter behind the Xlaunch LLM seam. It registers the shipped `xlaunch` route — one Xlaunch Gateway address, one credential, one declared model list — plus one further route per entry under `providers` in `$XLAUNCH_HOME/settings.yaml`, each pointing at an OpenAI-compatible endpoint the operator named themselves. Vendor choice, key rotation, quota accounting, and failover on the shipped route belong to the Gateway; on a declared route they belong to the operator. Every route is re-resolved per operation, so a settings edit lands without a restart and no request observes a half-applied change.
+`xlaunch-llm-gateway` is the sole route-owning adapter behind the Xlaunch LLM seam. It registers the shipped `xlaunch` route — one Xlaunch Gateway address, one credential, one declared model list — plus one further route per entry under `providers` in `$XLAUNCH_HOME/settings.yaml`, each pointing at an endpoint the operator named themselves. Vendor choice, key rotation, quota accounting, and failover on the shipped route belong to the Gateway; on a declared route they belong to the operator. Every route declares the wire protocol it speaks — `openai-chat` by default, `anthropic-messages` for endpoints served through `@xlaunch/llm-anthropic` — and every route is re-resolved per operation, so a settings edit lands without a restart and no request observes a half-applied change.
 
 ## Table of Contents
 
@@ -48,7 +48,7 @@ Dispatch does not rewrite request prefixes, so an unchanged conversation prefix 
 
 These limits define when this adapter is a poor fit. They are current package constraints, not a task backlog.
 
-- **One wire protocol** — every route speaks `openai-chat`; Anthropic-native and other wire protocols are not implemented.
+- **Two wire protocols** — routes speak `openai-chat` or the `anthropic-messages` protocol served through `@xlaunch/llm-anthropic`; other wire protocols are not implemented.
 - **Declared model lists only** — a route serves exactly the models its settings entry declares; the adapter performs no dynamic model listing, per the [declared-provider-catalog decision](../../../.agents/notes/archived/architecture/2026-08-03-pi-ai-declared-provider-catalog.md).
 - **Text and image input only** — a declared model's `input` accepts `text` and `image`; no other modality is mapped.
 - **Declared-route operations are the operator's** — key rotation, quota, and failover on a hand-declared route are outside the adapter; it resolves the configured credential and posts the request.

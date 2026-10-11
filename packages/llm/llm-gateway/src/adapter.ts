@@ -14,7 +14,6 @@
 
 import type { AttachmentStore, ImageAttachmentRef } from '@xlaunch/attachment'
 import type {
-  ContentBlock,
   ResolvedRetryPolicy,
   FinishReason,
   GenerateOptions,
@@ -28,9 +27,21 @@ import type {
   ToolSchema,
 } from '@xlaunch/llm'
 import {
-  EMPTY_RESPONSE_CODE, LlmAdapter, LlmError, attributionHeaders, errorChain, resolveRetryPolicy,
+  attributionHeaders,
+  blocksToText,
+  EMPTY_RESPONSE_CODE,
+  failTransport,
+  guardedSseEvents,
+  LlmAdapter,
+  LlmError,
+  providerInfoFor,
+  readRefusalDetail,
+  refusalLlmError,
+  retryAfterHeaderMs,
+  routeRetryPolicy,
 } from '@xlaunch/llm'
 import { DEFAULT_CONTEXT_WINDOW, DEFAULT_INPUT, DEFAULT_MAX_TOKENS } from './config.ts'
+import { ANTHROPIC_PROTOCOL, resolveAnthropicModel, streamAnthropicCall } from '@xlaunch/llm-anthropic'
 import type { GatewayModelProfile, ResolvedGatewayRoute } from './config.ts'
 
 /** Request version bounds for an image sent inline as base64. */
@@ -110,20 +121,6 @@ interface OpenToolCall {
   id: ToolCallId
   name: string
   args: string
-}
-
-/**
- * Flatten a block list to the plain text a provider slot accepts.
- * @param blocks - model-facing content blocks.
- * @returns concatenated visible text.
- */
-function blocksToText(blocks: readonly ContentBlock[]): string {
-  let out = ''
-  for (const block of blocks) {
-    if (block.type === 'text') out += block.text
-    else if (block.type === 'tool-result') out += blocksToText(block.content)
-  }
-  return out
 }
 
 /**
@@ -255,41 +252,6 @@ function wireTools(tools: readonly ToolSchema[]): unknown[] {
 }
 
 /**
- * Decode a server-sent event stream into parsed payloads. Terminates on the
- * `[DONE]` sentinel; a payload that does not parse is skipped rather than
- * failing the whole response, because a proxy may inject keep-alive comments.
- * @param body - the response body stream.
- * @returns each decoded chunk in arrival order.
- */
-async function* readEvents(
-  body: ReadableStream<Uint8Array>,
-  closed: { properly: boolean },
-): AsyncGenerator<WireChunk> {
-  const decoder = new TextDecoder()
-  let buffer = ''
-  for await (const bytes of body as unknown as AsyncIterable<Uint8Array>) {
-    buffer += decoder.decode(bytes, { stream: true })
-    let cut = buffer.indexOf('\n')
-    while (cut !== -1) {
-      const line = buffer.slice(0, cut).trim()
-      buffer = buffer.slice(cut + 1)
-      cut = buffer.indexOf('\n')
-      if (!line.startsWith('data:')) continue
-      const payload = line.slice(5).trim()
-      if (payload === '[DONE]') {
-        closed.properly = true
-        return
-      }
-      try {
-        yield JSON.parse(payload) as WireChunk
-      } catch {
-        continue
-      }
-    }
-  }
-}
-
-/**
  * Translate provider token accounting into the harness vocabulary, whose
  * counts are disjoint: cached input is reported separately and subtracted out
  * of the uncached input count.
@@ -315,78 +277,10 @@ function projectUsage(usage: NonNullable<WireChunk['usage']>): TokenUsage {
  * @param sawToolCall - whether any tool call block was emitted.
  * @returns the harness finish reason.
  */
-/**
- * Classify a failure of the transport itself, so the route's retry policy can
- * act on it.
- *
- * Without this the raw error reaches the agent loop, which has no provider
- * facts to read and flattens anything that is not an {@link LlmError} to
- * `UNKNOWN` — a code no retry policy lists. A refused connection and a
- * connection dropped mid-answer would then end the turn instead of being
- * retried, which is the one thing this adapter's retry policy exists for.
- *
- * A caller who cancelled is not a failure to classify: their error passes
- * through untouched.
- *
- * @param error - the caught value.
- * @param timeout - the route's own deadline signal.
- * @param caller - the caller's cancellation signal, when one was supplied.
- * @throws the classified {@link LlmError}, or the original on cancellation.
- */
-function failTransport(error: unknown, timeout: AbortSignal, caller: AbortSignal | undefined): never {
-  if (caller?.aborted === true) throw error
-  if (timeout.aborted) throw new LlmError(`Request timed out: ${errorChain(error)}`, 'TIMEOUT')
-  // The raw chain is kept whole after a phrase that says what happened: an
-  // operator reading "fetch failed: other side closed" alone cannot tell it
-  // from a fault of ours.
-  throw new LlmError(`Connection error: ${errorChain(error)}`, 'TRANSPORT')
-}
-
-/**
- * Re-yield decoded events, classifying a failure of the body itself.
- *
- * Only the read is guarded: an error raised while translating a chunk is this
- * adapter's own defect and must not be reported as a transport fault the
- * harness will retry.
- *
- * @param body - the response body.
- * @param closed - set when the provider closed the stream properly.
- * @param timeout - the route's own deadline signal.
- * @param caller - the caller's cancellation signal, when one was supplied.
- * @returns the decoded events.
- */
-async function* guardedEvents(
-  body: ReadableStream<Uint8Array>,
-  closed: { properly: boolean },
-  timeout: AbortSignal,
-  caller: AbortSignal | undefined,
-): AsyncGenerator<WireChunk> {
-  const events = readEvents(body, closed)[Symbol.asyncIterator]()
-  for (;;) {
-    let step: IteratorResult<WireChunk>
-    try {
-      step = await events.next()
-    } catch (error) {
-      failTransport(error, timeout, caller)
-    }
-    if (step.done === true) return
-    yield step.value
-  }
-}
-
-/**
- * The retry code a refused request carries, so the route's policy can act on
- * it. A 429 is `RATE_LIMIT`, which the policy retries after the provider's own
- * delay; a 5xx is `SERVER`; a 401 or 403 is the caller's credential; anything
- * else is the provider's word and is not retried.
- * @param status - the HTTP status the provider answered with.
- * @returns the stable failure code.
- */
-function codeForStatus(status: number): string {
-  if (status === 401 || status === 403) return 'AUTHENTICATION'
-  if (status === 429) return 'RATE_LIMIT'
-  if (status >= 500) return 'SERVER'
-  return 'PROVIDER'
+function projectFinish(reason: string | undefined, sawToolCall: boolean): FinishReason {
+  if (reason === 'tool_calls' || sawToolCall) return { kind: 'tool-calls' }
+  if (reason === 'length') return { kind: 'max-tokens' }
+  return { kind: 'stop' }
 }
 
 /**
@@ -394,17 +288,17 @@ function codeForStatus(status: number): string {
  *
  * The Xlaunch Gateway puts an absolute `retryAtMs` in its error body — the
  * soonest its benched keys come back — and stamps the matching `Retry-After`;
- * other OpenAI-compatible providers send the header alone, as seconds or as an
- * HTTP date. The body is read first because it is exact to the millisecond
- * where the header is rounded to the second. A time already passed is no
- * request at all, and the policy's own backoff applies.
+ * other OpenAI-compatible providers send the header alone. The body is read
+ * first because it is exact to the millisecond where the header is rounded to
+ * the second. A time already passed is no request at all, and the policy's own
+ * backoff applies.
  * @param response - the refused response.
  * @param detail - its body text, already read.
  * @returns a positive delay, or undefined when the provider named none.
  */
 function retryAfterOf(response: Response, detail: string): number | undefined {
-  const now = Date.now()
   try {
+    const now = Date.now()
     const parsed: unknown = JSON.parse(detail)
     const at = typeof parsed === 'object' && parsed !== null && 'error' in parsed
       && typeof parsed.error === 'object' && parsed.error !== null && 'retryAtMs' in parsed.error
@@ -414,14 +308,7 @@ function retryAfterOf(response: Response, detail: string): number | undefined {
   } catch {
     // Not JSON, or not the gateway's shape: the header is the only word left.
   }
-  const header = response.headers.get('retry-after')?.trim()
-  if (header === undefined || header.length === 0) return undefined
-  if (/^\d+$/u.test(header)) {
-    const seconds = Number(header)
-    return seconds > 0 ? seconds * 1000 : undefined
-  }
-  const date = Date.parse(header)
-  return Number.isFinite(date) && date > now ? Math.ceil(date - now) : undefined
+  return retryAfterHeaderMs(response)
 }
 
 /**
@@ -444,12 +331,6 @@ function describeRefusal(provider: string, status: number, detail: string, retry
       ? `${String(minutes)} min`
       : `${String(Math.floor(minutes / 60))} h ${String(minutes % 60)} min`
   return `${provider} has no capacity until ${at} (about ${wait}); ${refusal}`
-}
-
-function projectFinish(reason: string | undefined, sawToolCall: boolean): FinishReason {
-  if (reason === 'tool_calls' || sawToolCall) return { kind: 'tool-calls' }
-  if (reason === 'length') return { kind: 'max-tokens' }
-  return { kind: 'stop' }
 }
 
 /** The adapter behind the Xlaunch LLM seam, serving every configured route. */
@@ -484,24 +365,16 @@ export class GatewayAdapter extends LlmAdapter {
    * @returns display metadata carrying the configured name.
    */
   override providerInfo(provider: string): { id: string; name: string } {
-    // The registry refuses a route whose metadata carries an empty name, and a
-    // profile may spell its display name as the empty string, so the route id
-    // stands in for an absent name and a blank one alike.
-    const name = this.deps.route(provider)?.displayName
-    return { id: provider, name: name === undefined || name.length === 0 ? provider : name }
+    return providerInfoFor(this.deps.route(provider), provider)
   }
 
   /**
-   * Return the retry policy this route declares. A route configuration has
-   * withdrawn yields no policy rather than a refusal: the registry may ask
-   * about a route while releasing it, and the defaults are the right answer.
+   * Return the retry policy this route declares.
    * @param provider - the registered route.
    * @returns the resolved policy, or undefined to use the registry defaults.
    */
   override providerRetryPolicy(provider: string): ResolvedRetryPolicy | undefined {
-    const route = this.deps.route(provider)
-    if (route === undefined) return undefined
-    return resolveRetryPolicy(route.retryPolicy, `llm-gateway.${provider}.retryPolicy`)
+    return routeRetryPolicy(this.deps.route(provider), `llm-gateway.${provider}.retryPolicy`)
   }
 
   /**
@@ -521,7 +394,8 @@ export class GatewayAdapter extends LlmAdapter {
   /**
    * Resolve metadata for one exact model. An id the configuration does not
    * declare still resolves, because the Gateway may serve models this Bench
-   * was never told about.
+   * was never told about. An `anthropic-messages` route resolves through the
+   * Anthropic metadata rules, which declare no reasoning efforts.
    * @param provider - the registered route.
    * @param model - the exact model id.
    * @returns resolved model metadata.
@@ -529,6 +403,9 @@ export class GatewayAdapter extends LlmAdapter {
   override resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> {
     const route = this.routeOf(provider)
     const profile = route.models.find(entry => entry.id === model)
+    if (route.api === ANTHROPIC_PROTOCOL) {
+      return Promise.resolve(resolveAnthropicModel(provider, model, profile))
+    }
     if (profile === undefined) {
       return Promise.resolve({ provider, id: model, name: model })
     }
@@ -548,6 +425,9 @@ export class GatewayAdapter extends LlmAdapter {
 
   /**
    * Dispatch one call to the route the request names and translate its stream.
+   * The route's protocol selects the wire: `anthropic-messages` routes are
+   * translated by `@xlaunch/llm-anthropic`, everything else speaks the
+   * OpenAI chat completions protocol.
    * @param options - the assembled request.
    * @returns the harness chunk stream.
    */
@@ -555,6 +435,10 @@ export class GatewayAdapter extends LlmAdapter {
     const route = this.routeOf(options.provider)
     const profile = route.models.find(entry => entry.id === options.model)
     const apiKey = await this.deps.resolveApiKey(options.provider)
+    if (route.api === ANTHROPIC_PROTOCOL) {
+      yield* streamAnthropicCall(options, route, apiKey, this.deps.attachments, profile)
+      return
+    }
     const body = await buildBody(options, profile, this.deps)
     const timeout = AbortSignal.timeout(route.timeoutMs)
     const signal = options.signal === undefined
@@ -579,13 +463,9 @@ export class GatewayAdapter extends LlmAdapter {
       failTransport(error, timeout, options.signal)
     }
     if (!response.ok || response.body === null) {
-      const detail = response.body === null ? 'no response body' : (await response.text()).slice(0, 2000)
+      const detail = await readRefusalDetail(response)
       const retryAfterMs = retryAfterOf(response, detail)
-      throw new LlmError(
-        describeRefusal(options.provider, response.status, detail, retryAfterMs),
-        codeForStatus(response.status),
-        { status: response.status, ...retryAfterMs === undefined ? {} : { providerRetryAfterMs: retryAfterMs } },
-      )
+      throw refusalLlmError(options.provider, response.status, detail, retryAfterMs, describeRefusal)
     }
 
     let next = 0
@@ -603,7 +483,7 @@ export class GatewayAdapter extends LlmAdapter {
     // is this adapter's own defect and propagates.
     let broken: LlmFailure | undefined
     try {
-      for await (const chunk of guardedEvents(response.body, closed, timeout, options.signal)) {
+      for await (const chunk of guardedSseEvents<WireChunk>(response.body, timeout, options.signal, { sentinel: '[DONE]', closed })) {
         if (chunk.usage !== undefined && chunk.usage !== null) usage = projectUsage(chunk.usage)
         const choice = chunk.choices?.[0]
         if (choice === undefined) continue

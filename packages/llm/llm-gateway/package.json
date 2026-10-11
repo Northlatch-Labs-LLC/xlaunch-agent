@@ -32,6 +32,7 @@
     "@xlaunch/attachment": "workspace:^",
     "@xlaunch/credentials": "workspace:^",
     "@xlaunch/llm": "workspace:^",
+    "@xlaunch/llm-anthropic": "workspace:^",
     "@xlaunch/settings": "workspace:^"
   },
   "dependencies": {
@@ -42,6 +43,7 @@
     "@xlaunch/attachment": "workspace:^",
     "@xlaunch/credentials": "workspace:^",
     "@xlaunch/llm": "workspace:^",
+    "@xlaunch/llm-anthropic": "workspace:^",
     "@xlaunch/settings": "workspace:^"
   }
 }
