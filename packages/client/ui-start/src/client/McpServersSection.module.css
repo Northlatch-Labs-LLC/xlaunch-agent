@@ -1,0 +1,122 @@
+/* Shared capability-section form chrome (fields, areas, toggles, prompts): the
+ * MCP Servers page moved to its own package, and the remaining capability
+ * sections here keep this sheet as their family layout. */
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.area {
+  padding: 6px 10px;
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 8px;
+  background: var(--xl-alias-bg-layer-3);
+  color: inherit;
+  font-family: var(--xl-alias-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.area:focus-visible {
+  outline: 2px solid var(--xl-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+.spacer {
+  flex: 1;
+}
+
+/* A stored prompt or shell command, shown as written. */
+.prompt {
+  margin: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--xl-alias-bg-layer-2);
+  color: var(--xl-alias-label-secondary);
+  font-family: var(--xl-alias-font-mono, ui-monospace, monospace);
+  font-size: 12px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* The instruction-file editor: the same field chrome, sized for a document. */
+.editor {
+  min-height: 320px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 8px;
+  background: var(--xl-alias-bg-layer-3);
+  color: inherit;
+  font-family: var(--xl-alias-font-mono, ui-monospace, monospace);
+  font-size: 13px;
+  line-height: 1.5;
+  resize: vertical;
+}
+
+.editor:focus-visible {
+  outline: 2px solid var(--xl-alias-brand-primary);
+  outline-offset: 1px;
+}
+
+/* A switch with its label and one line of explanation beside it. */
+.toggle {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 10px 12px;
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 12px;
+  cursor: pointer;
+}
+
+.toggle > span {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.toggle input {
+  margin-top: 3px;
+  accent-color: var(--xl-alias-brand-primary);
+}
+
+/* Two fields side by side: an amount and its unit. */
+.pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+}
+
+.problem {
+  margin: 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--xl-alias-label-error);
+}
+
+.submit {
+  appearance: none;
+  padding: 6px 14px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--xl-alias-label-primary);
+  color: var(--xl-alias-bg-layer-3);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.submit:focus-visible {
+  outline: 2px solid var(--xl-alias-brand-primary);
+  outline-offset: 1px;
+}
