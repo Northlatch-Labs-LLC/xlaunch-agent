@@ -11,19 +11,18 @@
 /**
  * One content part of a request. A part carries exactly one data field
  * (`text`, `inlineData`, `functionCall`, or `functionResponse`); the union
- * keeps them apart at the type level.
+ * keeps them apart at the type level. A `functionCall` part may additionally
+ * carry the call's reasoning-state signature, which the generateContent
+ * schema defines on the Part — a sibling of `functionCall`, never a field of
+ * the call object itself.
  */
 export type WireRequestPart =
   | { text: string }
   | { inlineData: { mimeType: string; data: string } }
   | {
-    functionCall: {
-      id?: string
-      name: string
-      args: Record<string, unknown>
-      /** The part's reasoning-state signature, resent exactly as received. */
-      thoughtSignature?: string
-    }
+    functionCall: { id?: string; name: string; args: Record<string, unknown> }
+    /** The part's reasoning-state signature, resent exactly as received. */
+    thoughtSignature?: string
   }
   | { functionResponse: { id?: string; name: string; response: Record<string, unknown> } }
 

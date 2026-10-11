@@ -137,16 +137,18 @@ async function projectParts(
       case 'tool-call': {
         const id = String(block.id)
         const declaredId = isSyntheticCallId(id) ? undefined : id
+        // A signed call must reach the replay with the signature the model
+        // gave it, as a sibling of the call on the part: the generateContent
+        // schema defines thoughtSignature on the Part, not inside
+        // FunctionCall, and Gemini refuses a request whose signed call
+        // returns unsigned.
         parts.push({
           functionCall: {
             ...declaredId === undefined ? {} : { id: declaredId },
             name: block.name,
             args: functionCallArgs(block.name, block.arguments),
-            // A signed call must reach the replay with the signature the model
-            // gave it: Gemini refuses a request whose signed call returns
-            // unsigned, and the signature carries the reasoning state.
-            ...block.thoughtSignature === undefined ? {} : { thoughtSignature: block.thoughtSignature },
           },
+          ...block.thoughtSignature === undefined ? {} : { thoughtSignature: block.thoughtSignature },
         })
         break
       }

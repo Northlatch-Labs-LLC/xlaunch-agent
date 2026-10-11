@@ -116,7 +116,8 @@ describe('content projection', () => {
       {
         role: 'model',
         parts: [{
-          functionCall: { id: 'call_sig', name: 'get_weather', args: { city: 'Paris' }, thoughtSignature: 'sig-abc' },
+          functionCall: { id: 'call_sig', name: 'get_weather', args: { city: 'Paris' } },
+          thoughtSignature: 'sig-abc',
         }],
       },
       { role: 'user', parts: [{ functionResponse: { id: 'call_sig', name: 'get_weather', response: { output: '22°C' } } }] },
