@@ -94,6 +94,44 @@ describe('content projection', () => {
     }])
   })
 
+  it('replays a signed call with its signature across the turn, and an unsigned one without the field', async () => {
+    const callId = 'call_sig' as ToolCallId
+    const signed = createAssistantMessage({
+      content: [{
+        type: 'tool-call',
+        id: callId,
+        name: 'get_weather',
+        arguments: '{"city":"Paris"}',
+        thoughtSignature: 'sig-abc',
+      }],
+      source: { provider: 'gemini-direct', model: 'gemini-2.5-flash' },
+    })
+    const result = createToolResultMessage({ callId, content: [{ type: 'text', text: '22°C' }], isError: false })
+    const followup = createAssistantMessage({
+      content: [{ type: 'text', text: 'Paris is 22°C.' }],
+      source: { provider: 'gemini-direct', model: 'gemini-2.5-flash' },
+    })
+    const body = await bodyOf({ messages: [signed, result, followup] })
+    expect(body.contents).toEqual([
+      {
+        role: 'model',
+        parts: [{
+          functionCall: { id: 'call_sig', name: 'get_weather', args: { city: 'Paris' }, thoughtSignature: 'sig-abc' },
+        }],
+      },
+      { role: 'user', parts: [{ functionResponse: { id: 'call_sig', name: 'get_weather', response: { output: '22°C' } } }] },
+      { role: 'model', parts: [{ text: 'Paris is 22°C.' }] },
+    ])
+    const unsigned = createAssistantMessage({
+      content: [{ type: 'tool-call', id: 'call_abc' as ToolCallId, name: 'ping', arguments: '{}' }],
+      source: { provider: 'gemini-direct', model: 'gemini-2.5-flash' },
+    })
+    const bare = await bodyOf({ messages: [unsigned] })
+    expect(bare.contents).toEqual([
+      { role: 'model', parts: [{ functionCall: { id: 'call_abc', name: 'ping', args: {} } }] },
+    ])
+  })
+
   it('omits the id of a call this adapter synthesized', async () => {
     const synthetic = `${GEMINI_SYNTHETIC_CALL_PREFIX}0`
     const assistant = createAssistantMessage({

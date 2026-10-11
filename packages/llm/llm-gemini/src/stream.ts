@@ -54,6 +54,8 @@ interface OpenBlock {
   /** Tool name; empty for every non-tool block. */
   name: string
   text: string
+  /** The call part's reasoning-state signature, when the provider bound one. */
+  thoughtSignature?: string
 }
 
 /**
@@ -125,9 +127,14 @@ function stringField(container: Record<string, unknown> | undefined, key: string
  * part is not a well-formed call: a call without a name cannot be correlated
  * with a harness tool, so it is skipped.
  * @param part - the streamed part.
- * @returns the call's name, id, and argument object.
+ * @returns the call's name, id, argument object, and reasoning-state signature.
  */
-function functionCallOf(part: WirePart): { id: string | undefined; name: string; args: Record<string, unknown> } | undefined {
+function functionCallOf(part: WirePart): {
+  id: string | undefined
+  name: string
+  args: Record<string, unknown>
+  thoughtSignature: string | undefined
+} | undefined {
   const call = asObject(part.functionCall)
   const name = stringField(call, 'name')
   if (call === undefined || name === undefined) return undefined
@@ -136,6 +143,7 @@ function functionCallOf(part: WirePart): { id: string | undefined; name: string;
     id: stringField(call, 'id'),
     name,
     args: args ?? {},
+    thoughtSignature: typeof part.thoughtSignature === 'string' ? part.thoughtSignature : undefined,
   }
 }
 
@@ -235,7 +243,16 @@ export async function* streamGeminiCall(
         if (call !== undefined) {
           sawToolCall = true
           const id = (call.id ?? `gemini-fc-${String(syntheticCalls++)}`) as ToolCallId
-          const state: OpenBlock = { index: next++, kind: 'tool-call', id, name: call.name, text: '' }
+          // The signature rides the delta and the assembled block: Gemini
+          // refuses a later request that replays a signed call without it.
+          const state: OpenBlock = {
+            index: next++,
+            kind: 'tool-call',
+            id,
+            name: call.name,
+            text: '',
+            ...call.thoughtSignature === undefined ? {} : { thoughtSignature: call.thoughtSignature },
+          }
           toolCalls.push(state)
           opened.push(state)
           const args = JSON.stringify(call.args)
@@ -247,6 +264,7 @@ export async function* streamGeminiCall(
             id,
             name: call.name,
             argumentsDelta: args,
+            ...call.thoughtSignature === undefined ? {} : { thoughtSignature: call.thoughtSignature },
           }
           continue
         }

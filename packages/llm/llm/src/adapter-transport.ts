@@ -297,6 +297,8 @@ export interface OpenStreamBlock {
   name: string
   /** Accumulated text: answer, reasoning, or raw JSON arguments. */
   text: string
+  /** The call's provider reasoning-state signature, when the wire bound one; replayed as `ToolCallBlock.thoughtSignature`. */
+  thoughtSignature?: string
 }
 
 /** How one translated stream ended, decided by the adapter that read it. */
@@ -340,7 +342,13 @@ export function* flushStreamResult(
       yield {
         type: 'block-end',
         index: state.index,
-        block: { type: 'tool-call', id: state.id as ToolCallId, name: state.name, arguments: state.text },
+        block: {
+          type: 'tool-call',
+          id: state.id as ToolCallId,
+          name: state.name,
+          arguments: state.text,
+          ...state.thoughtSignature === undefined ? {} : { thoughtSignature: state.thoughtSignature },
+        },
       }
     } else if (state.kind === 'text') {
       yield { type: 'block-end', index: state.index, block: { type: 'text', text: state.text } }

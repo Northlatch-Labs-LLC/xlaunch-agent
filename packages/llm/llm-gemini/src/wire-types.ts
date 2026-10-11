@@ -16,7 +16,15 @@
 export type WireRequestPart =
   | { text: string }
   | { inlineData: { mimeType: string; data: string } }
-  | { functionCall: { id?: string; name: string; args: Record<string, unknown> } }
+  | {
+    functionCall: {
+      id?: string
+      name: string
+      args: Record<string, unknown>
+      /** The part's reasoning-state signature, resent exactly as received. */
+      thoughtSignature?: string
+    }
+  }
   | { functionResponse: { id?: string; name: string; response: Record<string, unknown> } }
 
 /**
@@ -69,6 +77,12 @@ export interface WirePart {
   text?: unknown
   /** Whether the part carries thought (reasoning) content. */
   thought?: unknown
+  /**
+   * Reasoning-state signature bound to this part. Gemini requires the
+   * signature of a function call to accompany the replayed call in a later
+   * request, so it is carried on the harness tool call and resent verbatim.
+   */
+  thoughtSignature?: unknown
   /** An inline blob; request images use the same shape. */
   inlineData?: unknown
   /** A complete function invocation; `args` arrives whole, never streamed. */

@@ -142,6 +142,10 @@ async function projectParts(
             ...declaredId === undefined ? {} : { id: declaredId },
             name: block.name,
             args: functionCallArgs(block.name, block.arguments),
+            // A signed call must reach the replay with the signature the model
+            // gave it: Gemini refuses a request whose signed call returns
+            // unsigned, and the signature carries the reasoning state.
+            ...block.thoughtSignature === undefined ? {} : { thoughtSignature: block.thoughtSignature },
           },
         })
         break

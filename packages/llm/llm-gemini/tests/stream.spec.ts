@@ -53,6 +53,14 @@ const TOOL_ANSWER = [
   '',
 ].join('\n')
 
+/** A recorded signed function call: the part carries the reasoning-state signature beside the call. */
+const SIGNED_TOOL_ANSWER = [
+  'data: {"candidates":[{"content":{"parts":[{"functionCall":{"id":"call_sig","name":"get_weather","args":{"city":"Paris"}},"thoughtSignature":"sig-abc"}],"role":"model"}}]}',
+  '',
+  'data: {"candidates":[{"content":{"parts":[]},"finishReason":"STOP","index":0}],"usageMetadata":{"promptTokenCount":9,"candidatesTokenCount":12,"totalTokenCount":21}}',
+  '',
+].join('\n')
+
 /** A recorded thinking answer: thought parts first, then the answer text. */
 const THINKING_ANSWER = [
   'data: {"candidates":[{"content":{"parts":[{"text":"Let me think.","thought":true}],"role":"model"}}]}',
@@ -221,6 +229,47 @@ describe('a recorded function-call answer', () => {
     const chunks = await stream(anonymous)
     expect(chunks.filter(chunk => chunk.type === 'block-end')).toEqual([
       { type: 'block-end', index: 0, block: { type: 'tool-call', id: 'gemini-fc-0' as ToolCallId, name: 'ping', arguments: '{"a":1}' } },
+    ])
+  })
+
+  it('carries the part signature on the delta and the assembled call block', async () => {
+    const chunks = await stream(SIGNED_TOOL_ANSWER)
+    expect(chunks).toEqual([
+      { type: 'block-start', index: 0, blockType: 'tool-call' },
+      {
+        type: 'tool-call-delta',
+        index: 0,
+        id: 'call_sig' as ToolCallId,
+        name: 'get_weather',
+        argumentsDelta: '{"city":"Paris"}',
+        thoughtSignature: 'sig-abc',
+      },
+      {
+        type: 'block-end',
+        index: 0,
+        block: {
+          type: 'tool-call',
+          id: 'call_sig' as ToolCallId,
+          name: 'get_weather',
+          arguments: '{"city":"Paris"}',
+          thoughtSignature: 'sig-abc',
+        },
+      },
+      { type: 'usage', usage: { inputTokens: 9, outputTokens: 12, totalTokens: 21 } },
+      { type: 'finish', reason: { kind: 'tool-calls' } },
+    ])
+  })
+
+  it('keeps a non-string signature off the call instead of forwarding it', async () => {
+    const typed = [
+      'data: {"candidates":[{"content":{"parts":[{"functionCall":{"name":"ping","args":{}},"thoughtSignature":42}],"role":"model"}}]}',
+      '',
+      'data: {"candidates":[{"content":{"parts":[]},"finishReason":"STOP"}],"usageMetadata":{"promptTokenCount":2,"candidatesTokenCount":3,"totalTokenCount":5}}',
+      '',
+    ].join('\n')
+    const chunks = await stream(typed)
+    expect(chunks.filter(chunk => chunk.type === 'tool-call-delta')).toEqual([
+      { type: 'tool-call-delta', index: 0, id: 'gemini-fc-0' as ToolCallId, name: 'ping', argumentsDelta: '{}' },
     ])
   })
 })

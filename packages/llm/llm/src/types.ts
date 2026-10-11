@@ -95,6 +95,13 @@ export interface ToolCallBlock {
   name: string
   /** Raw JSON string as produced by the model. */
   arguments: string
+  /**
+   * Opaque provider reasoning-state signature bound to this call (Gemini's
+   * `thoughtSignature`). Stored with the block so the durable log can replay
+   * it, and resent verbatim on the outbound call; an adapter whose wire has no
+   * such field omits it. Absent for calls the provider left unsigned.
+   */
+  thoughtSignature?: string
 }
 
 /** The result of a tool invocation, sent back to the model. */
@@ -379,7 +386,15 @@ export type StreamChunk =
   | { type: 'block-start'; index: number; blockType: ContentBlockType }
   | { type: 'text-delta'; index: number; text: string }
   | { type: 'reasoning-delta'; index: number; text: string }
-  | { type: 'tool-call-delta'; index: number; id: ToolCallId; name?: string; argumentsDelta: string }
+  | {
+    type: 'tool-call-delta'
+    index: number
+    id: ToolCallId
+    name?: string
+    argumentsDelta: string
+    /** Provider reasoning-state signature bound to this call; see {@link ToolCallBlock.thoughtSignature}. */
+    thoughtSignature?: string
+  }
   | { type: 'block-end'; index: number; block: ContentBlock }
   | { type: 'usage'; usage: TokenUsage }
   | {
