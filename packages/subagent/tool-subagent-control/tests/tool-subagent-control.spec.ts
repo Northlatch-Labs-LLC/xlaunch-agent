@@ -48,13 +48,19 @@ class GatedAdapter extends LlmAdapter {
 
 const testToolSignal = new AbortController().signal
 
+const contexts: Context[] = []
 const roots: string[] = []
-afterEach(() => {
+afterEach(async () => {
+  // Dispose before the roots go: live sessions hold session.lock write
+  // leases, and an abandoned FileHandle is a GC-finalization error that fails
+  // the suite after its tests pass.
+  for (const ctx of contexts.splice(0).reverse()) await ctx.fiber.dispose()
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true, maxRetries: 10, retryDelay: 100 })
 })
 
 async function setupWith(adapter: MockAdapter | GatedAdapter, park = true) {
   const ctx = new Context()
+  contexts.push(ctx)
   await mountAgentLoopTestDependencies(ctx)
   const root = mkdtempSync(join(tmpdir(), 'xlaunch-tool-subagent-control-'))
   roots.push(root)
@@ -329,6 +335,7 @@ describe('xlaunch-tool-subagent-control', () => {
 
   it('unregisters with its plugin fiber (HMR safety)', async () => {
     const ctx = new Context()
+    contexts.push(ctx)
     await mountAgentLoopTestDependencies(ctx)
     await ctx.plugin(AgentLoop, { agents: [] })
     await ctx.plugin(SubagentRuntime)
