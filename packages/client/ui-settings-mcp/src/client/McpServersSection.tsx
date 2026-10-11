@@ -16,7 +16,11 @@ import css from './McpServersSection.module.css'
 /** What the registration supplies to the section. */
 export interface McpServersSectionInjected {
   reload: () => void
-  add: (entry: McpServerConnection) => void
+  /**
+   * Add one server as the form built it.
+   * @returns whether the Host kept the write; a refused add keeps the form's input.
+   */
+  add: (entry: McpServerConnection) => Promise<boolean>
   remove: (serverName: string) => void
   setEnabled: (serverName: string, enabled: boolean) => void
   hooks: {
@@ -81,8 +85,18 @@ export function McpServersSection(props: McpServersSectionProps) {
           <h3 className={css['subheading']}>{t('add')}</h3>
           {!state.writable ? <p className={css['note']} role="status">{t('readOnly')}</p> : null}
           <AddForm t={t} disabled={!canWrite} onAdd={props.add} />
-          {state.rejected === undefined ? null : (
-            <p className={css['error']} role="alert">{t('rejected', { name: state.rejected })}</p>
+          {state.writeProblem === undefined ? null : state.writeProblem.kind === 'refused' ? (
+            <p className={css['error']} role="alert">
+              {state.writeProblem.action === 'add'
+                ? t('rejected.add', { name: state.writeProblem.name })
+                : state.writeProblem.action === 'remove'
+                  ? t('rejected.remove', { name: state.writeProblem.name })
+                  : t('rejected.toggle', { name: state.writeProblem.name })}
+            </p>
+          ) : state.writeProblem.kind === 'conflict' ? (
+            <p className={css['error']} role="alert">{t('conflict')}</p>
+          ) : (
+            <p className={css['error']} role="alert">{t('writeFailed', { message: state.writeProblem.message })}</p>
           )}
         </>
       )}
@@ -144,7 +158,7 @@ function ServerRow({ server, enabled, t, disabled, onToggle, onRemove }: {
 function AddForm({ t, disabled, onAdd }: {
   t: McpServersSectionProps['t']
   disabled: boolean
-  onAdd: (entry: McpServerConnection) => void
+  onAdd: (entry: McpServerConnection) => Promise<boolean>
 }) {
   const [transport, setTransport] = useState<'stdio' | 'streamable-http'>('stdio')
   const [serverName, setServerName] = useState('')
@@ -154,7 +168,7 @@ function AddForm({ t, disabled, onAdd }: {
   const [pairs, setPairs] = useState('')
   const [problem, setProblem] = useState<string>()
 
-  const submit = (): void => {
+  const submit = async (): Promise<void> => {
     const name = serverName.trim()
     if (!SERVER_NAME.test(name)) {
       setProblem(t('problem.name'))
@@ -166,37 +180,42 @@ function AddForm({ t, disabled, onAdd }: {
       return
     }
     const extra = Object.keys(parsed.value).length === 0 ? undefined : parsed.value
+    let entry: McpServerConnection
     if (transport === 'stdio') {
       if (command.trim() === '') {
         setProblem(t('problem.command'))
         return
       }
       const list = args.split('\n').map(line => line.trim()).filter(line => line !== '')
-      onAdd({
+      entry = {
         transport,
         serverName: name,
         command: command.trim(),
         ...list.length === 0 ? {} : { args: list },
         ...extra === undefined ? {} : { env: extra },
-      })
+      }
     } else {
       if (!/^https?:\/\//.test(url.trim())) {
         setProblem(t('problem.url'))
         return
       }
-      onAdd({
+      entry = {
         transport,
         serverName: name,
         url: url.trim(),
         ...extra === undefined ? {} : { headers: extra },
-      })
+      }
     }
-    setProblem(undefined)
-    setServerName('')
-    setCommand('')
-    setArgs('')
-    setUrl('')
-    setPairs('')
+    // The fields stay as typed unless the Host kept the write: a refused add
+    // is the user's input to correct, not a blank form to retype.
+    if (await onAdd(entry)) {
+      setProblem(undefined)
+      setServerName('')
+      setCommand('')
+      setArgs('')
+      setUrl('')
+      setPairs('')
+    }
   }
 
   return (
@@ -204,7 +223,7 @@ function AddForm({ t, disabled, onAdd }: {
       className={css['form']}
       onSubmit={(event) => {
         event.preventDefault()
-        submit()
+        void submit()
       }}
     >
       <div className={css['field']}>

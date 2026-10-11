@@ -44,7 +44,7 @@ The `xlaunch-web-app` bundle mounts this page; nothing to do. Open Settings → 
 
 ### State and writes
 
-The controller joins two sources by server name: the status read (every configured server with its live phase, including disabled ones) and the settings scope's resolved section (the enable state each toggle reflects). The list is stored as the user layer of the section, so a write never turns Host defaults into stored overrides; the Host validates each write, and a name the Host refused is reported instead of silently dropped.
+The controller joins two sources by server name: the status read (every configured server with its live phase, including disabled ones) and the settings scope's resolved section (the enable state each toggle reflects). The list is stored as the user layer of the section, so a write never turns Host defaults into stored overrides. The write's own outcome is what the controller reports: a refused add, remove, or toggle names the server and the action, a stale revision names the conflict, and a transport failure blames the connection — the form keeps its input across a refused add. A user layer stored by a release before the `enabled`/`connection` wrapper holds bare connections; the controller wraps them the way the Host's schema does, so writing over them upgrades the document in place.
 
 </details>
 

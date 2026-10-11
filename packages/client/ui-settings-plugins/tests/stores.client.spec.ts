@@ -5,6 +5,7 @@
 
 import { describe, expect, it, vi } from 'vitest'
 import type { SettingsPathOpView } from '@xlaunch/api-remotes/client'
+import type { SettingsWriteOutcome } from '@xlaunch/client-ui-settings/client'
 import { RemoteError, stubSettingsScope, type StubSettingsScope } from '@xlaunch/client-test-runtime'
 import { CardForm, numberField, textField } from '../src/client/card-form.ts'
 import { AgentLoopCardController, type AgentLoopSettings } from '../src/client/agent-loop-card-controller.ts'
@@ -769,14 +770,15 @@ describe('SubagentModelSelectionCardController', () => {
       groups: [{ id: 'alpha', name: 'Alpha API', models: [{ id: 'fast', name: 'Fast' }] }],
     })
     const write = deferred<undefined>()
-    const mutate = vi.fn(async (ops: readonly SettingsPathOpView[]) => {
+    const mutate = vi.fn(async (ops: readonly SettingsPathOpView[]): Promise<SettingsWriteOutcome> => {
       await write.promise
-      const enabled = ops.find(op => op.path[0] === 'enabled')
-      const allowedModels = ops.find(op => op.path[0] === 'allowedModels')
+      const enabled = ops.find(op => op.path[0] === 'enabled') as { op: string; value: unknown } | undefined
+      const allowedModels = ops.find(op => op.path[0] === 'allowedModels') as { op: string; value: unknown } | undefined
       host.publish({ value: {
-        enabled: enabled?.op === 'set' ? enabled.value as boolean : false,
-        allowedModels: allowedModels?.op === 'set' ? allowedModels.value as never[] : [],
+        enabled: enabled !== undefined && enabled.op === 'set' ? enabled.value as boolean : false,
+        allowedModels: allowedModels !== undefined && allowedModels.op === 'set' ? allowedModels.value as never[] : [],
       } })
+      return { kind: 'committed' }
     })
     const controller = new SubagentModelSelectionCardController({ ...host.scope, mutate }, catalog.ctx)
     const face = controller.inject()

@@ -1,7 +1,9 @@
 /** The section controller: the status read, the list writes, and the toggle. */
 
 import { describe, expect, it, vi } from 'vitest'
-import type { SettingsScope, SettingsScopeSnapshot } from '@xlaunch/client-ui-settings/client'
+import type {
+  SettingsScope, SettingsScopeSnapshot, SettingsWriteOutcome,
+} from '@xlaunch/client-ui-settings/client'
 import {
   MCP_SERVERS_NS, McpServersSettingsController, parsePairs,
 } from '../src/client/mcp-servers-controller.ts'
@@ -17,15 +19,13 @@ interface ScopeOptions {
   value?: McpServersSettings
   status?: SettingsScopeSnapshot<McpServersSettings>['status']
   writable?: boolean
-  /** Whether writes are kept: the fake scope updates its user layer when true. */
-  keepsWrites?: boolean
 }
 
 /**
- * A settings scope fake whose writes land on the user layer (or do not, for
- * the host-refused paths).
+ * A settings scope fake whose writes land on the user layer and answer
+ * `committed` (or answer `refused` without landing, for the refused paths).
  */
-function fakeScope(options: ScopeOptions = {}): {
+function fakeScope(options: ScopeOptions & { outcome?: SettingsWriteOutcome } = {}): {
   scope: SettingsScope<McpServersSettings>
   writes: Array<{ field: string; value: unknown }>
   publish: () => void
@@ -48,16 +48,15 @@ function fakeScope(options: ScopeOptions = {}): {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
     },
-    mutate: vi.fn(() => Promise.resolve()),
+    mutate: vi.fn(() => Promise.resolve({ kind: 'committed' } as const)),
     set: (field, value) => {
       writes.push({ field, value })
-      if (options.keepsWrites ?? true) {
-        current.user = { servers: value as McpServerConnection[] }
-        for (const listener of [...listeners]) listener()
-      }
-      return Promise.resolve()
+      if (options.outcome !== undefined) return Promise.resolve(options.outcome)
+      current.user = { servers: value as McpServerConnection[] }
+      for (const listener of [...listeners]) listener()
+      return Promise.resolve({ kind: 'committed' } as const)
     },
-    unset: vi.fn(() => Promise.resolve()),
+    unset: vi.fn(() => Promise.resolve({ kind: 'committed' } as const)),
   }
   return { scope, writes, publish: () => { for (const listener of [...listeners]) listener() } }
 }
@@ -164,16 +163,60 @@ describe('McpServersSettingsController', () => {
         { enabled: true, connection: { transport: 'streamable-http', serverName: 'b', url: 'http://x/mcp' } },
       ],
     }])
-    expect(controller.state.getSnapshot().rejected).toBeUndefined()
+    expect(controller.state.getSnapshot().writeProblem).toBeUndefined()
+    expect(await controller.add({ transport: 'streamable-http', serverName: 'c', url: 'http://y/mcp' })).toBe(true)
     controller.dispose()
   })
 
-  it('reports a server the host refused to keep', async () => {
-    const { scope, writes } = fakeScope({ user: { servers: [] }, keepsWrites: false })
+  it('reports a refused add by name against a non-empty user layer', async () => {
+    // The original entry survives a refused write, so post-write document
+    // state can never testify that the add was refused; the outcome does.
+    const existing: McpServersSettings = { servers: [{ enabled: true, connection: stdio('kept') }] }
+    const { scope, writes } = fakeScope({ user: existing, value: existing, outcome: { kind: 'refused', message: 'not serviceable' } })
     const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
-    await controller.add(stdio('dup'))
-    expect(writes).toHaveLength(1)
-    expect(controller.state.getSnapshot().rejected).toBe('dup')
+    expect(await controller.add(stdio('dup'))).toBe(false)
+    expect(writes).toEqual([{
+      field: 'servers',
+      value: [{ enabled: true, connection: stdio('kept') }, { enabled: true, connection: stdio('dup') }],
+    }])
+    expect(controller.state.getSnapshot().writeProblem).toEqual({ kind: 'refused', action: 'add', name: 'dup' })
+    controller.dispose()
+  })
+
+  it('reports a refused remove and a refused toggle by name and action', async () => {
+    const existing: McpServersSettings = { servers: [{ enabled: true, connection: stdio('a') }] }
+    const refused = { kind: 'refused', message: 'not serviceable' } as const
+    const { scope } = fakeScope({ user: existing, value: existing, outcome: refused })
+    const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
+    expect(await controller.remove('a')).toBe(false)
+    expect(controller.state.getSnapshot().writeProblem).toEqual({ kind: 'refused', action: 'remove', name: 'a' })
+    expect(await controller.setEnabled('a', false)).toBe(false)
+    expect(controller.state.getSnapshot().writeProblem).toEqual({ kind: 'refused', action: 'toggle', name: 'a' })
+    controller.dispose()
+  })
+
+  it('blames a transport failure, never the server the write named', async () => {
+    const { scope } = fakeScope({ user: { servers: [] } })
+    scope.set = () => Promise.reject(new Error('host gone'))
+    const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
+    expect(await controller.add(stdio('dup'))).toBe(false)
+    expect(controller.state.getSnapshot().writeProblem).toEqual({ kind: 'failed', message: 'Error: host gone' })
+    controller.dispose()
+  })
+
+  it('reports a stale write as a conflict and a standing write clears the last problem', async () => {
+    const existing: McpServersSettings = { servers: [{ enabled: true, connection: stdio('a') }] }
+    const { scope, writes } = fakeScope({ user: existing, value: existing, outcome: { kind: 'conflict', message: 'moved on' } })
+    const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
+    expect(await controller.add(stdio('b'))).toBe(false)
+    expect(controller.state.getSnapshot().writeProblem).toEqual({ kind: 'conflict', message: 'moved on' })
+    // The next committed write clears the problem.
+    scope.set = (field, value) => {
+      writes.push({ field, value })
+      return Promise.resolve({ kind: 'committed' })
+    }
+    expect(await controller.add(stdio('c'))).toBe(true)
+    expect(controller.state.getSnapshot().writeProblem).toBeUndefined()
     controller.dispose()
   })
 
@@ -213,24 +256,47 @@ describe('McpServersSettingsController', () => {
 
   it('serializes writes and drops the ones queued while one is in flight', async () => {
     let release: () => void = () => {}
-    const { scope, writes } = fakeScope({ user: { servers: [] }, keepsWrites: false })
+    const { scope, writes } = fakeScope({ user: { servers: [] } })
     const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
     const gate = new Promise<void>((resolve) => { release = resolve })
-    // The write the gate holds never persists, so the host "kept" nothing.
     scope.set = (field, value) => {
       writes.push({ field, value })
-      return gate
+      return gate.then(() => ({ kind: 'committed' }) as const)
     }
     const first = controller.add(stdio('first'))
     const second = controller.add(stdio('second'))
     await Promise.resolve()
     release()
-    await first
-    await second
+    expect(await first).toBe(true)
+    // The dropped write answers false and leaves the problem state alone.
+    expect(await second).toBe(false)
     expect(writes).toHaveLength(1)
-    expect(controller.state.getSnapshot().rejected).toBe('first')
+    expect(controller.state.getSnapshot().writeProblem).toBeUndefined()
     await controller.add(stdio('third'))
     expect(writes).toHaveLength(2)
+    controller.dispose()
+  })
+
+  it('wraps the bare entries of a pre-wrapper document when writing over them', async () => {
+    // 0.2.0-beta.3 stored each server as a bare connection; the Host's schema
+    // normalizes those on read, and a write over the user layer must store the
+    // wrapped shape rather than crash on the missing `connection`.
+    const legacyUser = {
+      servers: [
+        { transport: 'stdio', serverName: 'a', command: 'run-a' },
+        { enabled: false, connection: stdio('b') },
+      ],
+    } as unknown as McpServersSettings
+    const { scope, writes } = fakeScope({ user: legacyUser, value: { servers: [] } })
+    const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
+    await controller.setEnabled('a', false)
+    expect(writes).toEqual([{
+      field: 'servers',
+      value: [
+        { enabled: false, connection: { transport: 'stdio', serverName: 'a', command: 'run-a' } },
+        { enabled: false, connection: stdio('b') },
+      ],
+    }])
     controller.dispose()
   })
 

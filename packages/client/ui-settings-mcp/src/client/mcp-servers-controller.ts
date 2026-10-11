@@ -55,6 +55,19 @@ export type McpStatusState =
   | { readonly kind: 'failed'; readonly message: string }
   | { readonly kind: 'ready'; readonly servers: readonly McpServerValue[] }
 
+/** Why the last list write did not stand, for the section to render. */
+export type McpWriteProblem =
+  | {
+    /** The Host refused the write that carried this server. */
+    readonly kind: 'refused'
+    /** Which write the Host refused. */
+    readonly action: 'add' | 'remove' | 'toggle'
+    /** The server the refused write named. */
+    readonly name: string
+  }
+  | { readonly kind: 'conflict'; readonly message: string }
+  | { readonly kind: 'failed'; readonly message: string }
+
 /** What the section renders. */
 export interface McpServersState {
   /** False while the Host does not serve the `mcp-servers` section. */
@@ -62,8 +75,8 @@ export interface McpServersState {
   readonly writable: boolean
   readonly status: McpStatusState
   readonly saving: boolean
-  /** Name of the server the last add asked for and the Host did not keep. */
-  readonly rejected: string | undefined
+  /** Why the last list write did not stand; `undefined` once one stands again. */
+  readonly writeProblem: McpWriteProblem | undefined
   /** Resolved enable state per server name; a missing name is off the section entirely. */
   readonly enabledByServer: Readonly<Record<string, boolean>>
 }
@@ -79,7 +92,7 @@ export class McpServersSettingsController {
   private readonly listeners = new Set<() => void>()
   private status: McpStatusState = { kind: 'loading' }
   private saving = false
-  private rejected: string | undefined
+  private writeProblem: McpWriteProblem | undefined
   private generation = 0
   private snapshot: McpServersState
   private readonly offScope: () => void
@@ -117,17 +130,22 @@ export class McpServersSettingsController {
   /**
    * Add one server to the list, enabled.
    * @param entry - the server as the form built it.
+   * @returns whether the Host kept the write.
    */
-  async add(entry: McpServerConnection): Promise<void> {
-    await this.write([...this.entries(), { enabled: true, connection: entry }], entry.serverName)
+  async add(entry: McpServerConnection): Promise<boolean> {
+    return this.write([...this.entries(), { enabled: true, connection: entry }], { action: 'add', name: entry.serverName })
   }
 
   /**
    * Remove one server from the list; the Host disposes it and unregisters its tools.
    * @param serverName - the server's namespace.
+   * @returns whether the Host kept the write.
    */
-  async remove(serverName: string): Promise<void> {
-    await this.write(this.entries().filter(entry => entry.connection.serverName !== serverName), undefined)
+  async remove(serverName: string): Promise<boolean> {
+    return this.write(
+      this.entries().filter(entry => entry.connection.serverName !== serverName),
+      { action: 'remove', name: serverName },
+    )
   }
 
   /**
@@ -135,12 +153,13 @@ export class McpServersSettingsController {
    * disposes it accordingly.
    * @param serverName - the server's namespace.
    * @param enabled - whether the server mounts.
+   * @returns whether the Host kept the write.
    */
-  async setEnabled(serverName: string, enabled: boolean): Promise<void> {
-    await this.write(
+  async setEnabled(serverName: string, enabled: boolean): Promise<boolean> {
+    return this.write(
       this.entries().map(entry =>
         entry.connection.serverName === serverName ? { ...entry, enabled } : entry),
-      undefined,
+      { action: 'toggle', name: serverName },
     )
   }
 
@@ -153,25 +172,43 @@ export class McpServersSettingsController {
   /**
    * The list as the user wrote it. The user layer is read rather than the
    * resolved section so a write never turns the Host's defaults into stored
-   * overrides.
+   * overrides. A document stored by a release before the `enabled`/`connection`
+   * wrapper holds bare connections; they are wrapped the same way the Host's
+   * schema wraps them, so the next write upgrades them in place.
    */
   private entries(): McpServerEntry[] {
     const user = this.sources.scope.getSnapshot().user as McpServersSettings | undefined
-    return [...user?.servers ?? []]
+    return [...user?.servers ?? []].map((entry) => {
+      if ('connection' in entry) return entry
+      return { enabled: true, connection: entry }
+    })
   }
 
-  private async write(next: McpServerEntry[], added: string | undefined): Promise<void> {
-    if (this.saving) return
+  /**
+   * Write the next list and report whether the Host kept it. The write's own
+   * outcome is the only rejection signal: what the user layer holds after a
+   * refused write is the survivor, never a confirmation. A transport failure
+   * blames the connection, not the server the write named.
+   */
+  private async write(next: McpServerEntry[], action: { action: 'add' | 'remove' | 'toggle'; name: string }): Promise<boolean> {
+    if (this.saving) return false
     this.saving = true
-    this.rejected = undefined
+    this.writeProblem = undefined
     this.publish()
     try {
-      await this.sources.scope.set('servers', next)
+      const outcome = await this.sources.scope.set('servers', next)
+      if (outcome.kind === 'committed') return true
+      this.writeProblem = outcome.kind === 'refused'
+        ? { kind: 'refused', action: action.action, name: action.name }
+        : outcome.kind === 'conflict'
+          ? { kind: 'conflict', message: outcome.message }
+          : { kind: 'failed', message: outcome.message }
+      return false
+    } catch (error: unknown) {
+      this.writeProblem = { kind: 'failed', message: String(error) }
+      return false
     } finally {
       this.saving = false
-      // The Host validates each entry and the list; what it kept is what stands.
-      const kept = this.entries().some(entry => entry.connection.serverName === added)
-      this.rejected = added !== undefined && !kept ? added : undefined
       this.publish()
     }
   }
@@ -187,7 +224,7 @@ export class McpServersSettingsController {
       writable: scope.writable,
       status: this.status,
       saving: this.saving,
-      rejected: this.rejected,
+      writeProblem: this.writeProblem,
       enabledByServer,
     }
   }

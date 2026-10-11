@@ -283,6 +283,41 @@ describe('SettingsScopeController', () => {
     expect(published.map(section => section?.preference)).toEqual([undefined, 'system', 'light'])
   })
 
+  it('answers a refused write with the Host refusal and a fenced one with the conflict', async () => {
+    const describeCall = vi.fn()
+      .mockResolvedValueOnce(described({ preference: 'system' }, 1))
+      // The recovery read each refused write triggers.
+      .mockResolvedValueOnce(described({ preference: 'system' }, 2))
+      .mockResolvedValueOnce(described({ preference: 'system' }, 3))
+    const mutate = vi.fn()
+      .mockResolvedValueOnce(rejected())
+      .mockResolvedValueOnce({
+        ok: false,
+        error: new RemoteError('settings/conflict', 'moved on', { ns: 'ui-test', expected: 7, actual: 3 }),
+      })
+    const { mirror, scope } = derivedScope({ describe: describeCall, mutate })
+    await mirror.load()
+
+    await expect(scope.set('preference', 'dark')).resolves.toEqual({ kind: 'refused', message: 'conflict' })
+    await expect(scope.mutate([{ op: 'set', path: ['preference'], value: 'dark' }], 7))
+      .resolves.toEqual({ kind: 'conflict', message: 'moved on' })
+    expect(scope.getSnapshot()).toMatchObject({ revision: 3 })
+  })
+
+  it('answers writes outside the Host channel as unanswered', async () => {
+    const describeCall = vi.fn()
+    const mutate = vi.fn()
+    const ctx = ctxWith({ describe: describeCall, mutate })
+    const mirror = new SettingsDescribeMirror(ctx, 'memory')
+    const scope = new SettingsScopeController<UiTestSettings>(
+      ctx, { namespace: 'ui-test' }, mirror, 'memory', settingsSchema)
+    await expect(scope.set('preference', 'dark')).resolves.toEqual({
+      kind: 'unanswered',
+      message: 'preferences stay process-local in this session; the write was not sent',
+    })
+    expect(mutate).not.toHaveBeenCalled()
+  })
+
   it('does not recover superseded refused writes', async () => {
     const describeCall = vi.fn().mockResolvedValueOnce(described({ preference: 'system' }, 2))
     const mutate = vi.fn()
@@ -337,8 +372,8 @@ describe('SettingsScopeController', () => {
       throw new Error('write subscriber failed')
     })
 
-    await expect(scope.set('preference', 'dark')).resolves.toBeUndefined()
-    await expect(scope.set('preference', 'light')).resolves.toBeUndefined()
+    await expect(scope.set('preference', 'dark')).resolves.toEqual({ kind: 'committed' })
+    await expect(scope.set('preference', 'light')).resolves.toEqual({ kind: 'committed' })
 
     expect(mutate).toHaveBeenCalledTimes(2)
     expect(scope.getSnapshot()).toMatchObject({ value: { preference: 'light' }, revision: 3 })
@@ -360,7 +395,7 @@ describe('SettingsScopeController', () => {
     })
 
     await expect(scope.set('preference', 'dark')).rejects.toThrow('mirror fold failed')
-    await expect(scope.set('preference', 'light')).resolves.toBeUndefined()
+    await expect(scope.set('preference', 'light')).resolves.toEqual({ kind: 'committed' })
 
     expect(mutate).toHaveBeenCalledTimes(2)
     expect(mutate).toHaveBeenNthCalledWith(2,

@@ -1,18 +1,18 @@
 /** Test double for the client settings-scope seam. */
 import { vi } from 'vitest'
 import type {
-  SettingsScope, SettingsScopeSnapshot,
+  SettingsScope, SettingsScopeSnapshot, SettingsWriteOutcome,
 } from '@xlaunch/client-ui-settings/client'
 
 /** Handle over one stubbed scope: the scope, its write spy, and publication controls. */
 export interface StubSettingsScope<T> {
   /** The scope face handed to the service under test. */
   scope: SettingsScope<T>
-  /** Spy behind `scope.set`; resolves immediately. */
+  /** Spy behind `scope.set`; answers `committed` unless the test overrides it. */
   set: ReturnType<typeof vi.fn>
-  /** Spy behind `scope.mutate`; resolves immediately. */
+  /** Spy behind `scope.mutate`; answers `committed` unless the test overrides it. */
   mutate: ReturnType<typeof vi.fn>
-  /** Spy behind `scope.unset`; resolves immediately. */
+  /** Spy behind `scope.unset`; answers `committed` unless the test overrides it. */
   unset: ReturnType<typeof vi.fn>
   /** @returns how many listeners are currently subscribed (disposal assertions). */
   listenerCount(): number
@@ -35,9 +35,10 @@ export function stubSettingsScope<T>(): StubSettingsScope<T> {
     revision: undefined, writable: false, mode: 'host',
   }
   const listeners = new Set<() => void>()
-  const set = vi.fn(() => Promise.resolve())
-  const mutate = vi.fn(() => Promise.resolve())
-  const unset = vi.fn(() => Promise.resolve())
+  const committed = (): Promise<SettingsWriteOutcome> => Promise.resolve({ kind: 'committed' })
+  const set = vi.fn(committed)
+  const mutate = vi.fn(committed)
+  const unset = vi.fn(committed)
   return {
     scope: {
       getSnapshot: () => snapshot,

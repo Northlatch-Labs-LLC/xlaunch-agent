@@ -33,7 +33,7 @@ function state(overrides: Partial<McpServersState> = {}): McpServersState {
     writable: true,
     status: { kind: 'ready', servers: [] },
     saving: false,
-    rejected: undefined,
+    writeProblem: undefined,
     enabledByServer: {},
     ...overrides,
   }
@@ -41,7 +41,7 @@ function state(overrides: Partial<McpServersState> = {}): McpServersState {
 
 function renderSection(current: McpServersState, actions = {
   reload: vi.fn(),
-  add: vi.fn(),
+  add: vi.fn((): Promise<boolean> => Promise.resolve(true)),
   remove: vi.fn(),
   setEnabled: vi.fn(),
 }) {
@@ -307,10 +307,66 @@ describe('McpServersSection', () => {
     expect(actions.reload).toHaveBeenCalledTimes(1)
   })
 
-  it('names the server the host did not keep', () => {
-    renderSection(state({ rejected: 'dup' }))
+  it('names the server the host did not keep, by action', () => {
+    renderSection(state({
+      writeProblem: { kind: 'refused', action: 'add', name: 'dup' },
+      status: { kind: 'ready', servers: [server({ serverName: 'kept' })] },
+    }))
 
     expect(screen.getByText('The host did not keep dup. The name must be unique and every field valid.')).toBeTruthy()
+  })
+
+  it('names the server a refused remove kept', () => {
+    renderSection(state({ writeProblem: { kind: 'refused', action: 'remove', name: 'kept' } }))
+    expect(screen.getByText('The host did not remove kept.')).toBeTruthy()
+  })
+
+  it('names the server a refused toggle left untouched', () => {
+    renderSection(state({ writeProblem: { kind: 'refused', action: 'toggle', name: 'kept' } }))
+    expect(screen.getByText('The host did not change whether kept is enabled.')).toBeTruthy()
+  })
+
+  it('renders a stale write without blaming a server', () => {
+    renderSection(state({ writeProblem: { kind: 'conflict', message: 'moved on' } }))
+    expect(screen.getByText('The server list changed elsewhere in the meantime and was read again; retry.')).toBeTruthy()
+  })
+
+  it('renders a transport failure without blaming a server', () => {
+    renderSection(state({ writeProblem: { kind: 'failed', message: 'Error: host gone' } }))
+    expect(screen.getByText('The change did not reach the host: Error: host gone')).toBeTruthy()
+  })
+
+  it('keeps the form input when the host refuses the add', async () => {
+    const { actions } = renderSection(state(), {
+      reload: vi.fn(),
+      add: vi.fn((): Promise<boolean> => Promise.resolve(false)),
+      remove: vi.fn(),
+      setEnabled: vi.fn(),
+    })
+    fireEvent.change(screen.getByLabelText(en['field.name']), { target: { value: 'dup' } })
+    fireEvent.change(screen.getByLabelText(en['field.command']), { target: { value: 'run' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: en['add.submit'] }))
+    })
+    expect(actions.add).toHaveBeenCalled()
+    expect(screen.getByLabelText<HTMLInputElement>(en['field.name']).value).toBe('dup')
+    expect(screen.getByLabelText<HTMLInputElement>(en['field.command']).value).toBe('run')
+  })
+
+  it('clears the form input when the host keeps the add', async () => {
+    const { actions } = renderSection(state(), {
+      reload: vi.fn(),
+      add: vi.fn((): Promise<boolean> => Promise.resolve(true)),
+      remove: vi.fn(),
+      setEnabled: vi.fn(),
+    })
+    fireEvent.change(screen.getByLabelText(en['field.name']), { target: { value: 'fresh' } })
+    fireEvent.change(screen.getByLabelText(en['field.command']), { target: { value: 'run' } })
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: en['add.submit'] }))
+    })
+    expect(actions.add).toHaveBeenCalled()
+    expect(screen.getByLabelText<HTMLInputElement>(en['field.name']).value).toBe('')
   })
 
   it('keeps the toggle reachable for a server the form just saved', async () => {

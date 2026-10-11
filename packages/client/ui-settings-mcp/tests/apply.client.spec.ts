@@ -140,7 +140,7 @@ describe('ui-settings-mcp apply', () => {
 
     const face = (slots.entries('settings.section')[0]!.inject as unknown as () => McpServersSectionInjected)()
     face.reload()
-    face.add({ transport: 'stdio', serverName: 'a', command: 'run' })
+    void face.add({ transport: 'stdio', serverName: 'a', command: 'run' })
     face.remove('a')
     face.setEnabled('a', false)
     expect(reload).toHaveBeenCalled()

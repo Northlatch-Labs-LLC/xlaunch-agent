@@ -75,7 +75,7 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
     inject: (): McpServersSectionInjected => ({
       reload: () => { void controller.reload() },
-      add: (entry) => { void controller.add(entry) },
+      add: entry => controller.add(entry),
       remove: (serverName) => { void controller.remove(serverName) },
       setEnabled: (serverName, enabled) => { void controller.setEnabled(serverName, enabled) },
       hooks: { mcpServers: controller.state },

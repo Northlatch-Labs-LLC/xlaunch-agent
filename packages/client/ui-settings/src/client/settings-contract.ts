@@ -46,6 +46,22 @@ export interface SettingsScopeSpec<T> {
 }
 
 /**
+ * How one queued scope write answered. The Host's verdict on the write itself —
+ * the only rejection signal a caller gets, since the snapshot a refused write
+ * leaves behind is the survivor, not a confirmation. A transport failure
+ * rejects the returned promise instead.
+ */
+export type SettingsWriteOutcome =
+  /** The Host committed the write; the mirror carries the new view. */
+  | { readonly kind: 'committed' }
+  /** The Host refused the write (validation); Host state was reloaded. */
+  | { readonly kind: 'refused'; readonly message: string }
+  /** The write's revision fence was stale; Host state was reloaded. */
+  | { readonly kind: 'conflict'; readonly message: string }
+  /** The write never reached the Host, or its answer never returned. */
+  | { readonly kind: 'unanswered'; readonly message: string }
+
+/**
  * Reactive owner handle over one namespace's durable section — the browser
  * mirror of the Host-side `SettingsScope` owner seam. Domain services read
  * and observe the snapshot and route explicit user choices through its
@@ -67,23 +83,26 @@ export interface SettingsScope<T> {
    * the latest queued or mirrored revision.
    * @param ops - ordered field operations copied when queued.
    * @param expectedRevision - optional fixed revision read by the domain editor.
-   * @returns settlement after the mutation and any latest-write recovery read.
+   * @returns the write outcome after the mutation and any latest-write recovery
+   *   read; rejects on a transport failure.
    */
-  mutate(ops: readonly SettingsPathOpView[], expectedRevision?: number): Promise<void>
+  mutate(ops: readonly SettingsPathOpView[], expectedRevision?: number): Promise<SettingsWriteOutcome>
   /**
    * Queue one field write. Rapid writes preserve mutation order, each carries
    * the latest known namespace revision, and only the latest settlement may
    * publish; a rejected or failed latest write reloads Host state instead.
    * @param field - scalar field inside the namespace section.
    * @param value - JSON-shaped value selected by the user.
-   * @returns settlement after the write and any latest-write recovery read.
+   * @returns the write outcome after the write and any latest-write recovery
+   *   read; rejects on a transport failure.
    */
-  set(field: string, value: unknown): Promise<void>
+  set(field: string, value: unknown): Promise<SettingsWriteOutcome>
   /**
    * Queue one field clear, so the field re-inherits the composition layer.
    * Shares {@link set}'s ordering, revision, and recovery contract.
    * @param field - scalar field inside the namespace section.
-   * @returns settlement after the clear and any latest-write recovery read.
+   * @returns the write outcome after the clear and any latest-write recovery
+   *   read; rejects on a transport failure.
    */
-  unset(field: string): Promise<void>
+  unset(field: string): Promise<SettingsWriteOutcome>
 }
