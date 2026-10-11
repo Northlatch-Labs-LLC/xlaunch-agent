@@ -960,6 +960,10 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string)
     const record = mapJsonStringValues(JSON.parse(line), (value) => {
       let normalized = value
         .replace(/Anonymous user: [0-9a-f-]{36}(?=\.$)/gi, 'Anonymous user: {{anonymousUserId}}')
+        // The time-context runtime message samples the live wall clock on
+        // every replay; collapse its zoned stamp so goldens stay stable
+        // across days.
+        .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?[+-]\d{2}:\d{2}\[[^\]\\"]+\]/g, '{{timeContext}}')
       for (const cwd of cwdSpellings) normalized = replaceWebCwd(normalized, cwd)
       return normalized
     }) as { type?: unknown; data?: { endpoint?: unknown } }
