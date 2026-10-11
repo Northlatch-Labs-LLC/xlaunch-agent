@@ -141,6 +141,73 @@ describe('the mcp-servers settings schema', () => {
   })
 })
 
+describe('section documents written before the entry wrapper', () => {
+  /** The shape 0.2.0-beta.3 persisted: bare `@xlaunch/mcp-client` configurations. */
+  const legacyDoc = {
+    servers: [
+      { transport: 'stdio', serverName: 'a', command: 'run-a', args: ['-y'], env: { TOKEN: 't' } },
+      { transport: 'streamable-http', serverName: 'b', url: 'http://localhost:3000/mcp' },
+    ],
+  }
+
+  it('normalizes every bare entry to an enabled wrapped entry', () => {
+    const resolved = resolve(legacyDoc)
+    expect(resolved.servers).toHaveLength(2)
+    expect(resolved.servers[0]).toMatchObject({
+      enabled: true,
+      connection: { transport: 'stdio', serverName: 'a', command: 'run-a', args: ['-y'], env: { TOKEN: 't' } },
+    })
+    expect(resolved.servers[1]).toMatchObject({
+      enabled: true,
+      connection: { transport: 'streamable-http', serverName: 'b', url: 'http://localhost:3000/mcp' },
+    })
+  })
+
+  it('keeps current entries wrapped and normalizes only the bare ones', () => {
+    const resolved = resolve({
+      servers: [{ enabled: false, connection: { transport: 'stdio', serverName: 'a', command: 'run-a' } }, legacyDoc.servers[0]!],
+    })
+    expect(resolved.servers[0]).toMatchObject({ enabled: false, connection: { serverName: 'a' } })
+    expect(resolved.servers[1]).toMatchObject({ enabled: true, connection: { serverName: 'a', command: 'run-a' } })
+  })
+
+  it('refuses an entry that is neither wrapped nor a bare configuration', () => {
+    expect(() => resolve({ servers: [{ enabled: true }] })).toThrow()
+    expect(() => resolve({ servers: [{ transport: 'stdio', command: 'no-name' }] })).toThrow()
+    expect(() => resolve({ servers: [null] })).toThrow()
+  })
+
+  it('mounts every server of a stored legacy document and lists it', async () => {
+    const { controller } = await boot({ [MCP_SERVERS_SETTINGS_NAMESPACE]: legacyDoc })
+    expect(stub.log.map(mount => mount.serverName)).toEqual(['a', 'b'])
+    const { servers } = await controller.status()
+    expect(servers).toHaveLength(2)
+    expect(servers[0]).toMatchObject({ serverName: 'a', transport: 'stdio', target: 'run-a -y' })
+    expect(servers[1]).toMatchObject({ serverName: 'b', transport: 'streamable-http', target: 'http://localhost:3000/mcp' })
+  })
+
+  it('keeps the legacy list writable: a committed write stores the wrapped shape', async () => {
+    const { ctx, settings, controller } = await boot({ [MCP_SERVERS_SETTINGS_NAMESPACE]: legacyDoc })
+    const changed = nextChange(ctx)
+    await settings.update(MCP_SERVERS_SETTINGS_NAMESPACE, {
+      servers: [legacyDoc.servers[0]!, { enabled: false, connection: { transport: 'stdio', serverName: 'c', command: 'run-c' } }],
+    })
+    await changed
+    await settle()
+    // The unchanged legacy entry keeps its mount, the removed one is disposed,
+    // and the disabled one stays unmounted.
+    expect(stub.log.map(mount => mount.serverName)).toEqual(['a', 'b'])
+    expect(stub.disposals).toEqual(['b'])
+    // The Host saw the wrapped shape the write stored, not a re-normalized bare one.
+    expect(settings.get(MCP_SERVERS_SETTINGS_NAMESPACE)).toMatchObject({
+      servers: [{ connection: { serverName: 'a' } }, { enabled: false, connection: { serverName: 'c' } }],
+    })
+    const { servers } = await controller.status()
+    expect(servers[0]).toMatchObject({ serverName: 'a', status: { phase: 'connecting' } })
+    expect(servers[1]).toMatchObject({ serverName: 'c', status: { phase: 'stopped', reason: 'disabled' } })
+  })
+})
+
 describe('mounts kept in step with the settings section', () => {
   it('mounts nothing for an empty section', async () => {
     const { controller } = await boot()
@@ -162,6 +229,21 @@ describe('mounts kept in step with the settings section', () => {
       target: 'run-a',
       status: { phase: 'connecting', attempt: 1 },
     })
+  })
+
+  it('mounts an enabled entry whose connection carries env values', async () => {
+    // The resolved section is deep-frozen and the plugin runtime validates its
+    // config through a schema that normalizes dicts in place; the mount must
+    // detach the connection instead of failing the fiber on the frozen record.
+    const { controller } = await boot({
+      [MCP_SERVERS_SETTINGS_NAMESPACE]: {
+        servers: [{ enabled: true, connection: { transport: 'stdio', serverName: 'a', command: 'run-a', env: { TOKEN: 't' } } }],
+      },
+    })
+    expect(stub.log.map(mount => mount.serverName)).toEqual(['a'])
+    expect(stub.log[0]!.config).toMatchObject({ env: { TOKEN: 't' } })
+    const { servers } = await controller.status()
+    expect(servers[0]).toMatchObject({ serverName: 'a', status: { phase: 'connecting' } })
   })
 
   it('mounts a server added through a committed write', async () => {

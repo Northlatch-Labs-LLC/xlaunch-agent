@@ -57,16 +57,35 @@ export type McpServersSettingsInput = {
 }
 
 /**
+ * Schema of one entry of the current section grammar: the enable toggle plus
+ * the connection, validated and defaulted by the `@xlaunch/mcp-client` schema
+ * itself, so the plugin's configuration grammar has exactly one home. The
+ * connection is required: an entry without one has no server to mount, and
+ * admitting it silently is what left bare legacy entries unmountable.
+ */
+const McpServerEntrySchema = z.object({
+  enabled: z.boolean().default(true),
+  connection: mcpClient.Config.required(),
+})
+
+/**
+ * Admission for one entry as releases before the `enabled`/`connection` wrapper
+ * stored it: a bare `@xlaunch/mcp-client` configuration. It normalizes to an
+ * enabled entry, so upgrading a 0.2.0-beta.3 settings document reads and mounts
+ * the user's servers instead of refusing the section. The wrap runs on every
+ * resolve until the surface that writes the section persists the current shape.
+ */
+const LegacyMcpServerEntrySchema = z.transform(mcpClient.Config.required(), value => ({ enabled: true, connection: value }))
+
+/**
  * Schema of the `mcp-servers` settings section. Each entry pairs the enable
- * toggle with the connection, validated and defaulted by the
- * `@xlaunch/mcp-client` schema itself, so the plugin's configuration grammar
- * has exactly one home.
+ * toggle with the connection; a legacy bare-configuration entry is admitted and
+ * normalized to an enabled entry, which upgrades documents written before the
+ * wrapper existed. An entry is required: a `null` list member fails the schema
+ * here instead of reaching the manager's validation half-typed.
  */
 export const McpServersSettingsSchema = z.object({
-  servers: z.array(z.object({
-    enabled: z.boolean().default(true),
-    connection: mcpClient.Config,
-  })).default([]),
+  servers: z.array(z.union([McpServerEntrySchema, LegacyMcpServerEntrySchema]).required()).default([]),
 }) as unknown as z<McpServersSettingsInput, McpServersSettings>
 
 /**
@@ -178,7 +197,10 @@ export class McpServersController extends TypertRemoteService {
     }
     this.managed.set(entry.connection.serverName, managed)
     try {
-      const fiber = this.ctx.plugin(mcpClient, entry.connection)
+      // The section value is deep-frozen, and the plugin runtime validates its
+      // config through the mcp-client schema, whose dict resolver normalizes in
+      // place and would throw on the frozen record. Mount from a detached copy.
+      const fiber = this.ctx.plugin(mcpClient, structuredClone(entry.connection))
       managed.dispose = () => { void fiber.dispose() }
     } catch (error: unknown) {
       managed.status = { phase: 'stopped', reason: 'mount-failed', error: String(error) }

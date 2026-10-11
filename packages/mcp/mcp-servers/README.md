@@ -50,6 +50,10 @@ mcp-servers:
 | `servers[].enabled` | `true` | Whether the server mounts; `false` keeps the entry in the document while nothing is mounted for it |
 | `servers[].connection` | required | One `@xlaunch/mcp-client` configuration, validated by that plugin's own schema — see [its field table](../mcp-client/README.md#use-this-package) |
 
+#### Upgrading from 0.2.0-beta.3
+
+Release 0.2.0-beta.3 stored each `servers` member as a bare `@xlaunch/mcp-client` configuration, with no `enabled`/`connection` wrapper. The section schema still admits that shape and normalizes every bare entry to an enabled entry with the same connection, so an upgraded document mounts exactly the servers it listed. The stored document itself is rewritten in the current shape the next time any surface writes the section (the Web page, or a hand edit that is saved back); until then the wrap runs on every read.
+
 Server names must be unique across the list; a duplicate refuses the write that introduced it. A composition row can still mount a server the deployment always wants — this service manages only the section, so the two never fight over one instance, and a row-mounted server's status reports are ignored rather than listed.
 
 -----
