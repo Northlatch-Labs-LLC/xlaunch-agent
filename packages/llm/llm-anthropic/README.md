@@ -45,7 +45,7 @@ Compositions that register adapters themselves can construct `AnthropicAdapter` 
 
 #### What the model sees
 
-The adapter changes no model-visible text: it projects the assembled harness request onto the Messages wire — the system prompt and system-role history into the top-level `system` field, tool results into `tool_result` blocks inside user turns, assistant tool calls into `tool_use` blocks, and images into inline base64 sources read under the shared request-image policy — and streams response blocks back into harness chunks. Stored tool-call arguments are re-parsed into `tool_use` input objects, and a stored call whose arguments do not parse is refused rather than rewritten.
+The adapter changes no model-visible text: it projects the assembled harness request onto the Messages wire — the system prompt and system-role history into the top-level `system` field, tool results into `tool_result` blocks inside user turns, assistant tool calls into `tool_use` blocks, and images into inline base64 sources read under the shared request-image policy — and streams response blocks back into harness chunks. A tool result's images ride the `tool_result` content array the API accepts beside its text, instead of being dropped from the string form. Stored tool-call arguments are re-parsed into `tool_use` input objects, and a stored call whose arguments do not parse is refused rather than rewritten.
 
 #### Token effect
 
