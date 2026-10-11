@@ -52,7 +52,8 @@
   "dependencies": {
     "@xlaunch/mcp-client": "workspace:^",
     "@xlaunch/schemastery": "workspace:^",
-    "@xlaunch/typert-protocol": "workspace:^"
+    "@xlaunch/typert-protocol": "workspace:^",
+    "zod": "^4.4.3"
   },
   "devDependencies": {
     "@xlaunch/cordis": "workspace:^",

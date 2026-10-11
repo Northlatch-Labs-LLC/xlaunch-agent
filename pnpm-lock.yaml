@@ -6370,6 +6370,9 @@ importers:
       '@xlaunch/typert-protocol':
         specifier: workspace:^
         version: link:../../typert/protocol
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
     devDependencies:
       '@xlaunch/cordis':
         specifier: workspace:^

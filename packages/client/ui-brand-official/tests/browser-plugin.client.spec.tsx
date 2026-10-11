@@ -72,23 +72,15 @@ describe('official browser-brand plugin', () => {
   })
 
   it('draws the mark and the word apart, so no surface carries two Xs', () => {
-    // jsdom has no 2D context, so each seat renders its still artwork: the
-    // same geometry the canvas takes over.
+    // The name seat is readable text, deliberately not a drawing: the live
+    // block word would put an illegible second X beside the mark's own.
     const name = render(<OfficialBrandName />)
-    const wordmark = name.container.querySelector('svg')
-    // The word's own box: the 35 grid cells the live logo reserves for it, by 9.
-    expect(wordmark?.getAttribute('viewBox')).toBe('0 0 350 90')
-    // Pure geometry: the word carries no text node and no raster asset.
-    expect(wordmark?.textContent).toBe('')
-    expect(wordmark?.querySelector('image')).toBeNull()
-    // One drawing, in the word ink: 70 blocks, as in the brand's logo-agent.svg.
-    const paths = [...wordmark?.querySelectorAll('path') ?? []]
-    expect(paths).toHaveLength(1)
-    expect(paths[0]?.getAttribute('d')?.match(/M/g)).toHaveLength(70)
-    // jsdom reports colours as rgb(): #e4ece8, the dark-surface word ink.
-    expect(paths[0]?.getAttribute('style')).toContain('rgb(228, 236, 232)')
+    expect(name.container.querySelector('svg')).toBeNull()
+    expect(name.container.textContent).toBe('Xlaunch')
     name.unmount()
 
+    // jsdom has no 2D context, so the mark renders its still artwork: the
+    // same geometry the canvas takes over.
     const mark = render(<OfficialBrandMark size={34} />)
     const svg = () => mark.container.querySelector('svg')
     expect(svg()?.getAttribute('width')).toBe('34')
