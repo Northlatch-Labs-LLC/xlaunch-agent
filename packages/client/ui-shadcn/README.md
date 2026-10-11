@@ -23,11 +23,14 @@ kind: "package-library"
 <a id="use-this-package"></a>
 ## Use this package
 
-Import components from the package root. The theme is the repository stylesheet `src/styles.css`, which `apps/web` aliases to so `@tailwindcss/vite` compiles it as a repository file; a deployment assembling the barrel another way resolves the sheet the same way:
+Import components from the package root. The theme ships with the package: the stylesheet is exported at `./styles.css`, and its `@source` directive points at the shipped component sources, so a Tailwind v4 pipeline that compiles the exported sheet picks up exactly the classes these components use:
 
 ```tsx
 import { Button } from '@xlaunch/client-ui-shadcn'
+import '@xlaunch/client-ui-shadcn/styles.css'
 ```
+
+`apps/web` resolves the same bare specifier through its own alias instead, because `@tailwindcss/vite` skips everything under `node_modules` and the sheet must be a repository file for that pipeline to see it; a deployment whose pipeline does read installed packages imports the export directly. The theme maps every color onto the `--xl-*` tokens the assembling app sets on the document, so the components carry no palette of their own.
 
 `cn` (clsx composition plus tailwind-merge) is re-exported for callers that need to compose conditional component classes; a later utility always wins over an earlier conflicting one.
 
@@ -46,9 +49,9 @@ import { Button } from '@xlaunch/client-ui-shadcn'
 | [`src/tabs.tsx`](src/tabs.tsx) | Tabs port over Radix primitives |
 | [`src/dialog.tsx`](src/dialog.tsx) | Dialog port over Radix primitives |
 | [`src/lib/utils.ts`](src/lib/utils.ts) | `cn`: clsx composition plus tailwind-merge |
-| [`src/styles.css`](src/styles.css) | The Tailwind v4 theme: tokens, sources, and utilities for this package's classes; resolved through the assembling shell's alias, not a published export |
+| [`src/styles.css`](src/styles.css) | The Tailwind v4 theme: tokens, sources, and utilities for this package's classes; exported at `./styles.css` and shipped with the component sources its `@source` scans |
 
-Radix, cva, clsx, and tailwind-merge are this package's own development dependencies; the surface that statically assembles the barrel resolves them from its own install.
+The runtime libraries the barrel imports — react, the Radix primitives, cva, clsx, and tailwind-merge — are this package's own dependencies, so an install of the published tarball resolves them without help from the assembling surface; the static shell still bundles them from its own install.
 
 </details>
 
