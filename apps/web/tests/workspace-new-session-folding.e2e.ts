@@ -57,8 +57,10 @@ describe('web e2e: blank New Session folding quota', () => {
     if (await workspaceRow.getAttribute('aria-expanded') !== 'true') await workspaceRow.click()
     await workspaceRow.hover()
     await page.getByRole('button', { name: `New session in ${workspaceTitle}` }).click()
+    // The provisional blank row's label: the workspace locale's session.new
+    // string ("New task" since the Tasks rail renamed it).
     await page.getByRole('tree', { name: 'Sessions' })
-      .getByText('New Session', { exact: true }).waitFor({ timeout: 15_000 })
+      .getByText('New task', { exact: true }).waitFor({ timeout: 15_000 })
   }, 120_000)
 
   afterAll(async () => {
@@ -70,7 +72,7 @@ describe('web e2e: blank New Session folding quota', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-workspace-new-session-folding'))
     const sidebar = page.getByRole('tree', { name: 'Sessions' })
     await expect.poll(() => sidebar.getByRole('treeitem').count(), { timeout: 15_000 }).toBe(7)
-    expect(await sidebar.getByText('New Session', { exact: true }).count()).toBe(1)
+    expect(await sidebar.getByText('New task', { exact: true }).count()).toBe(1)
     expect(await sidebar.getByText(basename(scaffold.workspaceCwd), { exact: true }).count()).toBe(6)
     const showMore = sidebar.getByRole('button', { name: 'Show 1 more sessions' })
     await showMore.waitFor({ timeout: 15_000 })
