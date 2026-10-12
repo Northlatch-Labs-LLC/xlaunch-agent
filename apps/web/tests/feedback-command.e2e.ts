@@ -27,10 +27,10 @@ const MODE = webSnapshotMode()
 const PROMPT = 'Reply with the single word LIGHTHOUSE and stop.'
 
 describe('web e2e: /feedback command acknowledgement', () => {
-  let scaffold: WebScaffold | undefined
-  let browser: Browser | undefined
-  let page: Page | undefined
-  let tripwire: ReturnType<typeof watchConsole> | undefined
+  let scaffold: WebScaffold
+  let browser: Browser
+  let page: Page
+  let tripwire: ReturnType<typeof watchConsole>
   /**
    * Whether this checkout ships the /feedback command producer. The recorded
    * fixture pins the command's full lifecycle, so without it the suite skips
@@ -42,7 +42,6 @@ describe('web e2e: /feedback command acknowledgement', () => {
     // Probe the shipped command plane with a throwaway boot before the real
     // one: the replay comparison is only armed when the command exists.
     const probeScaffold = await launchWebScaffold({})
-    const probeBrowser = await chromium.launch()
     try {
       const handle = await probeScaffold.ctx.agents.create({
         sessionId: SessionId('feedback-command-guard'),
@@ -56,7 +55,6 @@ describe('web e2e: /feedback command acknowledgement', () => {
         await handle.dispose()
       }
     } finally {
-      await probeBrowser.close()
       await probeScaffold.close()
     }
     if (!feedbackShipped) return
