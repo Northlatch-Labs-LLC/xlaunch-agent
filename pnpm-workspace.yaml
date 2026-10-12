@@ -8,6 +8,15 @@ packages:
   # Product assemblies over the package tier; apps/cli owns the `xlaunch` bin.
   - apps/*
 
+# The packageManager pin sends the running pnpm through its version switch,
+# which fetches @pnpm/exe@11.7.0 — a build that ships no darwin-x64 native
+# binary, so on those hosts every pnpm invocation dies with
+# ERR_PNPM_PNPM_ENGINE_NO_NATIVE_BINARY. `pmOnFail: ignore` is pnpm's own
+# help-line remedy for that error: the switch is skipped and the invoking
+# pnpm runs the install instead. The lockfile (v9) is compatible across both
+# majors and stays frozen; hosts the @pnpm/exe build serves still switch.
+pmOnFail: ignore
+
 # Vendored framework packages keep their upstream semver ranges, while local
 # builds must resolve those matching names to this workspace's pinned sources.
 linkWorkspacePackages: true
