@@ -56,7 +56,13 @@ describe('web e2e: the composer model switch is the default for later sessions',
   }
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY })
+    // The gateway row stays mounted (credential masked): the two routes live
+    // in the gateway's settings namespace, and the picker reads them from the
+    // mounted adapter — a composition with the row disabled never registers
+    // the namespace, so the declare below would fail loud. Zero streams
+    // either way: the masked key leaves the shipped route credential-less and
+    // this scenario makes no calls.
+    scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, gatewayMissingCredential: true })
     // Two routes so the picker has somewhere to start and somewhere to go.
     // Declared through the settings seam rather than the Models page: this
     // scenario is about the composer, and the declaring flow is covered by
@@ -65,13 +71,13 @@ describe('web e2e: the composer model switch is the default for later sessions',
       providers: {
         [START_ROUTE]: {
           displayName: 'Origin Gateway',
-          api: 'openai-completions',
+          api: 'openai-chat',
           baseURL: 'https://gateway.origin.example/v1',
           models: [{ id: START_MODEL, name: 'Origin Large' }],
         },
         [ROUTE]: {
           displayName: 'Acme Gateway',
-          api: 'openai-completions',
+          api: 'openai-chat',
           baseURL: 'https://gateway.acme.example/v1',
           models: [{ id: MODEL, name: 'Acme Large' }],
         },
@@ -82,6 +88,9 @@ describe('web e2e: the composer model switch is the default for later sessions',
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    // No gateway setup card to defer: the declared providers already serve
+    // the overlaid default by the time the app boots, and the first-run
+    // gateway step only prompts when nothing else can serve requests.
     // The composer's seats only exist once a workspace is connected: without
     // one the input is the locked placeholder and no session scope is open.
     await connectFreshWorkspaceZh(page, scaffold.workspaceCwd)
