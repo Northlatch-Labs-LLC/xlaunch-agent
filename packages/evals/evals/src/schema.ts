@@ -2,8 +2,8 @@
  * Schemastery schemas and load-time assertions for eval tasks: manifests,
  * mock action scripts, on-disk scorecards, and the whitelist rules the
  * declarative check vocabulary enforces beyond the schema shape
- * (workspace-local relative paths, `node`/`git` command heads, integral
- * budgets).
+ * (workspace-local relative paths, `node`/`git` command heads without git
+ * shell escapes, integral budgets).
  *
  * @module @xlaunch/evals/schema
  */
@@ -56,6 +56,34 @@ function assertCommandHead(context: string, argv: readonly string[]): void {
       `${context}: argv[0] must be one of ${JSON.stringify(COMMAND_BINARIES)}, got ${JSON.stringify(head ?? null)}`,
     )
   }
+  const escape = commandShellEscape(argv)
+  if (escape !== undefined) throw new TaskSchemaError(`${context}: ${escape}`)
+}
+
+/**
+ * Why one whitelisted-head command argv carries a shell escape, or
+ * `undefined` when it does not.
+ *
+ * The whitelist bounds which interpreters may run, not what those
+ * interpreters can do — a `node -e` script is author-authored code with
+ * node's own powers, and that is fine: the scripts are reviewed data. What
+ * IS blocked is argv that makes git shell out behind the declarative model:
+ * `-c alias.x='!<cmd>'` (git runs alias values through a shell, so the
+ * spawn's `shell: false` does not contain them) and any `!`-prefixed value.
+ * @param argv - the full command argv; `argv[0]` is the already-validated head.
+ * @returns the rejection reason, or `undefined` when the argv is clean.
+ */
+export function commandShellEscape(argv: readonly string[]): string | undefined {
+  if (argv[0] !== 'git') return undefined
+  for (const arg of argv.slice(1)) {
+    if (arg.startsWith('!')) {
+      return `git argv element ${JSON.stringify(arg)} starts with '!': git runs alias values through a shell`
+    }
+    if (arg.startsWith('alias.')) {
+      return `git argv element ${JSON.stringify(arg)} defines a command alias: alias values may shell out`
+    }
+  }
+  return undefined
 }
 
 /** Assert a numeric field is a whole number at least `min`. */
@@ -138,9 +166,11 @@ export function validateManifest(raw: unknown, context: string): TaskManifest {
 
 /**
  * Validate one parsed `mock-success.json` / `mock-failure.json` document.
- * Unknown action types, escaping paths, and non-`node`/`git` command heads
- * reject here so a mock replay can never reach the filesystem or spawn
- * outside the whitelist.
+ * Unknown action types, escaping paths, non-`node`/`git` command heads, and
+ * git shell escapes reject here, so a mock replay runs only the whitelisted
+ * interpreters against workspace-local paths. The scripts themselves remain
+ * trusted author data: the whitelist bounds which interpreters replay, not
+ * what those interpreters can do.
  * @param raw - the parsed action-list document.
  * @param context - human-readable origin for error messages.
  * @returns the validated script.

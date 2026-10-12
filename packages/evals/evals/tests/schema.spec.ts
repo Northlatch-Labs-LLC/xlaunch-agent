@@ -42,6 +42,15 @@ describe('validateManifest', () => {
     expect(() => validateManifest(bad, 'test')).toThrow(/argv\[0\] must be one of \["node","git"\]/)
   })
 
+  it('rejects git command_exit checks that shell out through aliases', () => {
+    const alias = { ...VALID_MANIFEST, checks: [{ type: 'command_exit', argv: ['git', '-c', 'alias.x=!rm -rf /', 'x'] }] }
+    expect(() => validateManifest(alias, 'test')).toThrow(/defines a command alias/)
+    const bang = { ...VALID_MANIFEST, checks: [{ type: 'command_exit', argv: ['git', '!sh'] }] }
+    expect(() => validateManifest(bang, 'test')).toThrow(/starts with '!'|starts with "!"/u)
+    const plain = { ...VALID_MANIFEST, checks: [{ type: 'command_exit', argv: ['git', '-c', 'user.name=Eval Bot', 'status'] }] }
+    expect(() => validateManifest(plain, 'test')).not.toThrow()
+  })
+
   it('rejects a check path that escapes the workspace', () => {
     expect(() => validateManifest({
       ...VALID_MANIFEST,
@@ -90,6 +99,13 @@ describe('validateMockScript', () => {
 
   it('rejects a command action whose argv[0] is not whitelisted', () => {
     expect(() => validateMockScript([{ type: 'command', argv: ['curl', 'https://example.invalid'] }], 'test')).toThrow(/node.*git/su)
+  })
+
+  it('rejects git command actions that shell out through aliases', () => {
+    expect(() => validateMockScript(
+      [{ type: 'command', argv: ['git', '-c', 'alias.clean=!wipe', 'clean'] }],
+      'test',
+    )).toThrow(/defines a command alias/)
   })
 
   it('rejects a write action that escapes the workspace', () => {

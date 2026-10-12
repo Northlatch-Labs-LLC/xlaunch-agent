@@ -9,6 +9,7 @@
 import { mkdir, rm, writeFile } from 'node:fs/promises'
 import { spawnSync } from 'node:child_process'
 import { dirname, isAbsolute, join, resolve as resolvePath } from 'node:path'
+import { commandShellEscape } from './schema.ts'
 import type { Driver, DriverRun, MockAction, TaskManifest } from './types.ts'
 
 /** Wall-clock bound for one mock `command` action. */
@@ -51,6 +52,12 @@ async function applyAction(workspace: string, action: MockAction): Promise<void>
   const head = action.argv[0]
   if (head !== 'node' && head !== 'git') {
     throw new Error(`mock action command ${JSON.stringify(action.argv)}: argv[0] must be node or git`)
+  }
+  // Re-checked at replay so a forged action cannot carry what the schema
+  // rejects at load: git shell escapes behind the declarative model.
+  const escape = commandShellEscape(action.argv)
+  if (escape !== undefined) {
+    throw new Error(`mock action command ${JSON.stringify(action.argv)}: ${escape}`)
   }
   // The script replays regardless of the command's exit code: a failing
   // command is the model's observed reality, and the checks judge the result.

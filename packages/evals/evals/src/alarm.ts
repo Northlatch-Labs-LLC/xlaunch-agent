@@ -1,8 +1,10 @@
 /**
  * Scorecard regression comparison. Same-mode scorecards compare strictly:
  * the alarm fires when the overall pass rate or any category regresses
- * beyond a small epsilon. Different modes are not comparable — the verdict
- * is informational and the process exits 0.
+ * beyond a small epsilon, when a baseline category stops running, or when
+ * the suite shrinks — a dropped task never ran, so a smaller suite is not a
+ * passing one. Different modes are not comparable — the verdict is
+ * informational and the process exits 0.
  * @module @xlaunch/evals/alarm
  */
 
@@ -18,7 +20,7 @@ export type AlarmStatus = 'pass' | 'regression' | 'mode-mismatch'
 export interface AlarmVerdict {
   /** `regression` exits nonzero; `pass` and `mode-mismatch` exit 0. */
   readonly status: AlarmStatus
-  /** Categories that regressed beyond the epsilon (empty unless status is `regression`). */
+  /** Categories that regressed beyond the epsilon or stopped running (empty unless status is `regression`). */
   readonly categoryRegressions: readonly string[]
   /** Human-readable notes: informational context, always printed. */
   readonly notes: readonly string[]
@@ -43,8 +45,9 @@ function rateRegressed(baselinePassed: number, baselineTotal: number, currentPas
  * @param baseline - the scorecard to protect.
  * @param current - the scorecard just produced.
  * @returns the verdict: `regression` when the overall rate or any shared
- * category regressed; `mode-mismatch` when the modes differ (no comparison);
- * `pass` when equal or better.
+ * category regressed, a baseline category stopped running, or the suite
+ * shrank; `mode-mismatch` when the modes differ (no comparison); `pass`
+ * when equal or better.
  */
 export function compareScorecards(baseline: Scorecard, current: Scorecard): AlarmVerdict {
   if (baseline.mode !== current.mode) {
@@ -61,7 +64,8 @@ export function compareScorecards(baseline: Scorecard, current: Scorecard): Alar
   for (const [category, before] of Object.entries(baseline.byCategory)) {
     const after = current.byCategory[category]
     if (after === undefined) {
-      notes.push(`category ${JSON.stringify(category)} is absent from the current scorecard; it may have stopped running`)
+      categoryRegressions.push(category)
+      notes.push(`category ${JSON.stringify(category)} stopped running: absent from the current scorecard`)
       continue
     }
     if (rateRegressed(before.passed, before.total, after.passed, after.total)) {
@@ -75,7 +79,11 @@ export function compareScorecards(baseline: Scorecard, current: Scorecard): Alar
   }
   const overallRegressed = rateRegressed(baseline.passed, baseline.total, current.passed, current.total)
   if (overallRegressed) notes.unshift('overall pass rate regressed beyond the epsilon')
-  if (overallRegressed || categoryRegressions.length > 0) {
+  const suiteShrank = current.total < baseline.total
+  if (suiteShrank) {
+    notes.unshift(`suite shrank: ${String(baseline.total)} -> ${String(current.total)} tasks; the dropped tasks never ran`)
+  }
+  if (overallRegressed || suiteShrank || categoryRegressions.length > 0) {
     return {
       status: 'regression',
       categoryRegressions: categoryRegressions.toSorted(),

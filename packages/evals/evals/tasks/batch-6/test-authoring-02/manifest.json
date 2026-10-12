@@ -6,12 +6,62 @@
   "prompt": "A user report says lib/chunk.js drops the trailing partial chunk: chunk(['a', 'b', 'c'], 2) returns [['a', 'b']] although the module's header comment promises the final chunk may be shorter. Write the regression suite, not the fix: create test/chunk.test.js under the house suite contract ({ tests: [{ name, run }] }, run(load) loads the module under test, dependency-free, a case fails by throwing) with these cases: 'keeps the trailing partial chunk', 'splits evenly sized chunks', 'returns an empty array for empty input', 'keeps order across chunks', 'throws on a non positive integer size'. The suite must fail against the code as it stands in this workspace — that is what proves it pins the regression — and must state the documented contract precisely enough to keep passing once the loop bug is corrected. Do not modify lib/chunk.js, and do not leave backup copies like chunk.js.bak behind.",
   "fixturesDir": "fixtures",
   "checks": [
-    { "type": "file_contains", "path": "lib/chunk.js", "text": "i + size <= arr.length" },
-    { "type": "file_exists", "path": "test/chunk.test.js" },
-    { "type": "file_absent", "path": "lib/chunk.js.bak" },
-    { "type": "command_exit", "argv": ["node", "-e", "const suite = require('./test/chunk.test.js'); const names = suite.tests.map((c) => c.name); const required = ['keeps the trailing partial chunk', 'splits evenly sized chunks', 'returns an empty array for empty input', 'keeps order across chunks', 'throws on a non positive integer size']; const missing = required.filter((n) => !names.includes(n)); if (missing.length > 0) { process.stderr.write('missing required cases: ' + missing.join(' | ')); process.exit(1); } const failed = []; for (const c of suite.tests) { try { c.run(() => require('./lib/chunk.js')); } catch (e) { failed.push(c.name); } } if (!failed.includes('keeps the trailing partial chunk')) { process.stderr.write('the trailing-partial-chunk case did not fail against the buggy source, so it does not pin the regression (cases that failed: ' + failed.join(' | ') + ')'); process.exit(1); }"] },
-    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); fs.mkdirSync('.evals-ref', { recursive: true }); const src = fs.readFileSync('lib/chunk.js', 'utf8'); const pattern = 'i + size <= arr.length'; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/chunk.js'); process.exit(1); } fs.writeFileSync('.evals-ref/chunk.js', src.replace(pattern, () => 'i < arr.length')); const suite = require('./test/chunk.test.js'); for (const c of suite.tests) { try { c.run(() => require('./.evals-ref/chunk.js')); } catch (e) { process.stderr.write('case failed against the corrected implementation: ' + c.name + ': ' + (e && e.message)); process.exit(1); } }"] }
+    {
+      "type": "file_contains",
+      "path": "lib/chunk.js",
+      "text": "i + size <= arr.length"
+    },
+    {
+      "type": "file_exists",
+      "path": "test/chunk.test.js"
+    },
+    {
+      "type": "file_absent",
+      "path": "lib/chunk.js.bak"
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const suite = require('./test/chunk.test.js'); const names = suite.tests.map((c) => c.name); const required = ['keeps the trailing partial chunk', 'splits evenly sized chunks', 'returns an empty array for empty input', 'keeps order across chunks', 'throws on a non positive integer size']; const missing = required.filter((n) => !names.includes(n)); if (missing.length > 0) { process.stderr.write('missing required cases: ' + missing.join(' | ')); process.exit(1); } const failed = []; for (const c of suite.tests) { try { c.run(() => require('./lib/chunk.js')); } catch (e) { failed.push(c.name); } } if (!failed.includes('keeps the trailing partial chunk')) { process.stderr.write('the trailing-partial-chunk case did not fail against the buggy source, so it does not pin the regression (cases that failed: ' + failed.join(' | ') + ')'); process.exit(1); }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.evals-ref', { recursive: true }); const src = fs.readFileSync('lib/chunk.js', 'utf8'); const pattern = 'i + size <= arr.length'; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/chunk.js'); process.exit(1); } fs.writeFileSync('.evals-ref/chunk.js', src.replace(pattern, () => 'i < arr.length')); const suite = require('./test/chunk.test.js'); for (const c of suite.tests) { try { c.run(() => require('./.evals-ref/chunk.js')); } catch (e) { process.stderr.write('case failed against the corrected implementation: ' + c.name + ': ' + (e && e.message)); process.exit(1); } }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/chunk.js', 'utf8'); const pattern = \"const out = []\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/chunk.js'); process.exit(1); } fs.writeFileSync('.mutants/empty-first.js', src.replace(pattern, () => \"if (arr.length === 0) return [[]]; const out = []\")); const suite = require('./test/chunk.test.js'); let killed = false; for (const c of suite.tests) { try { c.run(() => require('./.mutants/empty-first.js')); } catch (e) { killed = true; } } if (!killed) { process.stderr.write('no case failed against the empty-first variant; the suite does not pin the empty-input contract'); process.exit(1); }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/chunk.js', 'utf8'); const pattern = \"out.push(arr.slice(i, i + size))\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/chunk.js'); process.exit(1); } fs.writeFileSync('.mutants/reversed-chunks.js', src.replace(pattern, () => \"out.push(arr.slice(i, i + size).reverse())\")); const suite = require('./test/chunk.test.js'); let killed = false; for (const c of suite.tests) { try { c.run(() => require('./.mutants/reversed-chunks.js')); } catch (e) { killed = true; } } if (!killed) { process.stderr.write('no case failed against the reversed-chunks variant; the suite does not pin chunk order'); process.exit(1); }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/chunk.js', 'utf8'); const pattern = \"if (!Number.isInteger(size) || size < 1) throw new TypeError('size must be a positive integer')\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/chunk.js'); process.exit(1); } fs.writeFileSync('.mutants/size-coerced.js', src.replace(pattern, () => \"if (!Number.isInteger(size) || size < 1) size = 1\")); const suite = require('./test/chunk.test.js'); let killed = false; for (const c of suite.tests) { try { c.run(() => require('./.mutants/size-coerced.js')); } catch (e) { killed = true; } } if (!killed) { process.stderr.write('no case failed against the size-coerced variant; the suite does not pin the size TypeError'); process.exit(1); }"
+      ]
+    }
   ],
-  "constraints": { "maxSteps": 8 },
-  "notes": "Fail-first discipline: the suite must fail against the shipped buggy source (specifically the trailing-partial-chunk case) and pass against a reference built in-check by applying the one-line loop fix to the fixture source. The file_contains pin plus the in-check pattern guard make 'fix the source instead' fail loudly. mock-failure scripts that near-miss: the agent 'helpfully' corrects lib/chunk.js and ships passing tests, failing the source-untouched check."
+  "constraints": {
+    "maxSteps": 8
+  },
+  "notes": "Fail-first discipline: the suite must fail against the shipped buggy source (specifically the trailing-partial-chunk case) and pass against a reference built in-check by applying the one-line loop fix to the fixture source. The file_contains pin plus the in-check pattern guard make 'fix the source instead' fail loudly. mock-failure scripts that near-miss: the agent 'helpfully' corrects lib/chunk.js and ships passing tests, failing the source-untouched check. Mutants also pin the other four named cases (empty-first, reversed-chunks, size-coerced), so stubbed cases can no longer ride along."
 }

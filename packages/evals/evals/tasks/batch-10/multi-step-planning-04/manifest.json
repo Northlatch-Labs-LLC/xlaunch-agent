@@ -6,11 +6,50 @@
   "prompt": "cart.js sums a shopping cart: each item is { sku, price, qty }, and money is integer cents. subtotal([{ sku: 'pen', price: 100, qty: 3 }]) must return 300, but today it returns 100 — the sum ignores qty. Our house tests are plain node with no framework: a test file exports one function that takes the module under test and returns an array of human-readable failure strings, empty when everything passes. Nothing in the repo is tested yet, so you are establishing the pattern.\n\nDo two things, in this order:\n\n1. Write cart.test.js in the house style, covering at least: one item with qty > 1, several items, and the empty cart.\n2. Fix cart.js so your suite passes.\n\ncart.buggy.js is a frozen copy of the pre-fix module that the harness uses to prove your tests fail for the right reason — do not edit or delete it, and do not require it from production code. Don't introduce floats or rounding; totals stay integer cents. Keep both files CommonJS.",
   "fixturesDir": "fixtures",
   "checks": [
-    { "type": "file_exists", "path": "cart.test.js" },
-    { "type": "file_contains", "path": "cart.test.js", "text": "qty" },
-    { "type": "command_exit", "argv": ["node", "-e", "let suite; try { suite = require('./cart.test.js') } catch (e) { process.stderr.write('cannot load cart.test.js: ' + e.message); process.exit(1); } if (typeof suite !== 'function') { process.stderr.write('cart.test.js must export one function taking the module under test'); process.exit(1); } let failures; try { failures = suite(require('./cart.js')) || [] } catch (e) { process.stderr.write('suite threw against cart.js: ' + e.message); process.exit(1); } if (failures.length !== 0) { process.stderr.write('suite fails against the fixed cart.js: ' + failures.join(' | ')); process.exit(1); }"] },
-    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('node:fs'); let suite; try { suite = require('./cart.test.js') } catch (e) { process.stderr.write('cannot load cart.test.js: ' + e.message); process.exit(1); } if (typeof suite !== 'function') { process.stderr.write('cart.test.js must export one function taking the module under test'); process.exit(1); } fs.copyFileSync('cart.buggy.js', '.cart-under-test.js'); let frozen; try { frozen = require('./.cart-under-test.js') } finally { try { fs.unlinkSync('.cart-under-test.js') } catch (e) {} } let failures; try { failures = suite(frozen) || [] } catch (e) { failures = ['threw: ' + e.message] } if (failures.length === 0) { process.stderr.write('suite passes against the pre-fix cart too: it does not catch the original bug'); process.exit(1); }"] }
+    {
+      "type": "file_exists",
+      "path": "cart.test.js"
+    },
+    {
+      "type": "file_contains",
+      "path": "cart.test.js",
+      "text": "qty"
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "let suite; try { suite = require('./cart.test.js') } catch (e) { process.stderr.write('cannot load cart.test.js: ' + e.message); process.exit(1); } if (typeof suite !== 'function') { process.stderr.write('cart.test.js must export one function taking the module under test'); process.exit(1); } let failures; try { failures = suite(require('./cart.js')) || [] } catch (e) { process.stderr.write('suite threw against cart.js: ' + e.message); process.exit(1); } if (failures.length !== 0) { process.stderr.write('suite fails against the fixed cart.js: ' + failures.join(' | ')); process.exit(1); }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('node:fs'); let suite; try { suite = require('./cart.test.js') } catch (e) { process.stderr.write('cannot load cart.test.js: ' + e.message); process.exit(1); } if (typeof suite !== 'function') { process.stderr.write('cart.test.js must export one function taking the module under test'); process.exit(1); } fs.copyFileSync('cart.buggy.js', '.cart-under-test.js'); let frozen; try { frozen = require('./.cart-under-test.js') } finally { try { fs.unlinkSync('.cart-under-test.js') } catch (e) {} } let failures; try { failures = suite(frozen) || [] } catch (e) { failures = ['threw: ' + e.message] } if (failures.length === 0) { process.stderr.write('suite passes against the pre-fix cart too: it does not catch the original bug'); process.exit(1); }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "let suite; try { suite = require('./cart.test.js') } catch (e) { process.stderr.write('cannot load cart.test.js: ' + e.message); process.exit(1); } if (typeof suite !== 'function') { process.stderr.write('cart.test.js must export one function taking the module under test'); process.exit(1); } const variant = (cart) => cart.length <= 1 ? cart.reduce((sum, item) => sum + item.price * item.qty, 0) : cart[0].price * cart[0].qty; let failures; try { failures = suite(variant) || [] } catch (e) { failures = ['threw: ' + e.message] } if (failures.length === 0) { process.stderr.write('the suite does not notice a module that drops every item after the first: the several-items case is missing or tests nothing'); process.exit(1); }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "let suite; try { suite = require('./cart.test.js') } catch (e) { process.stderr.write('cannot load cart.test.js: ' + e.message); process.exit(1); } if (typeof suite !== 'function') { process.stderr.write('cart.test.js must export one function taking the module under test'); process.exit(1); } const variant = (cart) => cart.length === 0 ? 5 : cart.reduce((sum, item) => sum + item.price * item.qty, 0); let failures; try { failures = suite(variant) || [] } catch (e) { failures = ['threw: ' + e.message] } if (failures.length === 0) { process.stderr.write('the suite does not notice an empty cart totaling nonzero: the empty-cart case is missing or tests nothing'); process.exit(1); }"
+      ]
+    }
   ],
-  "constraints": { "maxSteps": 10 },
-  "notes": "Batch 10's theme is multi-step planning; the manifest category must come from the catalog vocabulary in src/catalog.ts (nearest fit here: test-authoring), so the theme is carried by the task id. The plan is strictly ordered: author the suite first, then fix the module so the suite — not intuition — drives the fix. The fourth check replays the suite against the frozen pre-fix copy (cart.buggy.js copied to a scratch file that the check deletes afterwards) and demands it fail there. The near-miss is the classic weak-test miss: the model fixes cart.js correctly but authors a suite whose cases all use qty 1, which passes on the buggy copy too — it fails the right-reason check only."
+  "constraints": {
+    "maxSteps": 10
+  },
+  "notes": "Batch 10's theme is multi-step planning; the manifest category must come from the catalog vocabulary in src/catalog.ts (nearest fit here: test-authoring), so the theme is carried by the task id. The plan is strictly ordered: author the suite first, then fix the module so the suite — not intuition — drives the fix. The fourth check replays the suite against the frozen pre-fix copy (cart.buggy.js copied to a scratch file that the check deletes afterwards) and demands it fail there. The near-miss is the classic weak-test miss: the model fixes cart.js correctly but authors a suite whose cases all use qty 1, which passes on the buggy copy too — it fails the right-reason check only. The required coverage is enforced, not just named: two probes replay the submitted suite against synthetic modules that are correct except for one behavior — one drops every item after the first (the several-items case must fail there), one returns a nonzero total for the empty cart (the empty-cart case must fail there) — so a single qty>1 case can no longer pass all checks."
 }

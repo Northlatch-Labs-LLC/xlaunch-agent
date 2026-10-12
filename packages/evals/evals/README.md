@@ -61,7 +61,7 @@ tasks/batch-<N>/<task-id>/
 | `{type:"file_contains", path, text}` | the file contains the exact substring |
 | `{type:"command_exit", argv}` | the command exits 0, run inside the workspace without a shell |
 
-`command_exit` argv heads are limited to `node` and `git`; `node` resolves to the running Node for hermeticity. Paths are workspace-relative and may not escape the workspace; violations reject at load (see `src/schema.ts`). Mock scripts replay three action types — `write_file`, `delete_file`, and the same `node`/`git`-limited `command` — one action per step, bounded by `constraints.maxSteps`.
+`command_exit` argv heads are limited to `node` and `git`; `node` resolves to the running Node for hermeticity. Git argv may not define command aliases or carry `!`-prefixed values (git runs those through a shell, so they would smuggle arbitrary execution behind the whitelisted head); the `node` scripts are trusted author data and run with node's own powers — the whitelist bounds the interpreters, not what they can do. Paths are workspace-relative and may not escape the workspace; violations reject at load (see `src/schema.ts`). Mock scripts replay three action types — `write_file`, `delete_file`, and the same `node`/`git`-limited `command` — one action per step, bounded by `constraints.maxSteps`.
 
 A fixtures directory that needs a pre-seeded git repo ships the repo as `.git-seed/` — its `.git` under a neutral name. Workspace materialization renames it to `.git` before the driver runs, so mock actions and `git` checks see a working repo. The indirection exists because git cannot track a literal `.git` directory inside another repository (staging records a gitlink and the content is lost), so the seed could never be committed under its runtime name.
 
@@ -91,7 +91,7 @@ Selection flags load only the selected tasks; an unusable sibling directory is a
 <a id="alarm-semantics"></a>
 ## Alarm semantics
 
-`alarm --baseline B --current C` compares same-mode scorecards only. It exits 1 when the overall pass rate or any shared category regresses beyond a small epsilon (1e-9; float noise counts as equal), exits 0 when equal or better, and exits 0 with an informational note when the modes differ — mock and live numbers are never compared. Categories that appear or disappear between cards are noted, not judged.
+`alarm --baseline B --current C` compares same-mode scorecards only. It exits 1 when the overall pass rate or any shared category regresses beyond a small epsilon (1e-9; float noise counts as equal), when a baseline category stops running, or when the suite shrinks — a dropped task never ran, so a smaller suite is never a passing one. It exits 0 when equal or better, and exits 0 with an informational note when the modes differ — mock and live numbers are never compared. Categories that are new in the current card are noted; they have no baseline to protect.
 
 <a id="ci-contract"></a>
 ## CI contract

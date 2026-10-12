@@ -1,14 +1,17 @@
 /**
  * Declarative check evaluation. Checks are deterministic on the fixture
  * workspace alone: file presence, absence, exact-substring containment, and
- * a zero exit from a whitelisted `node`/`git` command run without a shell.
- * No network, no clock, no arbitrary executables.
+ * a zero exit from a whitelisted `node`/`git` command run without a shell
+ * and without git shell escapes. The `node` scripts are trusted author data
+ * and run with node's own powers — the whitelist bounds the interpreters,
+ * not what they can do; no clock, no executables beyond the two heads.
  * @module @xlaunch/evals/checks
  */
 
 import { spawnSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { isAbsolute, relative, resolve } from 'node:path'
+import { commandShellEscape } from './schema.ts'
 import type { CheckResult, TaskCheck } from './types.ts'
 
 /** Wall-clock bound for one `command_exit` check. */
@@ -56,6 +59,12 @@ function evaluateCommandExit(workspace: string, argv: string[]): CheckResult {
   const head = argv[0]
   if (head !== 'node' && head !== 'git') {
     return { check, passed: false, detail: `non-whitelisted command ${JSON.stringify(head ?? null)}` }
+  }
+  // Re-checked at evaluation so a forged check object cannot carry what the
+  // schema rejects at load: git shell escapes behind the declarative model.
+  const escape = commandShellEscape(argv)
+  if (escape !== undefined) {
+    return { check, passed: false, detail: escape }
   }
   const command = head === 'node' ? process.execPath : head
   const run = spawnSync(command, argv.slice(1), {

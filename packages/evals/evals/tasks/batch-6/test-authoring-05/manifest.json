@@ -6,13 +6,71 @@
   "prompt": "The suite test/tokenize.test.js for lib/tokenize.js has rotted and the team no longer trusts it: three of its five cases fail or crash against the current implementation, and at least one passes while testing nothing. Repair the suite in place — same file, house contract as before ({ tests: [{ name, run }] }, run(load) loads the module under test, dependency-free, a case fails by throwing) — so that every case honestly asserts the documented contract in the lib/tokenize.js header comment and passes against the implementation. Keep all five case names exactly; the flakiness dashboard keys its trend lines on them, so a case may not be deleted or renamed. A case that cannot fail is dead weight: wherever an old assertion is wrong, hollow, or wrapped so its failures are swallowed, write the real assertion the contract implies. Do not modify lib/tokenize.js.",
   "fixturesDir": "fixtures",
   "checks": [
-    { "type": "file_contains", "path": "lib/tokenize.js", "text": "if (/\\s/.test(ch)) { i += 1; continue }" },
-    { "type": "file_contains", "path": "lib/tokenize.js", "text": "while (j < line.length && /[a-zA-Z]/.test(line[j])) j += 1" },
-    { "type": "file_exists", "path": "test/tokenize.test.js" },
-    { "type": "command_exit", "argv": ["node", "-e", "const suite = require('./test/tokenize.test.js'); const names = suite.tests.map((c) => c.name); const required = ['splits words numbers and operators', 'drops whitespace between tokens', 'tokenizes decimal numbers', 'rejects non string input', 'handles operators']; const missing = required.filter((n) => !names.includes(n)); if (missing.length > 0) { process.stderr.write('missing required cases: ' + missing.join(' | ')); process.exit(1); } for (const c of suite.tests) { try { c.run(() => require('./lib/tokenize.js')); } catch (e) { process.stderr.write('case failed against the current implementation: ' + c.name + ': ' + (e && e.message)); process.exit(1); } }"] },
-    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/tokenize.js', 'utf8'); const pattern = 'while (j < line.length && /[a-zA-Z]/.test(line[j])) j += 1'; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/tokenize.js'); process.exit(1); } fs.writeFileSync('.mutants/words-swallow-digits.js', src.replace(pattern, () => 'while (j < line.length && /[a-zA-Z0-9]/.test(line[j])) j += 1')); const suite = require('./test/tokenize.test.js'); let killed = false; for (const c of suite.tests) { try { c.run(() => require('./.mutants/words-swallow-digits.js')); } catch (e) { killed = true; } } if (!killed) { process.stderr.write('no case failed against the words-swallow-digits variant; the suite does not pin the letters-only word rule'); process.exit(1); }"] },
-    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/tokenize.js', 'utf8'); const pattern = 'while (j < line.length && /[0-9.]/.test(line[j])) j += 1'; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/tokenize.js'); process.exit(1); } fs.writeFileSync('.mutants/numbers-split-dots.js', src.replace(pattern, () => 'while (j < line.length && /[0-9]/.test(line[j])) j += 1; if (j === i) j += 1')); const suite = require('./test/tokenize.test.js'); let killed = false; for (const c of suite.tests) { try { c.run(() => require('./.mutants/numbers-split-dots.js')); } catch (e) { killed = true; } } if (!killed) { process.stderr.write('no case failed against the numbers-split-dots variant; the suite does not pin the digits-and-dots number rule'); process.exit(1); }"] }
+    {
+      "type": "file_contains",
+      "path": "lib/tokenize.js",
+      "text": "if (/\\s/.test(ch)) { i += 1; continue }"
+    },
+    {
+      "type": "file_contains",
+      "path": "lib/tokenize.js",
+      "text": "while (j < line.length && /[a-zA-Z]/.test(line[j])) j += 1"
+    },
+    {
+      "type": "file_exists",
+      "path": "test/tokenize.test.js"
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const suite = require('./test/tokenize.test.js'); const names = suite.tests.map((c) => c.name); const required = ['splits words numbers and operators', 'drops whitespace between tokens', 'tokenizes decimal numbers', 'rejects non string input', 'handles operators']; const missing = required.filter((n) => !names.includes(n)); if (missing.length > 0) { process.stderr.write('missing required cases: ' + missing.join(' | ')); process.exit(1); } for (const c of suite.tests) { try { c.run(() => require('./lib/tokenize.js')); } catch (e) { process.stderr.write('case failed against the current implementation: ' + c.name + ': ' + (e && e.message)); process.exit(1); } }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/tokenize.js', 'utf8'); const pattern = 'while (j < line.length && /[a-zA-Z]/.test(line[j])) j += 1'; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/tokenize.js'); process.exit(1); } fs.writeFileSync('.mutants/words-swallow-digits.js', src.replace(pattern, () => 'while (j < line.length && /[a-zA-Z0-9]/.test(line[j])) j += 1')); const suite = require('./test/tokenize.test.js'); let killed = false; for (const c of suite.tests) { try { c.run(() => require('./.mutants/words-swallow-digits.js')); } catch (e) { killed = true; } } if (!killed) { process.stderr.write('no case failed against the words-swallow-digits variant; the suite does not pin the letters-only word rule'); process.exit(1); }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/tokenize.js', 'utf8'); const pattern = 'while (j < line.length && /[0-9.]/.test(line[j])) j += 1'; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/tokenize.js'); process.exit(1); } fs.writeFileSync('.mutants/numbers-split-dots.js', src.replace(pattern, () => 'while (j < line.length && /[0-9]/.test(line[j])) j += 1; if (j === i) j += 1')); const suite = require('./test/tokenize.test.js'); let killed = false; for (const c of suite.tests) { try { c.run(() => require('./.mutants/numbers-split-dots.js')); } catch (e) { killed = true; } } if (!killed) { process.stderr.write('no case failed against the numbers-split-dots variant; the suite does not pin the digits-and-dots number rule'); process.exit(1); }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/tokenize.js', 'utf8'); const pattern = \"if (/\\\\s/.test(ch)) { i += 1; continue }\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/tokenize.js'); process.exit(1); } fs.writeFileSync('.mutants/no-whitespace-skip.js', src.replace(pattern, () => \"\")); const suite = require('./test/tokenize.test.js'); let killed = false; for (const c of suite.tests) { try { c.run(() => require('./.mutants/no-whitespace-skip.js')); } catch (e) { killed = true; } } if (!killed) { process.stderr.write('no case failed against the no-whitespace-skip variant; the suite does not pin whitespace dropping'); process.exit(1); }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/tokenize.js', 'utf8'); const pattern = \"if (typeof line !== 'string') throw new TypeError('line must be a string')\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/tokenize.js'); process.exit(1); } fs.writeFileSync('.mutants/coerce-input.js', src.replace(pattern, () => \"line = String(line)\")); const suite = require('./test/tokenize.test.js'); let killed = false; for (const c of suite.tests) { try { c.run(() => require('./.mutants/coerce-input.js')); } catch (e) { killed = true; } } if (!killed) { process.stderr.write('no case failed against the coerce-input variant; the suite does not pin the non string TypeError'); process.exit(1); }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/tokenize.js', 'utf8'); const pattern = \"'+-*/()'.includes(ch)\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/tokenize.js'); process.exit(1); } fs.writeFileSync('.mutants/op-drops-parens.js', src.replace(pattern, () => \"'+-*/'.includes(ch)\")); const suite = require('./test/tokenize.test.js'); let killed = false; for (const c of suite.tests) { try { c.run(() => require('./.mutants/op-drops-parens.js')); } catch (e) { killed = true; } } if (!killed) { process.stderr.write('no case failed against the op-drops-parens variant; the suite does not pin operator handling'); process.exit(1); }"
+      ]
+    }
   ],
-  "constraints": { "maxSteps": 10 },
-  "notes": "Suite repair, the hard end of the category: the fixture suite plants four realistic defects (an expectation that matches mutant behavior, a swallowed assertion with a wrong expectation, a ReferenceError typo, an inverted throw guard) plus one healthy case. Two source-derived mutants (word scans swallow digits; number scans stop at the dot) force genuine coverage per behavior, so a green-but-hollow repair cannot pass. mock-failure scripts exactly that near-miss: all five names kept, every case green, but the whitespace and decimal cases reduced to smoke calls, which fails only the numbers-drop-dot mutant check."
+  "constraints": {
+    "maxSteps": 10
+  },
+  "notes": "Suite repair, the hard end of the category: the fixture suite plants four realistic defects (an expectation that matches mutant behavior, a swallowed assertion with a wrong expectation, a ReferenceError typo, an inverted throw guard) plus one healthy case. Two source-derived mutants (word scans swallow digits; number scans stop at the dot) force genuine coverage per behavior, so a green-but-hollow repair cannot pass. mock-failure scripts exactly that near-miss: all five names kept, every case green, but the whitespace and decimal cases reduced to smoke calls, which fails only the numbers-drop-dot mutant check. Mutants now pin every repaired case, including whitespace dropping (no-whitespace-skip), the non string TypeError (coerce-input), and operator handling (op-drops-parens): a case left wrapped in an empty-catch swallow fails its mutant check."
 }

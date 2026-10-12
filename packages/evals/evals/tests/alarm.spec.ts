@@ -1,6 +1,7 @@
 /**
  * Alarm semantics: fires on an overall or per-category regression beyond the
- * epsilon, stays quiet when equal or better, and treats a mode mismatch as
+ * epsilon, on a baseline category that stopped running, or on a shrunk
+ * suite; stays quiet when equal or better; and treats a mode mismatch as
  * informational (exit 0, no comparison).
  */
 
@@ -88,13 +89,31 @@ describe('compareScorecards', () => {
     expect(verdict.notes[0]).toContain('not comparable')
   })
 
-  it('notes categories that appear or disappear between cards', () => {
+  it('fires when a baseline category stops running and notes new ones', () => {
     const verdict = compareScorecards(
       card({ byCategory: { 'file-edit': { passed: 1, failed: 0, total: 1 }, debugging: { passed: 1, failed: 0, total: 1 } } }),
       card({ byCategory: { 'file-edit': { passed: 1, failed: 0, total: 1 }, refactoring: { passed: 1, failed: 0, total: 1 } } }),
     )
-    expect(verdict.status).toBe('pass')
-    expect(verdict.notes.some(note => note.includes('absent from the current scorecard'))).toBe(true)
+    expect(verdict.status).toBe('regression')
+    expect(verdict.categoryRegressions).toEqual(['debugging'])
+    expect(verdict.notes.some(note => note.includes('stopped running'))).toBe(true)
     expect(verdict.notes.some(note => note.includes('new in the current scorecard'))).toBe(true)
+  })
+
+  it('fires when the suite shrinks even at an unchanged pass rate', () => {
+    const verdict = compareScorecards(
+      card({ passRate: 1, passed: 2, total: 2 }),
+      card({ passRate: 1, passed: 1, total: 1 }),
+    )
+    expect(verdict.status).toBe('regression')
+    expect(verdict.notes.some(note => note.includes('suite shrank'))).toBe(true)
+  })
+
+  it('stays quiet when the suite grows', () => {
+    const verdict = compareScorecards(
+      card({ passRate: 1, passed: 1, total: 1 }),
+      card({ passRate: 1, passed: 2, total: 2 }),
+    )
+    expect(verdict.status).toBe('pass')
   })
 })

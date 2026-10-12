@@ -62,8 +62,10 @@ jobs:
         run: npx -y pnpm@11.7.0 run evals:run -- --mode mock --out scores/mock-nightly.json
 
       # Uploaded before the alarm so a regression night still ships the
-      # scorecard that tripped it.
+      # scorecard that tripped it. always(): a failing evals:run (exit 1 on
+      # any failed task) must not strand the scorecard it produced.
       - name: Upload mock scorecard artifact
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: mock-nightly-scorecard
@@ -73,8 +75,10 @@ jobs:
           if-no-files-found: error
 
       # Exits 1 on any regression against the committed mock baseline, which
-      # fails the job.
+      # fails the job. always(): the alarm must judge the regression nights,
+      # which are exactly the nights the run step exits 1.
       - name: Alarm against the mock baseline
+        if: always()
         run: npx -y pnpm@11.7.0 run evals:alarm -- --baseline packages/evals/baselines/mock-baseline.json --current scores/mock-nightly.json
 
   live-gate:
@@ -135,7 +139,10 @@ jobs:
           XLAUNCH_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
         run: npx -y pnpm@11.7.0 run evals:run -- --mode live --out scores/live-nightly.json
 
+      # always(): a failing evals:run (exit 1 on any failed task) must not
+      # strand the scorecard it produced.
       - name: Upload live scorecard artifact
+        if: always()
         uses: actions/upload-artifact@v7
         with:
           name: live-nightly-scorecard
@@ -145,9 +152,11 @@ jobs:
           if-no-files-found: error
 
       # Same-mode comparison only; the alarm exits 1 and fails the job on a
-      # regression against the committed live baseline.
+      # regression against the committed live baseline. always() keeps the
+      # alarm reachable on regression nights; the hashFiles guard still skips
+      # it while no live baseline is committed.
       - name: Alarm against the live baseline (when one exists)
-        if: hashFiles('packages/evals/baselines/live-baseline.json') != ''
+        if: always() && hashFiles('packages/evals/baselines/live-baseline.json') != ''
         run: npx -y pnpm@11.7.0 run evals:alarm -- --baseline packages/evals/baselines/live-baseline.json --current scores/live-nightly.json
 
       # First successful live night: no live baseline is committed yet, so the

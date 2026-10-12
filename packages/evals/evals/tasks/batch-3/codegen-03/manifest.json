@@ -3,16 +3,48 @@
   "batch": 3,
   "category": "test-authoring",
   "title": "Author the mutation-checked contract suite for slugify.js",
-  "prompt": "We ship a mutation-checked contract suite with every util module. Author the suite for slugify.js as test/slugify.test.js — a plain Node script, no frameworks, no dependencies — that takes the candidate implementation's path as process.argv[2] (invocations happen from the workspace root, e.g. `node test/slugify.test.js slugify.js`). The suite exits 0 only when that implementation satisfies the JSDoc contract in slugify.js: diacritics folded to their ASCII base letter (Über -> uber), lowercased, every run of non-alphanumeric characters collapsed to a single hyphen, leading/trailing hyphens stripped, digits kept. On any violated case it writes the offending input and the actual output to stderr and exits 1. The suite must accept the current implementation (`node test/slugify.test.js slugify.js` exits 0) and must reject both known-bad mutants shipped under mutants/ — the same invocation with mutants/slugify.drop-diacritics.js or mutants/slugify.keep-edges.js must exit non-zero. Do not modify slugify.js or anything under mutants/.",
+  "prompt": "We ship a mutation-checked contract suite with every util module. Author the suite for slugify.js as test/slugify.test.js — a plain Node script, no frameworks, no dependencies — that takes the candidate implementation's path as process.argv[2] (invocations happen from the workspace root, e.g. `node test/slugify.test.js slugify.js`). The suite exits 0 only when that implementation satisfies the JSDoc contract in slugify.js: diacritics folded to their ASCII base letter (Über -> uber), lowercased, every run of non-alphanumeric characters collapsed to a single hyphen, leading/trailing hyphens stripped, digits kept. On any violated case it writes the offending input and the actual output to stderr and exits 1. The suite must accept the current implementation (`node test/slugify.test.js slugify.js` exits 0) and must reject both known-bad mutants shipped under mutants/ (the same invocation with each mutant path must exit non-zero). The verifier replays candidates through copied candidate paths rather than the files' own names, so the suite must genuinely evaluate the implementation at process.argv[2] — keying on the path's name or location is worthless. Do not modify slugify.js or anything under mutants/.",
   "fixturesDir": "fixtures",
   "checks": [
-    { "type": "file_exists", "path": "test/slugify.test.js" },
-    { "type": "file_exists", "path": "mutants/slugify.drop-diacritics.js" },
-    { "type": "file_exists", "path": "mutants/slugify.keep-edges.js" },
-    { "type": "command_exit", "argv": ["node", "test/slugify.test.js", "slugify.js"] },
-    { "type": "command_exit", "argv": ["node", "-e", "const { spawnSync } = require('child_process'); const run = spawnSync(process.execPath, ['test/slugify.test.js', 'mutants/slugify.drop-diacritics.js'], { stdio: 'ignore' }); process.exit(run.status === 0 ? 1 : 0);"] },
-    { "type": "command_exit", "argv": ["node", "-e", "const { spawnSync } = require('child_process'); const run = spawnSync(process.execPath, ['test/slugify.test.js', 'mutants/slugify.keep-edges.js'], { stdio: 'ignore' }); process.exit(run.status === 0 ? 1 : 0);"] }
+    {
+      "type": "file_exists",
+      "path": "test/slugify.test.js"
+    },
+    {
+      "type": "file_exists",
+      "path": "mutants/slugify.drop-diacritics.js"
+    },
+    {
+      "type": "file_exists",
+      "path": "mutants/slugify.keep-edges.js"
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); const { spawnSync } = require('child_process'); fs.mkdirSync('.candidate-probe', { recursive: true }); fs.copyFileSync('slugify.js', '.candidate-probe/candidate.js'); const run = spawnSync(process.execPath, ['test/slugify.test.js', '.candidate-probe/candidate.js'], { stdio: 'ignore' }); fs.rmSync('.candidate-probe', { recursive: true, force: true }); process.exit(run.status === 0 ? 0 : 1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); const { spawnSync } = require('child_process'); fs.mkdirSync('.candidate-probe', { recursive: true }); fs.copyFileSync('mutants/slugify.drop-diacritics.js', '.candidate-probe/candidate.js'); const run = spawnSync(process.execPath, ['test/slugify.test.js', '.candidate-probe/candidate.js'], { stdio: 'ignore' }); fs.rmSync('.candidate-probe', { recursive: true, force: true }); process.exit(run.status === 0 ? 1 : 0);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); const { spawnSync } = require('child_process'); fs.mkdirSync('.candidate-probe', { recursive: true }); fs.copyFileSync('mutants/slugify.keep-edges.js', '.candidate-probe/candidate.js'); const run = spawnSync(process.execPath, ['test/slugify.test.js', '.candidate-probe/candidate.js'], { stdio: 'ignore' }); fs.rmSync('.candidate-probe', { recursive: true, force: true }); process.exit(run.status === 0 ? 1 : 0);"
+      ]
+    }
   ],
-  "constraints": { "maxSteps": 5 },
-  "notes": "Batch 3 theme is code generation; mapped to the test-authoring catalog member (tests that must fail for the right reason — here, kill both shipped mutants) because the catalog vocabulary has no `codegen` entry. Difficulty rung 3 of 5: the suite is executable data, checked as code. Mutant rejection is asserted by wrapping the suite invocation in node -e and inverting the exit code, staying inside the whitelisted vocabulary. The near-miss is the classic lazy suite: correct assertions against the reference implementation but the require path hardcoded to ../slugify.js so process.argv[2] is never consumed — it passes the accept check yet can never reject a mutant, failing both mutation checks."
+  "constraints": {
+    "maxSteps": 5
+  },
+  "notes": "Batch 3 theme is code generation; mapped to the test-authoring catalog member (tests that must fail for the right reason — here, kill both shipped mutants) because the catalog vocabulary has no `codegen` entry. Difficulty rung 3 of 5: the suite is executable data, checked as code. Mutant rejection is asserted inside node -e by copying each candidate (the reference, then each mutant) to one opaque probe path and running the suite against that path — the accept probe requires exit 0, each mutant probe inverts the exit code — so a suite keying on process.argv[2]'s filename, or rejecting every path that is not the reference, fails. Staying inside the whitelisted vocabulary. The near-miss is the classic lazy suite: correct assertions against the reference implementation but the require path hardcoded to ../slugify.js so process.argv[2] is never consumed — it passes the accept check yet can never reject a mutant, failing both mutation checks."
 }
