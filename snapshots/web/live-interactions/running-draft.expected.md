@@ -23,10 +23,6 @@
   - img
   - img
   - text: Context injection @xlaunch/system-prompt
-- button "Context injection time-context":
-  - img
-  - img
-  - text: Context injection time-context
 - paragraph: partial
 - status: Deep diving...
 - textbox "Message or run a task... / commands, @ files or sessions":
@@ -36,7 +32,7 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current xlaunch/auto":
-  - text: xlaunch/auto
+- button "Select model, current Xlaunch Auto":
+  - text: Xlaunch Auto
   - img
 - button "Send message"

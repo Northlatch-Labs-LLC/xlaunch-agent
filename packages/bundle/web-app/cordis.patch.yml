@@ -86,23 +86,6 @@
     - id: session-stats
       name: '@xlaunch/session-stats'
 
-
-    # Durable reminders: a Session can schedule a prompt back to itself at an
-    # absolute time, after a delay, or on a fixed interval. Host-plane, so it
-    # costs nothing in the system prompt; the model-facing surface and the
-    # read-only catalog UI are separate rows.
-    - id: schedule
-      name: '@xlaunch/schedule'
-
-    # The clock a schedule is expressed against. `timeZone` and
-    # `refreshIntervalMs` carry no defaults — an invalid value fails plugin
-    # load rather than silently drifting the reminder targets.
-    - id: time-context
-      name: '@xlaunch/time-context'
-      config:
-        timeZone: America/Los_Angeles
-        refreshIntervalMs: 60000
-
     # Whole-log turn outline for the chat turn rail (the turnOutline
     # projection key): every turn stays navigable before its events page in.
     - id: session-turn-outline
@@ -322,6 +305,7 @@
     # enables this same row together with the host Schedule services.
     - id: ui-schedule
       name: '@xlaunch/client-ui-schedule'
+      disabled: true
 
     # The operator's right-hand panel: a toggled column of tools beside the
     # conversation. UI only, so it adds nothing to the prompt.

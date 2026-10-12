@@ -30,7 +30,10 @@ const FILE_REFERENCE_PROMPT = fileURLToPath(new URL(
  * gaps: the `cordis_*` toolset executes model-written JavaScript that no
  * sandbox row confines, and `mcp_*` servers spawn outside `ctx.shell`.
  * `web_fetch` is present because public-address enforcement and one-shot
- * approval now confine its model-selected request target. The composition
+ * approval now confine its model-selected request target. The `schedule_*`
+ * trio rides the explicit Schedule overlay (apps/cli/config/examples/schedule),
+ * not the shipped graph — the bundle resolves the client row disabled, and the
+ * overlay inserts the host services beside it. The composition
  * Agent Note owns the rationale and its sources.
  */
 const EXPECTED_TOOLS = [
@@ -48,9 +51,6 @@ const EXPECTED_TOOLS = [
   'ralph',
   'read',
   'read_image',
-  'schedule_create',
-  'schedule_delete',
-  'schedule_list',
   'send_message',
   'skill',
   'subagent',

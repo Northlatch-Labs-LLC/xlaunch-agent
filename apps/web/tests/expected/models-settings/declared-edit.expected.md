@@ -75,6 +75,8 @@
         - text: API 协议
         - combobox "API 协议":
           - option "openai-chat" [selected]
+          - option "anthropic-messages"
+          - option "gemini"
         - region "模型目录":
           - text: 模型目录 已自定义模型目录
           - button "恢复默认模型"

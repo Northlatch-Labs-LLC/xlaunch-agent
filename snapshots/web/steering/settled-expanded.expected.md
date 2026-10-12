@@ -26,10 +26,6 @@
   - img
   - img
   - text: Context injection @xlaunch/system-prompt
-- button "Context injection time-context":
-  - img
-  - img
-  - text: Context injection time-context
 - button "Ask question 1/1 answered":
   - img
   - img
@@ -56,8 +52,8 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current xlaunch/auto":
-  - text: xlaunch/auto
+- button "Select model, current Xlaunch Auto":
+  - text: Xlaunch Auto
   - img
 - button "0% of context used"
 - button "Send message" [disabled]

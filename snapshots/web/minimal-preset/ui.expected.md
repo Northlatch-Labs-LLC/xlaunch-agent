@@ -22,10 +22,6 @@
 - button "1 tool call" [expanded]:
   - text: 1 tool call
   - img
-- button "Context injection time-context":
-  - img
-  - img
-  - text: Context injection time-context
 - button "Bash printf 'MINIMAL_BASH_CARD_OK\\n'" [expanded]:
   - img
   - text: Bash printf 'MINIMAL_BASH_CARD_OK\n'
@@ -50,8 +46,8 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current xlaunch/auto":
-  - text: xlaunch/auto
+- button "Select model, current Xlaunch Auto":
+  - text: Xlaunch Auto
   - img
 - button "0% of context used"
 - button "Send message" [disabled]
