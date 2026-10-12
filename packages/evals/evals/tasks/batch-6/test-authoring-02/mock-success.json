@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "test/chunk.test.js",
+    "content": "const equal = (got, want) => {\n  if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error('got ' + JSON.stringify(got) + ', want ' + JSON.stringify(want))\n}\nconst throwsTypeError = (fn) => {\n  let threw = false\n  try { fn() } catch (e) { threw = e instanceof TypeError }\n  if (!threw) throw new Error('expected a TypeError')\n}\n\nmodule.exports = {\n  tests: [\n    {\n      name: 'keeps the trailing partial chunk',\n      run: (load) => equal(load()(['a', 'b', 'c'], 2), [['a', 'b'], ['c']]),\n    },\n    {\n      name: 'splits evenly sized chunks',\n      run: (load) => equal(load()([1, 2, 3, 4], 2), [[1, 2], [3, 4]]),\n    },\n    {\n      name: 'returns an empty array for empty input',\n      run: (load) => equal(load()([], 3), []),\n    },\n    {\n      name: 'keeps order across chunks',\n      run: (load) => equal(load()([1, 2, 3, 4, 5], 2), [[1, 2], [3, 4], [5]]),\n    },\n    {\n      name: 'throws on a non positive integer size',\n      run: (load) => {\n        throwsTypeError(() => load()([1], 0))\n        throwsTypeError(() => load()([1], -2))\n        throwsTypeError(() => load()([1], 1.5))\n        throwsTypeError(() => load()([1], '2'))\n      },\n    },\n  ],\n}\n"
+  }
+]

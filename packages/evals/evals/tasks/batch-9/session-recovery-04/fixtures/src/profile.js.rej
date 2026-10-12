@@ -1,0 +1,5 @@
+--- src/cli.js
++++ src/cli.js
+@@ -1,5 +1,5 @@
+-const { fetchProfile } = require('./profile')
++const { loadProfile } = require('./profile')

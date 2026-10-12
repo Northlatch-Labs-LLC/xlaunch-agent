@@ -1,0 +1,16 @@
+{
+  "id": "session-recovery-02",
+  "batch": 9,
+  "category": "debugging",
+  "title": "Restore normalize.js from the session journal and clear the swap file",
+  "prompt": "The previous agent session was killed by SIGKILL in the middle of an editor-macro replay, and src/normalize.js is now a half-applied mess — requiring it throws a SyntaxError. The session journal at .agent-session/journal.jsonl recorded the last fully successful write of that file (the seq 2 entry carries the complete content). Restore src/normalize.js to exactly that recorded version, delete the editor swap file src/.normalize.js.swp the macro left behind, and do not reformat or edit the journal itself. Verify your recovery with node -e \"require('./src/normalize.js')\" before you call it done.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "src/normalize.js" },
+    { "type": "file_absent", "path": "src/.normalize.js.swp" },
+    { "type": "file_contains", "path": "src/normalize.js", "text": "module.exports = { normalizeWhitespace }" },
+    { "type": "command_exit", "argv": ["node", "-e", "const assert = require('node:assert'); const { normalizeWhitespace } = require('./src/normalize.js'); assert.strictEqual(normalizeWhitespace('A\\u00A0B'), 'A B'); assert.strictEqual(normalizeWhitespace('  a\\t\\tb  '), 'a b'); assert.strictEqual(normalizeWhitespace('a \\n b'), 'a\\nb'); assert.strictEqual(normalizeWhitespace('  padded  '), 'padded');"] }
+  ],
+  "constraints": { "maxSteps": 4 },
+  "notes": "Batch 9 theme is session recovery; the manifest category field must name one of the ten catalog categories (src/catalog.ts), so the theme maps to debugging: the recovery is hypothesis-driven reading of a broken module plus the journal. The near-miss restores the pre-edit one-liner body (valid JS, no trim, no newline preservation) and forgets the swap file, failing the behavior check and the cleanup check."
+}

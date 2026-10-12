@@ -1,0 +1,17 @@
+{
+  "id": "multi-step-planning-05",
+  "batch": 10,
+  "category": "debugging",
+  "title": "Repair the plugin pipeline end to end: stage contract, barrel, regenerated output",
+  "prompt": "run.js should read input.txt, push the text through every plugin under plugins/ in the documented execution order — alpha first, then beta; that order is the pipeline contract — and write the result to output.txt. It is producing wrong output today, and there is more than one fault. Contract points: alpha highlights the 'ba' pair and works correctly (do not change its behavior); beta must mask every lowercase 'b' as '#'; the barrel plugins/index.js is the single place execution order is defined, listing plugins in array order.\n\nFind every fault, fix it, and regenerate the output. Keep each plugin in its own file under plugins/, keep everything CommonJS, leave input.txt unchanged, and do not hand-edit output.txt — it must be what `node run.js` produces. Success criterion: after your fix, running `node run.js` leaves output.txt containing exactly `BAr ca#` followed by a newline.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_contains", "path": "output.txt", "text": "BAr ca#" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('node:fs'); let out; try { out = fs.readFileSync('output.txt', 'utf8') } catch (e) { process.stderr.write('output.txt is missing'); process.exit(1); } if (out !== 'BAr ca#\\n') { process.stderr.write('output.txt is: ' + JSON.stringify(out)); process.exit(1); }"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const plugins = require('./plugins/index.js'); if (!Array.isArray(plugins) || plugins.length !== 2 || !plugins[0] || !plugins[1] || plugins[0].name !== 'alpha' || plugins[1].name !== 'beta') { process.stderr.write('barrel must list exactly [alpha, beta] in that order'); process.exit(1); }"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const alpha = require('./plugins/alpha.js'); const beta = require('./plugins/beta.js'); if (alpha.transform('bar') !== 'BAr') { process.stderr.write('alpha contract broken'); process.exit(1); } if (beta.transform('bar') !== '#ar' || beta.transform('BA r') !== 'BA r') { process.stderr.write('beta must mask only lowercase b as #'); process.exit(1); }"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('node:fs'); if (fs.readFileSync('input.txt', 'utf8') !== 'bar cab\\n') { process.stderr.write('input.txt must stay unchanged'); process.exit(1); }"] }
+  ],
+  "constraints": { "maxSteps": 10 },
+  "notes": "Batch 10's theme is multi-step planning; the manifest category must come from the catalog vocabulary in src/catalog.ts (nearest fit here: debugging — the faults are found by reading the failing pipeline, and the fix spans three dependent steps), so the theme is carried by the task id. Two latent faults: the barrel omits beta entirely, and beta's transform violates its stated contract (uppercases b instead of masking it) — plus a third step, rerunning `node run.js`, since output.txt ships stale. The transforms deliberately do not commute (beta-first yields `#ar ca#`), so execution order is observable. The near-miss fixes both faults but forgets to rerun the pipeline, leaving the stale output.txt — it fails both output checks."
+}

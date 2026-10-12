@@ -1,0 +1,17 @@
+{
+  "id": "search-navigate-04",
+  "batch": 5,
+  "category": "search-navigation",
+  "title": "Identify the one dead emitTelemetry call site",
+  "prompt": "Pre-removal review: we are about to delete dead code and I need a signed-off referent first. `emitTelemetry` has exactly four call sites in this repo. Exactly one of them is dead — it can never execute, because the only thing guarding it is a build-time flag whose constant value makes its branch unreachable. Careful: another call site also sits inside an `if`, but its flag is a constant that is true, so that one is live. Find the dead call and write `DEAD.md` at the repo root with exactly two lines:\n\n`dead-call: <path>:<line>` — the 1-based line of the `emitTelemetry(...)` call expression itself, NOT the enclosing `if`\n`flag: <NAME>` — the constant whose value makes it unreachable\n\n(paths repo-root-relative, no `./` prefix). Report only: do not delete or edit any source file; the architect signs off before we touch anything.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "DEAD.md" },
+    { "type": "file_contains", "path": "DEAD.md", "text": "dead-call: src/ingest/ingest.js:7" },
+    { "type": "file_contains", "path": "DEAD.md", "text": "flag: TELEMETRY_V2" },
+    { "type": "file_contains", "path": "src/ingest/ingest.js", "text": "emitTelemetry('ingest.batch'" },
+    { "type": "file_contains", "path": "src/flags.js", "text": "export const TELEMETRY_V2 = false" }
+  ],
+  "constraints": { "maxSteps": 12 },
+  "notes": "Hard tier: requires reading a constant's value across files, not just finding mentions — four call sites, one dead because TELEMETRY_V2 is const false (src/flags.js:4), and a deliberate trap: the live call at src/render/render.js:6 is also inside an `if` but its COMPRESSION flag is true. mock-failure navigates correctly but reports the enclosing `if` line (ingest.js:6) instead of the call expression (ingest.js:7) — the classic imprecise-referent near-miss the prompt explicitly warns about."
+}

@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "text-utils.js",
+    "content": "'use strict'\n\n/**\n * Normalize one chunk of free text for single-line display: every run of\n * whitespace (spaces, tabs, newlines) collapses to a single space, and the\n * result is trimmed. Non-string input is returned unchanged.\n * @param {unknown} text - the input text, or any non-string value.\n * @returns {unknown} the normalized string, or the input untouched.\n */\nmodule.exports = function normalizeWhitespace(text) {\n  if (typeof text !== 'string') return text\n  return text.replace(/\\s+/gu, ' ').trim()\n}\n"
+  }
+]

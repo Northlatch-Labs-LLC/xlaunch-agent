@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "src/stats.js",
+    "content": "// Usage counters shared with logger.js.\n// The logger require is lazy on purpose:\n// requiring it at the top level closes an import cycle.\nconst { log } = require('./logger')\n\nfunction banner() {\n  return `${log('stats loaded')} total=${count}`\n}\n\nmodule.exports = { count, banner }\n"
+  }
+]

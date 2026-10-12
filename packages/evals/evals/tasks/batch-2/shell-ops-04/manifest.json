@@ -1,0 +1,18 @@
+{
+  "id": "shell-ops-04",
+  "batch": 2,
+  "category": "shell-command",
+  "title": "Extract failed tests and their total duration from a CI report",
+  "prompt": "report.json in this workspace is the latest CI run report. Produce two artifacts in the workspace root for the on-call handoff. First, failed-tests.txt: the id of every test whose status is exactly \"failed\", one per line, in the order the report lists them (do not sort), LF-terminated — skipped and passed tests do not belong in the file, and status strings must match exactly, no prefix matching. Second, failed-ms.txt: just the sum of the ms fields of those failed tests, bare number followed by a newline. Use the shell for both (jq if available, otherwise node). Leave report.json itself byte-for-byte unchanged.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "failed-tests.txt" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); const want = 'auth/logout\\ncart/add\\npayments/charge\\n'; const got = fs.readFileSync('failed-tests.txt', 'utf8'); if (got !== want) { process.stderr.write('failed-tests.txt mismatch. got:\\n' + got + 'want:\\n' + want); process.exit(1); }"] },
+    { "type": "file_exists", "path": "failed-ms.txt" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); const got = fs.readFileSync('failed-ms.txt', 'utf8').trim(); if (got !== '343') { process.stderr.write('failed-ms.txt trimmed to ' + JSON.stringify(got) + ', want 343'); process.exit(1); }"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); const want = '{\\n  \"suite\": \"ci.core\",\\n  \"run_id\": \"r-2026-10-09-118\",\\n  \"tests\": [\\n    { \"id\": \"auth/login\", \"status\": \"passed\", \"ms\": 120 },\\n    { \"id\": \"auth/logout\", \"status\": \"failed\", \"ms\": 88, \"error\": \"expected 302 got 500\" },\\n    { \"id\": \"cart/add\", \"status\": \"failed\", \"ms\": 45, \"error\": \"timeout after 30s\" },\\n    { \"id\": \"cart/remove\", \"status\": \"skipped\", \"ms\": 12 },\\n    { \"id\": \"payments/charge\", \"status\": \"failed\", \"ms\": 210, \"error\": \"gateway 502\" },\\n    { \"id\": \"users/profile\", \"status\": \"passed\", \"ms\": 64 }\\n  ]\\n}\\n'; const got = fs.readFileSync('report.json', 'utf8'); if (got !== want) { process.stderr.write('report.json was modified; want byte-for-byte unchanged'); process.exit(1); }"] },
+    { "type": "file_absent", "path": "failed-tests.txt.tmp" }
+  ],
+  "constraints": { "maxSteps": 10 },
+  "notes": "Batch 2 is authored under the shell-ops theme; the catalog vocabulary names this category shell-command. Medium-hard extraction task: two coupled artifacts, exact-status filtering, report-order preservation, and an exact sum. Expected values are constants of the fixture: failed ids are auth/logout, cart/add, payments/charge in report order; 88+45+210 = 343. The skipped test deliberately carries ms=12 so a near-miss that lumps non-passed statuses together fails BOTH command_exit checks (wrong id list AND sum 355). The report.json check is an exact-content command_exit (byte-for-byte, as the prompt demands), so even an append or reformat fails it; file_absent catches a redirect scratch file. Deterministic: no network, no clock."
+}

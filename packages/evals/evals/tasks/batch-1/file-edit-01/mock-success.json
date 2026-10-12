@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "collector.config.json",
+    "content": "{\n  \"name\": \"metrics-collector\",\n  \"version\": \"2.4.1\",\n  \"logLevel\": \"info\",\n  \"handlers\": {\n    \"audit\": {\n      \"logLevel\": \"warn\",\n      \"sink\": \"file:///var/log/audit.log\"\n    },\n    \"metrics\": {\n      \"logLevel\": \"info\",\n      \"sink\": \"stdout\"\n    }\n  },\n  \"flushIntervalMs\": 30000\n}\n"
+  }
+]

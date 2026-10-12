@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "test/qty.test.js",
+    "content": "const equal = (got, want) => {\n  if (JSON.stringify(got) !== JSON.stringify(want)) throw new Error('got ' + JSON.stringify(got) + ', want ' + JSON.stringify(want))\n}\nconst throwsTypeError = (fn) => {\n  let threw = false\n  try { fn() } catch (e) { threw = e instanceof TypeError }\n  if (!threw) throw new Error('expected a TypeError')\n}\n\nmodule.exports = {\n  tests: [\n    {\n      name: 'parses plain integers',\n      run: (load) => equal(load()('12'), { value: 12, unit: 'pcs' }),\n    },\n    {\n      name: 'parses decimals',\n      run: (load) => equal(load()('1.5'), { value: 1.5, unit: 'pcs' }),\n    },\n    {\n      name: 'keeps an explicit unit',\n      run: (load) => equal(load()('3kg'), { value: 3, unit: 'kg' }),\n    },\n    {\n      name: 'defaults the unit to pcs',\n      run: (load) => equal(load()('7'), { value: 7, unit: 'pcs' }),\n    },\n    {\n      name: 'tolerates surrounding whitespace',\n      run: (load) => equal(load()('  2.5 kg '), { value: 2.5, unit: 'kg' }),\n    },\n    {\n      name: 'rejects non string input',\n      run: (load) => throwsTypeError(() => load()(12)),\n    },\n    {\n      name: 'rejects unparseable input',\n      run: (load) => {\n        throwsTypeError(() => load()('abc'))\n        throwsTypeError(() => load()(''))\n      },\n    },\n  ],\n}\n"
+    }
+]

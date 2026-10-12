@@ -1,0 +1,8 @@
+{
+  "editor": "vim",
+  "tabSize": 2,
+  "expandTab": true,
+  "theme": "solarized-dark",,
+  "fontLigatures": false,
+  "rulers": [80, 120,],
+}

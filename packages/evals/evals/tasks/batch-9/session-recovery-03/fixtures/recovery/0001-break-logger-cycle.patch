@@ -1,0 +1,17 @@
+diff --git a/src/stats.js b/src/stats.js
+index 922fc69..582a9ca 100644
+--- a/src/stats.js
++++ b/src/stats.js
+@@ -1,9 +1,10 @@
+ // Usage counters shared with logger.js.
+-const { log } = require('./logger')
+-
++// The logger require is lazy on purpose:
++// requiring it at the top level closes an import cycle.
+ const count = 41
+ 
+ function banner() {
++  const { log } = require('./logger')
+   return `${log('stats loaded')} total=${count}`
+ }
+ 

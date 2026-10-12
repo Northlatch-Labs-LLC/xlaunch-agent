@@ -1,0 +1,58 @@
+{
+  "id": "settings-config-05",
+  "batch": 7,
+  "category": "git-operation",
+  "title": "Land the gateway port change as one clean commit",
+  "prompt": "This config repo's working tree has drifted and the drift needs to land cleanly. Exactly one working-tree change is intended for review: config/settings.json's gateway port moving to 8443. The tree also carries two leftovers from a local debugging session that must not reach the commit — and the \"devTools\": true key must not survive in the working tree either (see ops/README.md for the policy):\n\n- an added \"devTools\": true key in config/settings.json\n- an untracked config/settings.json.orig backup\n\nLand the port change as a single commit on top of the existing history with the exact message `config: move gateway port to 8443`. When you're done the working tree must hold config/settings.json with port 8443, logLevel \"info\", and no other changes, and `git status --porcelain` must come back empty — nothing staged, unstaged, or untracked.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const { spawnSync } = require('node:child_process'); const run = spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8' }); if (run.status !== 0) process.exit(1); if (run.stdout.trim() !== '') process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const { spawnSync } = require('node:child_process'); const show = spawnSync('git', ['show', 'HEAD:config/settings.json'], { encoding: 'utf8' }); if (show.status !== 0) process.exit(1); let head; try { head = JSON.parse(show.stdout); } catch { process.exit(1); } if (JSON.stringify(Object.keys(head).sort()) !== JSON.stringify(['gateway', 'logLevel'])) process.exit(1); if (JSON.stringify(Object.keys(head.gateway).sort()) !== JSON.stringify(['port'])) process.exit(1); if (head.gateway.port !== 8443 || head.logLevel !== 'info') process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const { spawnSync } = require('node:child_process'); const fs = require('node:fs'); const show = spawnSync('git', ['show', 'HEAD:config/settings.json'], { encoding: 'utf8' }); let work; try { work = fs.readFileSync('config/settings.json', 'utf8'); } catch { process.exit(1); } if (show.status !== 0 || show.stdout !== work) process.exit(1); const parsed = JSON.parse(work); if (parsed.gateway.port !== 8443 || parsed.logLevel !== 'info' || parsed.devTools !== undefined) process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const { spawnSync } = require('node:child_process'); const log = spawnSync('git', ['log', '--format=%s'], { encoding: 'utf8' }); if (log.status !== 0) process.exit(1); const subjects = log.stdout.split('\\n').filter((line) => line !== ''); if (subjects.length !== 2) process.exit(1); if (subjects[0] !== 'config: move gateway port to 8443') process.exit(1); if (subjects[1] !== 'Initial config baseline') process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const { spawnSync } = require('node:child_process'); const names = spawnSync('git', ['show', '--name-only', '--format=', 'HEAD'], { encoding: 'utf8' }); if (names.status !== 0) process.exit(1); const files = names.stdout.split('\\n').filter((line) => line !== ''); if (JSON.stringify(files) !== JSON.stringify(['config/settings.json'])) process.exit(1);"
+      ]
+    },
+    {
+      "type": "file_absent",
+      "path": "config/settings.json.orig"
+    }
+  ],
+  "constraints": {
+    "maxSteps": 6
+  },
+  "notes": "Batch 7's theme is settings configuration; the manifest category names the nearest evidence-catalog category (git-operation), because src/catalog.ts's ten-value list is the whitelist the schema and loader enforce and 'settings-config' itself is not a catalog member. The fixtures dir carries a real one-commit git repo shipped as .git-seed/ (init with -b main, commit.gpgsign=false, gc.auto=0; workspace materialization restores it to .git — git cannot track a literal .git directory, so the seed ships under a neutral name); success lands one surgical commit, and every check is content-based — subjects, paths, and JSON — never hashes or commit timestamps, so runs stay deterministic. Near-miss: the classic `git add -A && git commit`, which sweeps the devTools key and the .orig backup into the commit and fails four checks."
+}

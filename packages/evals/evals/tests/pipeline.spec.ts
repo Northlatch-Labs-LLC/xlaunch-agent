@@ -5,7 +5,9 @@
  * and the loader's warn-and-skip contract for unusable sibling tasks.
  */
 
-import { mkdtemp, mkdir, readFile, rm, writeFile } from 'node:fs/promises'
+import { execFile as execFileCallback } from 'node:child_process'
+import { mkdtemp, mkdir, readFile, rename, rm, writeFile } from 'node:fs/promises'
+import { promisify } from 'node:util'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { afterEach, describe, expect, it } from 'vitest'
@@ -19,6 +21,8 @@ import type { CliIo } from '../src/cli.ts'
 import type { Scorecard } from '../src/types.ts'
 
 const cleanups: (() => Promise<void>)[] = []
+
+const execFile = promisify(execFileCallback)
 
 afterEach(async () => {
   for (const cleanup of cleanups.splice(0)) await cleanup()
@@ -69,6 +73,34 @@ describe('golden-sample task', () => {
     const repeat = await runTask(task, new MockDriver(task.successScript))
     expect(repeat.passed).toBe(true)
     expect(repeat.error).toBeUndefined()
+  })
+})
+
+describe('git-seed materialization', () => {
+  it('restores a shipped .git-seed so git checks see a working repo', async () => {
+    const root = await tempDir('evals-seed-')
+    const taskDir = join(root, 'batch-0', 'seeded-task')
+    const fixtures = join(taskDir, 'fixtures')
+    await mkdir(fixtures, { recursive: true })
+    await execFile('git', ['init', '-q', '-b', 'main'], { cwd: fixtures })
+    await writeFile(join(fixtures, 'tracked.txt'), 'one\n')
+    await execFile('git', ['add', 'tracked.txt'], { cwd: fixtures })
+    await execFile('git', ['-c', 'user.name=Eval Bot', '-c', 'user.email=evals@example.invalid', 'commit', '-q', '-m', 'seed'], { cwd: fixtures })
+    await rename(join(fixtures, '.git'), join(fixtures, '.git-seed'))
+    await writeFile(join(taskDir, 'manifest.json'), JSON.stringify({
+      id: 'seeded-task', batch: 0, category: 'git-operation', title: 'Seeded', prompt: 'Do it.',
+      fixturesDir: 'fixtures', checks: [{ type: 'command_exit', argv: ['git', 'log', '--format=%s'] }], constraints: { maxSteps: 2 },
+    }))
+    await writeFile(join(taskDir, 'mock-success.json'), '[]')
+    await writeFile(join(taskDir, 'mock-failure.json'), '[{"type":"write_file","path":"x.txt","content":"broken"}]')
+
+    const [task] = loadTasks(root, { id: 'seeded-task' }, () => {})
+    if (task === undefined) throw new Error('seeded task did not load')
+    // `git log` exits non-zero on a repo with no commits, so this passes only
+    // if the seed was restored to .git before the checks ran.
+    const run = await runTask(task, new MockDriver(task.successScript))
+    expect(run.passed).toBe(true)
+    expect(run.error).toBeUndefined()
   })
 })
 

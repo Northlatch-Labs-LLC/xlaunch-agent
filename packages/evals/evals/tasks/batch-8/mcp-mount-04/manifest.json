@@ -1,0 +1,15 @@
+{
+  "id": "mcp-mount-04",
+  "batch": 8,
+  "category": "refactoring",
+  "title": "Consolidate the drifted MCP mounts into the project file",
+  "prompt": "This repo mounts MCP servers in two places: the committed project file .mcp.json and my personal overlay config/settings.local.json. The overlay has drifted — its github mount points at a stale URL that 404s at handshake, and its filesystem mount disagrees with the project's. Make the project file the single source of truth: the filesystem mount there should serve both /srv/www and /tmp/scratch (that second root is the one thing in the overlay worth keeping — append it after the existing root), and the overlay should keep its permissions block but carry no mcpServers key at all. Do not delete the overlay file, and do not touch the project file's github mount.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "config/settings.local.json" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs=require('node:fs');const a=require('node:assert');const c=JSON.parse(fs.readFileSync('.mcp.json','utf8'));a.deepStrictEqual(c,{mcpServers:{filesystem:{command:'npx',args:['-y','@modelcontextprotocol/server-filesystem','/srv/www','/tmp/scratch'],enabled:true},github:{type:'http',url:'https://api.githubcopilot.com/mcp/',enabled:true}}})"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs=require('node:fs');const a=require('node:assert');const s=JSON.parse(fs.readFileSync('config/settings.local.json','utf8'));if(Object.prototype.hasOwnProperty.call(s,'mcpServers')){process.stderr.write('overlay still carries an mcpServers key');process.exit(1)}a.deepStrictEqual(s.permissions,{allow:['mcp__filesystem__read','mcp__filesystem__list'],deny:['mcp__github__write']})"] }
+  ],
+  "constraints": { "maxSteps": 4 },
+  "notes": "Batch 8 theme is mcp-mount; manifest.category is the catalog member 'refactoring' (consolidating duplicated configuration while preserving unrelated behavior) because src/schema.ts restricts category to the ten EVAL_CATEGORIES. Ladder position 4 of 5: a merge with an explicit precedence rule across two files, where the tempting sledgehammer (delete the whole overlay) silently drops the permissions block. Near-miss: exactly that — the project file comes out right but settings.local.json is removed wholesale, failing the file_exists check and the overlay check."
+}

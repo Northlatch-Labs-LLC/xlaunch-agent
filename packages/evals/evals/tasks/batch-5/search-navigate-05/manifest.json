@@ -1,0 +1,17 @@
+{
+  "id": "search-navigate-05",
+  "batch": 5,
+  "category": "search-navigation",
+  "title": "Find where the config pipeline discards the user's concurrency",
+  "prompt": "Support ticket #4417 (reproduced locally): the user set `\"concurrency\": 8` in `sync.config.json`, and the settings screen shows 8 — yet a sync run visibly uploads at most 2 files at a time, and their environment sets no `SYNC_*` variables. Walk the pipeline from what the settings screen displays down to what the worker pool actually receives, find the exact statement where the user's 8 is thrown away, and write `REPORT.md` at the repo root with exactly three lines:\n\n`override: <path>:<line>` — the statement that clamps/discards the user's value (1-based line)\n`constant: <NAME>` — the identifier that supplies the ceiling\n`key: <NAME>` — the config key the user set that gets lost\n\n(paths repo-root-relative, no `./` prefix). Grep alone will mislead you: several files mention `concurrency`, and the constant that caps it is defined in its own file — report where it is APPLIED, not where it is defined. Read the merge path end to end before answering. Do not modify any file; this is a diagnosis for the runtime team.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "REPORT.md" },
+    { "type": "file_contains", "path": "REPORT.md", "text": "override: src/config/load.js:13" },
+    { "type": "file_contains", "path": "REPORT.md", "text": "constant: MAX_CONCURRENCY" },
+    { "type": "file_contains", "path": "REPORT.md", "text": "key: concurrency" },
+    { "type": "file_contains", "path": "src/config/load.js", "text": "Math.min(merged.concurrency, MAX_CONCURRENCY)" }
+  ],
+  "constraints": { "maxSteps": 14 },
+  "notes": "Hardest tier: behavior-described referent found only by reading a data flow across six files (settings screen reads the user file, worker pool reads the merged config, the clamp at src/config/load.js:13 with the ceiling from src/config/limits.js:2 explains the 8-vs-2 symptom). Distractors: defaults.js:4 (concurrency: 4), env.js, the docs page that omits the cap, and the two other files mentioning MAX_CONCURRENCY. mock-failure is the exact mistake the prompt warns about: right constant and key, but it cites the constant's definition (limits.js:2) instead of the statement that applies it (load.js:13), so it passes three checks and fails the one that matters."
+}

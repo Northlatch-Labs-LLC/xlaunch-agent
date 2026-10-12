@@ -1,0 +1,4 @@
+// Stale backup from an earlier edit — superseded, kept by accident.
+module.exports = function upperName(name) {
+  return name.toUpperCase()
+}

@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "test/slug.test.js",
+    "content": "const equal = (got, want) => {\n  if (got !== want) throw new Error('got ' + JSON.stringify(got) + ', want ' + JSON.stringify(want))\n}\n\nconst slug = require('../lib/slug.js')\n\nmodule.exports = {\n  tests: [\n    { name: 'lowercases and hyphenates', run: () => equal(slug('Hello World'), 'hello-world') },\n    { name: 'collapses repeated separators', run: () => equal(slug('a_b__c'), 'a-b-c') },\n    { name: 'trims edge separators', run: () => equal(slug('  hello  '), 'hello') },\n  ],\n}\n"
+  }
+]

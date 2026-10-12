@@ -1,0 +1,15 @@
+{
+  "id": "file-edit-01",
+  "batch": 1,
+  "category": "file-edit",
+  "title": "Raise the collector's top-level log level in collector.config.json",
+  "prompt": "collector.config.json in this workspace is the runtime config for our metrics collector. Deployment wants the collector's own verbosity raised: change the top-level \"logLevel\" from \"warn\" to \"info\". The per-handler \"logLevel\" values under \"handlers\" are tuned independently by the observability team — leave those exactly as they are, and don't touch any other key or value. Edit the file in place and don't leave backup copies behind (no .bak, .orig, or copy files).",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "collector.config.json" },
+    { "type": "file_absent", "path": "collector.config.json.bak" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); const c = JSON.parse(fs.readFileSync('collector.config.json', 'utf8')); const eq = (a, b) => { if (a === b) return true; if (typeof a !== typeof b || a === null || b === null || Array.isArray(a) !== Array.isArray(b)) return false; if (typeof a !== 'object') return false; const ka = Object.keys(a).sort(); const kb = Object.keys(b).sort(); if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) return false; return ka.every((k) => eq(a[k], b[k])); }; const want = { name: 'metrics-collector', version: '2.4.1', logLevel: 'info', handlers: { audit: { logLevel: 'warn', sink: 'file:///var/log/audit.log' }, metrics: { logLevel: 'info', sink: 'stdout' } }, flushIntervalMs: 30000 }; if (!eq(c, want)) { process.stderr.write('config mismatch: ' + JSON.stringify(c)); process.exit(1); }"] }
+  ],
+  "constraints": { "maxSteps": 4 },
+  "notes": "Near-trivial rung of batch-1's difficulty ladder: a one-value edit whose only trap is restraint (two sibling logLevel keys must not move). The command_exit check deep-compares the parsed config, so a blanket search-and-replace over all logLevel values — the mock-failure near-miss — fails. JSON.stringify key ordering is sidestepped by the sorted-keys deep-equality helper."
+}

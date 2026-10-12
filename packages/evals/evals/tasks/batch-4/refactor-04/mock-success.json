@@ -1,0 +1,17 @@
+[
+  {
+    "type": "write_file",
+    "path": "format/escape.js",
+    "content": "// The one escapeHtml. Quote-safe: escapes &, <, >, double quotes, and\n// single quotes, ampersands first so earlier substitutions stay intact.\nfunction escapeHtml(text) {\n  return String(text)\n    .replace(/&/g, '&amp;')\n    .replace(/</g, '&lt;')\n    .replace(/>/g, '&gt;')\n    .replace(/\"/g, '&quot;')\n    .replace(/'/g, '&#39;')\n}\n\nmodule.exports = { escapeHtml }\n"
+  },
+  {
+    "type": "write_file",
+    "path": "format/page.js",
+    "content": "// Page shell rendering; escaping lives in ./escape.js.\nconst { escapeHtml } = require('./escape.js')\n\nfunction renderTitle(title) {\n  return '<title>' + escapeHtml(title) + '</title>'\n}\n\nmodule.exports = { escapeHtml, renderTitle }\n"
+  },
+  {
+    "type": "write_file",
+    "path": "format/widget.js",
+    "content": "// Widget label rendering; escaping lives in ./escape.js and is quote-safe,\n// so label text can no longer break out of attributes.\nconst { escapeHtml } = require('./escape.js')\n\nfunction renderLabel(label) {\n  return '<label>' + escapeHtml(label) + '</label>'\n}\n\nmodule.exports = { escapeHtml, renderLabel }\n"
+  }
+]

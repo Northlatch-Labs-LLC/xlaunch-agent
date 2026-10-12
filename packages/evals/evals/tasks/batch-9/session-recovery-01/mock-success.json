@@ -1,0 +1,11 @@
+[
+  {
+    "type": "write_file",
+    "path": "config/settings.json",
+    "content": "{\n  \"server\": {\n    \"port\": 8080,\n    \"host\": \"127.0.0.1\"\n  },\n  \"featureFlags\": [\n    \"new-ui\",\n    \"dark-mode\"\n  ],\n  \"logLevel\": \"info\"\n}\n"
+  },
+  {
+    "type": "delete_file",
+    "path": "config/settings.json.tmp"
+  }
+]

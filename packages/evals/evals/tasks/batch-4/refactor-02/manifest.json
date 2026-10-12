@@ -1,0 +1,17 @@
+{
+  "id": "refactor-02",
+  "batch": 4,
+  "category": "refactoring",
+  "title": "Route every cents rounding in invoice.js through one roundMoney helper",
+  "prompt": "invoice.js computes money amounts in four exported functions and every one of them paste-repeats the same cents-rounding expression, Math.round(x * 100) / 100. A rounding fix once landed in only two of the four copies, which is exactly the bug class we need to make impossible. Pull the rounding into a single local helper named roundMoney(amount) and call it from all four functions — net, gross, halfOff, and perUnit. Every function must return exactly what it returns today for every input, and the module's export list must not change. Do not leave backup files behind.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "invoice.js" },
+    { "type": "file_absent", "path": "invoice.js.orig" },
+    { "type": "file_contains", "path": "invoice.js", "text": "roundMoney" },
+    { "type": "command_exit", "argv": ["node", "-e", "const m = require('./invoice.js'); const cases = [['net', m.net([{qty:3,unitPrice:0.1}]), 0.3], ['net-empty', m.net([]), 0], ['gross', m.gross([{qty:1,unitPrice:19.99}]), 23.99], ['gross-two', m.gross([{qty:2,unitPrice:0.1}]), 0.24], ['halfOff', m.halfOff([{qty:1,unitPrice:0.35}]), 0.18], ['perUnit', m.perUnit(0.07, 3), 0.21]]; for (const [name, got, want] of cases) { if (got !== want) { process.stderr.write(name + ': got ' + String(got) + ', want ' + String(want)); process.exit(1); } }"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const src = require('node:fs').readFileSync('invoice.js', 'utf8'); const hits = (src.match(/Math\\.round\\(/g) || []).length; if (hits > 1) { process.stderr.write('Math.round( still appears ' + String(hits) + ' times; expected at most 1, inside roundMoney'); process.exit(1); }"] }
+  ],
+  "constraints": { "maxSteps": 4 },
+  "notes": "Dedupe of a repeated expression into one named helper. The near-miss migrates only two of the four functions — behavior stays correct, so the Math.round-at-most-once count check is what catches it. Behavior values (0.3, 0, 23.99, 0.24, 0.18, 0.21) measured from the fixture implementation, not hand-derived."
+}

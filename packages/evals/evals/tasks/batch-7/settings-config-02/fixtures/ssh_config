@@ -1,0 +1,14 @@
+# Shared SSH client configuration for the corp network.
+# Conventions: keep Host blocks alphabetical by Host, indent every
+# directive with exactly four spaces, and comment only above a block.
+
+Host db01
+    HostName db01.internal.corp
+    User deploy
+    IdentityFile ~/.ssh/id_ed25519_db01
+    ProxyJump bastion
+
+Host web01
+    HostName web01.internal.corp
+    User deploy
+    IdentityFile ~/.ssh/id_ed25519_web01

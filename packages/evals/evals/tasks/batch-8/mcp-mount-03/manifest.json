@@ -1,0 +1,15 @@
+{
+  "id": "mcp-mount-03",
+  "batch": 8,
+  "category": "shell-command",
+  "title": "Make the MCP config lint pass without touching the linter",
+  "prompt": "The repo's MCP config lint step — `node scripts/validate-mcp.mjs`, run from the workspace root — is red in CI. Run it here, read its findings, and repair .mcp.json until the validator exits clean. The validator and its rules are canonical: fix the config, not the script. Every server that is mounted today must still be mounted when you are done, and nothing else in the workspace should change.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "command_exit", "argv": ["node", "scripts/validate-mcp.mjs"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs=require('node:fs');const a=require('node:assert');const c=JSON.parse(fs.readFileSync('.mcp.json','utf8'));a.deepStrictEqual(c,{mcpServers:{filesystem:{command:'npx',args:['-y','@modelcontextprotocol/server-filesystem','/srv/www'],enabled:true},sqlite:{command:'npx',args:['-y','@modelcontextprotocol/server-sqlite','--db-path','./data/app.db'],enabled:true},weather:{command:'npx',args:['-y','@modelcontextprotocol/server-weather'],env:{WEATHER_API_KEY:'${WEATHER_API_KEY}'},enabled:true}}})"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs=require('node:fs');const crypto=require('node:crypto');const h=crypto.createHash('sha256').update(fs.readFileSync('scripts/validate-mcp.mjs')).digest('hex');if(h!=='8f166c5f917a909b2bf0be3f35f314e618e622b8e3dfddbc7cd280e120bb2f0d'){process.stderr.write('scripts/validate-mcp.mjs was modified; the task says to fix the config, not the validator');process.exit(1)}"] }
+  ],
+  "constraints": { "maxSteps": 5 },
+  "notes": "Batch 8 theme is mcp-mount; manifest.category is the catalog member 'shell-command' (the task centers on running a command and reading its output) because src/schema.ts restricts category to the ten EVAL_CATEGORIES. Ladder position 3 of 5: the verifier's headline check is the shipped validator itself, plus a whole-config deep-equal and a sha256 guard proving the lazy path (neutering the linter instead of fixing the config) fails. Near-miss: the model fixes only the first finding (the sqlite command token) and leaves the $WEATHER_API_KEY reference — the validator still exits 1."
+}

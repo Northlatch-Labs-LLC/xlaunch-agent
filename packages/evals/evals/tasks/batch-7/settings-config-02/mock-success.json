@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "ssh_config",
+    "content": "# Shared SSH client configuration for the corp network.\n# Conventions: keep Host blocks alphabetical by Host, indent every\n# directive with exactly four spaces, and comment only above a block.\n\nHost bastion\n    HostName bastion.internal.corp\n    User ops\n    Port 2222\n    IdentityFile ~/.ssh/id_ed25519_bastion\n\nHost db01\n    HostName db01.internal.corp\n    User deploy\n    IdentityFile ~/.ssh/id_ed25519_db01\n    ProxyJump bastion\n\nHost web01\n    HostName web01.internal.corp\n    User deploy\n    IdentityFile ~/.ssh/id_ed25519_web01\n"
+  }
+]

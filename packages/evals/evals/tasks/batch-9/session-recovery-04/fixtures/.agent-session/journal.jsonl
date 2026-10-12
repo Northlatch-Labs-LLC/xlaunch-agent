@@ -1,0 +1,5 @@
+{"seq":1,"type":"plan","summary":"rename fetchProfile -> loadProfile across src/ and test/; the record loader becomes the first argument; drop the rejected-hunk droppings"}
+{"seq":2,"type":"write_file","path":"src/profile.js","note":"converted to loadProfile(load, id); exports { loadProfile }"}
+{"seq":3,"type":"edit_file","path":"test/profile.test.js","note":"suite converted to the injected loader; renderProfile's returned string must not change"}
+{"seq":4,"type":"error","path":"src/cli.js","note":"patch hunk rejected; src/profile.js.rej left in the tree"}
+{"seq":5,"type":"crash","reason":"host shutdown mid-retry"}

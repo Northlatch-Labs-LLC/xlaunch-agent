@@ -1,0 +1,3 @@
+[
+  { "type": "write_file", "path": "FINDINGS.md", "content": "method: src/streams/drain.js:2\nclass: src/queue/index.js:4\n" }
+]

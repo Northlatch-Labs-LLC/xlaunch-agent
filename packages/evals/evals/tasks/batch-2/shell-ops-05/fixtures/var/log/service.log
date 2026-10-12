@@ -1,0 +1,4 @@
+2026-03-03T00:00:00Z INFO rotation boundary
+2026-03-03T04:05:00Z ERROR health probe failed upstream=payments
+2026-03-03T04:05:01Z INFO retrying after ERROR from payments
+2026-03-03T09:00:00Z INFO steady state

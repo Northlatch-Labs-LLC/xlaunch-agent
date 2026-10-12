@@ -1,0 +1,19 @@
+[
+  {
+    "type": "write_file",
+    "path": "config/settings.json",
+    "content": "{\n  \"gateway\": {\n    \"port\": 8443\n  },\n  \"logLevel\": \"info\"\n}\n"
+  },
+  {
+    "type": "delete_file",
+    "path": "config/settings.json.orig"
+  },
+  {
+    "type": "command",
+    "argv": ["git", "add", "config/settings.json"]
+  },
+  {
+    "type": "command",
+    "argv": ["git", "-c", "user.name=Eval Bot", "-c", "user.email=eval-bot@example.test", "-c", "commit.gpgsign=false", "commit", "-m", "config: move gateway port to 8443"]
+  }
+]

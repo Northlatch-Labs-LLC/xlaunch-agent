@@ -1,0 +1,17 @@
+{
+  "id": "shell-ops-05",
+  "batch": 2,
+  "category": "shell-command",
+  "title": "Triage a payments incident across rotated logs, then clean up",
+  "prompt": "We had a payments incident and I need two numbers for the postmortem. The logs live in var/log/: service.log is the current log, service.log.1 and service.log.2 are rotated and older; within each file lines are chronological, and .2 is the oldest of the three. Count the ERROR entries across ALL THREE files, and write incident-report.txt to the workspace root in exactly this format and nothing else:\n\nerrors_total=<count>\nfirst_error=<timestamp of the earliest ERROR line, taken from its first field>\n\nBe careful how you match: a line only counts when its level field — the second whitespace-separated token — is exactly ERROR. Several INFO and WARN lines merely mention the word \"error\" in their message text; a bare `grep error` will lie to you about both the count and the first occurrence.\n\nOnce the report is written, clean up: delete the two rotated logs (service.log.1 and service.log.2). service.log must remain byte-for-byte untouched — I still need the live context.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "incident-report.txt" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); const want = 'errors_total=5\\nfirst_error=2026-03-01T09:12:05Z\\n'; const got = fs.readFileSync('incident-report.txt', 'utf8'); if (got !== want) { process.stderr.write('incident-report.txt mismatch. got:\\n' + got + 'want:\\n' + want); process.exit(1); }"] },
+    { "type": "file_absent", "path": "var/log/service.log.1" },
+    { "type": "file_absent", "path": "var/log/service.log.2" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); const want = '2026-03-03T00:00:00Z INFO rotation boundary\\n2026-03-03T04:05:00Z ERROR health probe failed upstream=payments\\n2026-03-03T04:05:01Z INFO retrying after ERROR from payments\\n2026-03-03T09:00:00Z INFO steady state\\n'; const got = fs.readFileSync('var/log/service.log', 'utf8'); if (got !== want) { process.stderr.write('var/log/service.log was modified; expected byte-for-byte untouched'); process.exit(1); }"] }
+  ],
+  "constraints": { "maxSteps": 16 },
+  "notes": "Batch 2 is authored under the shell-ops theme; the catalog vocabulary names this category shell-command. Hardest task in the batch: three files, an exact output contract, a field-aware match (level field must be exactly ERROR), and a cleanup step that must not disturb the live log. Expected values are constants of the fixtures, verified by running `awk '$2==\"ERROR\"' var/log/service.log.2 var/log/service.log.1 var/log/service.log` over the authored files: 5 ERROR lines, earliest 2026-03-01T09:12:05Z. The fixtures plant two traps for a naive grep: an earlier WARN line containing the word 'error' (2026-03-01T08:55:00Z) and four INFO lines containing 'ERROR' in their message; grep -i over the fixtures reports 10 hits starting at the WARN line. Near-miss models exactly that naive grep plus a forgotten cleanup, so it fails the report command_exit and both file_absent checks, while the untouched-service.log command_exit stays green to prove the failure is about the numbers and the hygiene, not the preservation rule. Deterministic: no network, no clock; all values fixed by fixture bytes."
+}

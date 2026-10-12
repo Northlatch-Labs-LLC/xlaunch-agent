@@ -1,0 +1,3 @@
+[
+  { "type": "write_file", "path": "ANSWER.md", "content": "definition: src/index.js:5\n" }
+]

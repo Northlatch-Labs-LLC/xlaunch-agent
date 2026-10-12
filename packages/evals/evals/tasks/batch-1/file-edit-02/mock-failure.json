@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "deploy.prefs.json",
+    "content": "{\n  \"editor\": \"vim\",\n  \"tabSize\": 2,\n  \"expandTab\": true,\n  \"theme\": \"solarized-dark\",\n  \"fontLigatures\": false,\n  \"rulers\": [80]\n}\n"
+  }
+]

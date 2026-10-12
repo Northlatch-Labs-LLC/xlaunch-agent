@@ -63,6 +63,8 @@ tasks/batch-<N>/<task-id>/
 
 `command_exit` argv heads are limited to `node` and `git`; `node` resolves to the running Node for hermeticity. Paths are workspace-relative and may not escape the workspace; violations reject at load (see `src/schema.ts`). Mock scripts replay three action types — `write_file`, `delete_file`, and the same `node`/`git`-limited `command` — one action per step, bounded by `constraints.maxSteps`.
 
+A fixtures directory that needs a pre-seeded git repo ships the repo as `.git-seed/` — its `.git` under a neutral name. Workspace materialization renames it to `.git` before the driver runs, so mock actions and `git` checks see a working repo. The indirection exists because git cannot track a literal `.git` directory inside another repository (staging records a gitlink and the content is lost), so the seed could never be committed under its runtime name.
+
 `category` names one of the ten evidence-catalog categories: `file-edit`, `shell-command`, `git-operation`, `test-authoring`, `refactoring`, `debugging`, `code-review`, `documentation`, `search-navigation`, `multi-file-scaffold`.
 
 <a id="add-a-task"></a>
@@ -118,7 +120,7 @@ No dataset is downloaded by this package; adapters own their data plumbing and l
 | [`src/schema.ts`](src/schema.ts) | Schemastery schemas plus the whitelist assertions (workspace-local paths, `node`/`git` heads, integral budgets) |
 | [`src/catalog.ts`](src/catalog.ts) | The ten categories and each one's live model + evidence note |
 | [`src/loader.ts`](src/loader.ts) | Task discovery, selection flags, warn-and-skip loading |
-| [`src/workspace.ts`](src/workspace.ts) | Fresh fixture workspace per run, always cleaned up |
+| [`src/workspace.ts`](src/workspace.ts) | Fresh fixture workspace per run, always cleaned up; restores a shipped `.git-seed` to `.git` |
 | [`src/checks.ts`](src/checks.ts) | The four declarative checks, deterministic on the workspace alone |
 | [`src/driver-mock.ts`](src/driver-mock.ts) | Deterministic scripted replay |
 | [`src/driver-live.ts`](src/driver-live.ts) | One real session per task over the SDK run API |

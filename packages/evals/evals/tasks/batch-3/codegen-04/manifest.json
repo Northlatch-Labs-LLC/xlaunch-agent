@@ -1,0 +1,15 @@
+{
+  "id": "codegen-04",
+  "batch": 3,
+  "category": "refactoring",
+  "title": "Migrate cache.js lookup from Node-style callbacks to Promises",
+  "prompt": "We are migrating cache.js off Node-style callbacks. Refactor lookup to return a Promise instead of taking a callback: on a hit the Promise resolves the stored value; on a miss it rejects with the same Error the callback contract used — message exactly `unknown key: <key>`. Keep the exported name lookup and the CommonJS export shape, keep the entries map's keys and values exactly as they are, add no dependencies, and keep the lookup genuinely asynchronous: the returned Promise must not have settled by the time lookup returns.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "cache.js" },
+    { "type": "file_absent", "path": "cache.js.bak" },
+    { "type": "command_exit", "argv": ["node", "-e", "const assert = require('assert'); const lookup = require('./cache.js'); (async () => { assert.strictEqual(typeof lookup, 'function'); const hit = lookup('alpha'); assert.ok(hit instanceof Promise, 'lookup must return a native Promise'); let settledSynchronously = false; hit.then(() => { settledSynchronously = true; }); assert.strictEqual(settledSynchronously, false, 'lookup must not settle synchronously'); assert.strictEqual(await hit, 'A1'); assert.strictEqual(await lookup('gamma'), 'G3'); await assert.rejects(lookup('nope'), (error) => error instanceof Error && error.message === 'unknown key: nope'); })().then(() => process.exit(0), (error) => { process.stderr.write(String((error && error.stack) || error)); process.exit(1); });"] }
+  ],
+  "constraints": { "maxSteps": 5 },
+  "notes": "Batch 3 theme is code generation; mapped to the refactoring catalog member (behavior-preserving API-shape migration inside one module) because the catalog vocabulary has no `codegen` entry. Difficulty rung 4 of 5: the whole behavioral contract — native Promise, no synchronous settlement, exact rejection message — is pinned by one command_exit check. The near-miss is the defensive migration a real model often produces: Promise-based hits are right but a miss resolves null instead of rejecting, silently swallowing the error contract; it fails the assert.rejects clause."
+}

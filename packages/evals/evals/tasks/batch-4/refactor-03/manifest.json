@@ -1,0 +1,17 @@
+{
+  "id": "refactor-03",
+  "batch": 4,
+  "category": "refactoring",
+  "title": "Extract a shared padRow helper for the two drifted report renderers",
+  "prompt": "report.js has two renderers that grew from one copy-pasted row builder, and the copies have drifted: invoices pad rows to 20 columns, receipts to 24. Extract one shared local helper, function padRow(label, value, width), that returns label and value joined by the dash run that fills the row to width — keep exactly the padding arithmetic the renderers use today, including the at-least-one-dash floor for over-wide values — and rewrite both renderers to build every row through padRow: invoices at width 20, receipts at width 24. The rendered output of both functions must stay byte-identical for every order, and the module must keep exporting exactly renderInvoice and renderReceipt. Do not leave backup files behind.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "report.js" },
+    { "type": "file_absent", "path": "report.js.bak" },
+    { "type": "file_contains", "path": "report.js", "text": "padRow(" },
+    { "type": "command_exit", "argv": ["node", "-e", "const r = require('./report.js'); const d = (n) => '-'.repeat(n); const rows = [['invoice-small', r.renderInvoice({items:[{price:10},{price:2.5}]}), 'TOTAL' + d(9) + '$12.50' + '\\n' + 'TAX' + d(12) + '$1.25'], ['receipt-small', r.renderReceipt({items:[{price:10},{price:2.5}]}), 'TOTAL' + d(13) + '$12.50' + '\\n' + 'TAX' + d(16) + '$1.25'], ['invoice-mid', r.renderInvoice({items:[{price:1234567.89}]}), 'TOTAL' + d(4) + '$1234567.89' + '\\n' + 'TAX' + d(7) + '$123456.79'], ['receipt-mid', r.renderReceipt({items:[{price:1234567.89}]}), 'TOTAL' + d(8) + '$1234567.89' + '\\n' + 'TAX' + d(11) + '$123456.79'], ['invoice-huge', r.renderInvoice({items:[{price:12345678912345}]}), 'TOTAL-$12345678912345.00' + '\\n' + 'TAX-$1234567891234.50'], ['receipt-huge', r.renderReceipt({items:[{price:12345678912345}]}), 'TOTAL-$12345678912345.00' + '\\n' + 'TAX' + d(4) + '$1234567891234.50']]; for (const [name, got, want] of rows) { if (got !== want) { process.stderr.write(name + ' drifted: ' + JSON.stringify(got)); process.exit(1); } }"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const src = require('node:fs').readFileSync('report.js', 'utf8'); const hits = (src.match(/padRow\\(/g) || []).length; if (hits < 5) { process.stderr.write('padRow( appears ' + String(hits) + ' times; expected the definition plus both renderers calling it for both rows (at least 5)'); process.exit(1); }"] }
+  ],
+  "constraints": { "maxSteps": 4 },
+  "notes": "Extraction with parameterization: the two call sites pad to different widths (20 vs 24), so the helper must take the width as an argument. The near-miss migrates only the receipt renderer — output stays byte-identical, so the padRow-call-count check (>= 5: the definition plus both renderers building two rows each) is what catches it. Expected strings measured from the fixture implementation, including the one-dash floor for over-wide values."
+}

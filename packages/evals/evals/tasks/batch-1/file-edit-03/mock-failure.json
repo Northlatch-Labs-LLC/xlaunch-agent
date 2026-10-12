@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "lib/dates.js",
+    "content": "// Date helpers for the ingest pipeline. Kept CommonJS on purpose so plain\n// `node -e` smoke checks can require this module with no build step.\n//\n// parse_date(iso) parses one strict `YYYY-MM-DD` calendar date and returns\n// { year, month, day } as numbers; anything else throws a RangeError.\n\nfunction parseDate(iso) {\n  const m = /^(\\d{4})-(\\d{2})-(\\d{2})$/.exec(String(iso))\n  if (m === null) throw new RangeError(`invalid date: ${String(iso)}`)\n  return { year: Number(m[1]), month: Number(m[2]), day: Number(m[3]) }\n}\n\nfunction is_leap_year(year) {\n  const y = Number(year)\n  return y % 4 === 0 && (y % 100 !== 0 || y % 400 === 0)\n}\n\nconst MONTH_LENGTHS = [31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31]\n\nfunction last_day_of_month(iso) {\n  const d = parseDate(iso)\n  if (d.month !== 2) return MONTH_LENGTHS[d.month - 1]\n  return is_leap_year(d.year) ? 29 : 28\n}\n\nfunction next_month(iso) {\n  const d = parseDate(iso)\n  const month = d.month === 12 ? 1 : d.month + 1\n  const year = d.month === 12 ? d.year + 1 : d.year\n  return `${year}-${String(month).padStart(2, '0')}-01`\n}\n\nmodule.exports = { parseDate, is_leap_year, last_day_of_month, next_month }\n"
+  }
+]

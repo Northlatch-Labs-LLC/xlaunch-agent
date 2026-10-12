@@ -1,0 +1,17 @@
+{
+  "id": "search-navigate-03",
+  "batch": 5,
+  "category": "search-navigation",
+  "title": "Find the split definition of the queue's drain behavior",
+  "prompt": "Porting spike: another team wants to copy our \"empty the queue without delivering anything\" behavior into their service. In this codebase that behavior is a method of the job-queue class, but it is NOT declared inside any class body — this module still uses the old `Class.prototype.method = ...` attachment style. Locate:\n\n1. the file and 1-based line of the statement that attaches that method to the queue class,\n2. the file and 1-based line where the queue class itself is declared.\n\nRecord both in `FINDINGS.md` at the repo root as exactly two lines:\n\n`method: <path>:<line>`\n`class: <path>:<line>`\n\n(paths repo-root-relative, no `./` prefix). Watch out: there is an unrelated stream helper with \"drain\" in its name and a deprecated standalone drain function — neither is the queue method. Do not modify any source file.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "FINDINGS.md" },
+    { "type": "file_contains", "path": "FINDINGS.md", "text": "method: src/queue/drain.js:5" },
+    { "type": "file_contains", "path": "FINDINGS.md", "text": "class: src/queue/index.js:4" },
+    { "type": "file_contains", "path": "src/queue/drain.js", "text": "PurgeQueue.prototype.drain" },
+    { "type": "file_contains", "path": "src/queue/index.js", "text": "export class PurgeQueue" }
+  ],
+  "constraints": { "maxSteps": 10 },
+  "notes": "Medium tier: the referent is split across files (method attached at src/queue/drain.js:5, class declared at src/queue/index.js:4) and camouflaged by two name-level distractors (drainStream at src/streams/drain.js:2, legacyDrain in src/queue/legacy-drain.js). mock-failure grabs the streams helper — the first grep hit for 'drain' — and gets the class right but the method wrong."
+}

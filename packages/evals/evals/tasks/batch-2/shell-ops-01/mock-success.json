@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "event-count.txt",
+    "content": "42\n"
+  }
+]

@@ -1,0 +1,16 @@
+{
+  "name": "metrics-collector",
+  "version": "2.4.1",
+  "logLevel": "warn",
+  "handlers": {
+    "audit": {
+      "logLevel": "warn",
+      "sink": "file:///var/log/audit.log"
+    },
+    "metrics": {
+      "logLevel": "info",
+      "sink": "stdout"
+    }
+  },
+  "flushIntervalMs": 30000
+}

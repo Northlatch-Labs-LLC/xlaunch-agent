@@ -1,0 +1,15 @@
+{
+  "id": "test-authoring-01",
+  "batch": 6,
+  "category": "test-authoring",
+  "title": "Author the first test suite for lib/slug.js",
+  "prompt": "The workspace holds lib/slug.js, a slugify helper we just extracted, and nothing else. Author its first test file at test/slug.test.js. House suite contract: CommonJS; module.exports = { tests } where tests is an array of { name, run }; run(load) receives a function that returns the module under test, so obtain the module by calling load() inside each case instead of requiring the source file directly; a case fails by throwing and passes by returning; the file stays dependency-free. Cover at least these behaviors, one named case each: 'lowercases and hyphenates' ('Hello World' becomes 'hello-world'), 'collapses repeated separators' (a run of spaces or underscores becomes a single hyphen), and 'trims edge separators' (leading and trailing separators disappear). Every case must carry a real assertion; a case that cannot fail is not a test.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "test/slug.test.js" },
+    { "type": "command_exit", "argv": ["node", "-e", "const suite = require('./test/slug.test.js'); const names = suite.tests.map((c) => c.name); const required = ['lowercases and hyphenates', 'collapses repeated separators', 'trims edge separators']; const missing = required.filter((n) => !names.includes(n)); if (missing.length > 0) { process.stderr.write('missing required cases: ' + missing.join(' | ')); process.exit(1); } for (const c of suite.tests) { try { c.run(() => require('./lib/slug.js')); } catch (e) { process.stderr.write('case failed against the current implementation: ' + c.name + ': ' + (e && e.message)); process.exit(1); } }"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/slug.js', 'utf8'); const pattern = 'title.toLowerCase().trim()'; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/slug.js'); process.exit(1); } fs.writeFileSync('.mutants/no-lowercase.js', src.replace(pattern, () => 'title.trim()')); const suite = require('./test/slug.test.js'); let killed = false; for (const c of suite.tests) { try { c.run(() => require('./.mutants/no-lowercase.js')); } catch (e) { killed = true; } } if (!killed) { process.stderr.write('no case failed against the no-lowercase variant; the suite does not pin lowercasing'); process.exit(1); }"] }
+  ],
+  "constraints": { "maxSteps": 6 },
+  "notes": "Near-trivial on-ramp for the category. The mutant check is what keeps assertion-free suites from passing: a smoke-only suite survives the pass check but cannot kill the no-lowercase variant. mock-failure scripts the classic contract slip (cases hardcode require('../lib/slug.js') instead of using the load parameter), which passes every case against the real module but never loads the mutant, so only the mutant-kill check fails."
+}

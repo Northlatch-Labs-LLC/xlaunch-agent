@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "priority.js",
+    "content": "// Support triage. classify() delegates: the level ladder lives in levelFor,\n// the urgency rule in isUrgent. The pager escalation and the ageHours < 24\n// boundary are unchanged — support tooling greps the exact output strings.\nfunction levelFor(ticket) {\n  let level = 0\n  if (ticket.sev <= 2) {\n    level = 3\n  } else if (ticket.plan === 'enterprise' && ticket.sev <= 4) {\n    level = 2\n  } else if (ticket.region === 'eu' && ticket.dataClass === 'pii') {\n    level = 2\n  } else if (ticket.sev <= 3) {\n    level = 1\n  }\n  if (level >= 2 && (ticket.tags.includes('pager') || ticket.sev === 1)) {\n    level = 3\n  }\n  return level\n}\n\nfunction isUrgent(ticket) {\n  return ticket.sev <= 2 || (ticket.plan === 'enterprise' && ticket.ageHours < 24) || ticket.tags.includes('pager')\n}\n\nfunction classify(ticket) {\n  let level = levelFor(ticket)\n  const urgent = isUrgent(ticket)\n  if (urgent && level === 0) {\n    level = 1\n  }\n  return 'L' + level + '-' + (urgent ? 'urgent' : 'normal')\n}\n\nmodule.exports = { classify }\n"
+  }
+]

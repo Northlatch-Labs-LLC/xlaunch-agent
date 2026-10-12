@@ -1,0 +1,3 @@
+2026-10-01T00:00:00Z app listening on :8080
+2026-10-01T00:01:12Z request GET /health 200
+2026-10-01T00:03:40Z request POST /login 401

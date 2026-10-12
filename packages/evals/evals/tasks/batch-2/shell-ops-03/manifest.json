@@ -1,0 +1,17 @@
+{
+  "id": "shell-ops-03",
+  "batch": 2,
+  "category": "shell-command",
+  "title": "Merge CSV fragments into one sorted, deduplicated file",
+  "prompt": "The events/ directory holds three CSV fragments (batch-a.csv, batch-b.csv, batch-c.csv). Each has the same header line user_id,event_ts, and the fragments overlap: several event rows appear in more than one file. Build merged.csv in the workspace root: exactly one header line on top, then every distinct event row from all three fragments sorted by user_id ascending (lexicographic), one row per line, LF newlines, trailing newline at the end. A plain `cat events/*.csv | sort -u` is not good enough — it strands the header at the bottom; strip duplicate headers before sorting. Leave the three fragment files untouched.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "merged.csv" },
+    { "type": "file_exists", "path": "events/batch-a.csv" },
+    { "type": "file_exists", "path": "events/batch-b.csv" },
+    { "type": "file_exists", "path": "events/batch-c.csv" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); const want = 'user_id,event_ts\\nu0,2026-02-28T23:59:00Z\\nu1,2026-03-01T09:05:00Z\\nu2,2026-03-01T11:30:00Z\\nu3,2026-03-01T10:00:00Z\\nu4,2026-03-01T16:45:00Z\\nu5,2026-03-02T08:15:00Z\\n'; const got = fs.readFileSync('merged.csv', 'utf8'); if (got !== want) { process.stderr.write('merged.csv mismatch. got:\\n' + got + 'want:\\n' + want); process.exit(1); }"] }
+  ],
+  "constraints": { "maxSteps": 10 },
+  "notes": "Batch 2 is authored under the shell-ops theme; the catalog vocabulary names this category shell-command. Medium task: the exact expected bytes are a constant of the fixtures (verified by running `tail -q -n +2 events/batch-*.csv | sort -u` over the authored fragments) and the command_exit check compares the whole file, so header placement, dedup, order, and trailing newline are all enforced at once. Near-miss models the naive `cat events/*.csv | sort -u > merged.csv` (header stranded at the bottom) — it passes file_exists but fails the exact-content command_exit check. Deterministic: no network, no clock; user ids are distinct single characters so the required order is locale-independent."
+}

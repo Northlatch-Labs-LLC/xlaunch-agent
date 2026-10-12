@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "test/lru.test.js",
+    "content": "module.exports = {\n  tests: [\n    {\n      name: 'returns undefined for a missed key',\n      run: (load) => {\n        const cache = new (load())(2)\n        if (cache.get('nope') !== undefined) throw new Error('expected undefined for a missed key')\n      },\n    },\n    {\n      name: 'stores and retrieves values',\n      run: (load) => {\n        const cache = new (load())(2)\n        cache.set('a', 1)\n        if (cache.get('a') !== 1) throw new Error('expected 1 back')\n      },\n    },\n    {\n      name: 'rejects a non positive capacity',\n      run: (load) => {\n        let threw = false\n        try { new (load())(0) } catch (e) { threw = e instanceof RangeError }\n        if (!threw) throw new Error('expected a RangeError for capacity 0')\n      },\n    },\n  ],\n}\n"
+  }
+]

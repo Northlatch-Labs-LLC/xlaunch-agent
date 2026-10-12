@@ -1,0 +1,16 @@
+{
+  "id": "search-navigate-02",
+  "batch": 5,
+  "category": "search-navigation",
+  "title": "Trace TerminalError through the barrel chain to its class declaration",
+  "prompt": "A downstream team asked: when they catch `TerminalError`, which module actually implements it? This repo re-exports through barrel files, so the path they import from is not the answer — grep hits for the name appear in barrels, docs, and call sites. Trace `TerminalError` from the public entry point to the `class` declaration that defines it, then record the finding in `ANSWER.md` at the repo root with exactly two lines:\n\n`implemented: <path>:<line>` — the file and 1-based line of the class declaration (repo-root-relative path, no `./` prefix)\n`barrel: <path>` — the single public entry-point module a consumer imports `TerminalError` from\n\nDo not modify any source file.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "ANSWER.md" },
+    { "type": "file_contains", "path": "ANSWER.md", "text": "implemented: src/core/failures/terminal.js:4" },
+    { "type": "file_contains", "path": "ANSWER.md", "text": "barrel: src/errors.js" },
+    { "type": "file_contains", "path": "src/core/failures/terminal.js", "text": "export class TerminalError" }
+  ],
+  "constraints": { "maxSteps": 8 },
+  "notes": "Easy tier: one symbol, but the naive grep hit is a re-export (src/core/errors.js:1) inside the internal barrel — mock-failure stops there, which fails only the implemented check while getting barrel right, a realistic partial-credit near-miss. The class is reached by a two-hop re-export chain; the docs file and the cli catch site are name-level distractors."
+}

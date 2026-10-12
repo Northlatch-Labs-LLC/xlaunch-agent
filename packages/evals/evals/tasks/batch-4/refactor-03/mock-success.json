@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "report.js",
+    "content": "// Two report renderers sharing one padRow helper. Invoices pad to 20\n// columns, receipts to 24; the width travels as an argument.\nfunction padRow(label, value, width) {\n  return label + '-'.repeat(Math.max(1, width - label.length - value.length)) + value\n}\n\nfunction renderInvoice(order) {\n  const total = order.items.reduce((sum, item) => sum + item.price, 0)\n  return padRow('TOTAL', '$' + total.toFixed(2), 20) + '\\n' + padRow('TAX', '$' + (total * 0.1).toFixed(2), 20)\n}\n\nfunction renderReceipt(order) {\n  const total = order.items.reduce((sum, item) => sum + item.price, 0)\n  return padRow('TOTAL', '$' + total.toFixed(2), 24) + '\\n' + padRow('TAX', '$' + (total * 0.1).toFixed(2), 24)\n}\n\nmodule.exports = { renderInvoice, renderReceipt }\n"
+  }
+]

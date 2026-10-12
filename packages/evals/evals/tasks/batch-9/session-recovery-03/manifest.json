@@ -1,0 +1,17 @@
+{
+  "id": "session-recovery-03",
+  "batch": 9,
+  "category": "git-operation",
+  "title": "Apply the recovery patch the dead session exported",
+  "prompt": "Yesterday's refactoring session died (terminal window closed) right after it exported recovery/0001-break-logger-cycle.patch and before it applied anything. The tree still has the require cycle: node src/index.js throws \"TypeError: log is not a function\". Apply that exact patch from the workspace root with git apply, leave src/logger.js untouched, and confirm node src/index.js runs clean afterwards. recovery/session-notes.md records what the session was doing; do not hand-merge the sources and do not reformat the patch — the last hand-merge is how the counter constant got lost.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "command_exit", "argv": ["node", "-e", "const lines = []; const original = console.log; console.log = (line) => lines.push(line); require('./src/index.js'); console.log = original; const assert = require('node:assert'); assert.deepStrictEqual(lines, ['[log] events=41', '[log] stats loaded total=41']);"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const assert = require('node:assert'); const { banner } = require('./src/stats.js'); assert.strictEqual(banner(), '[log] stats loaded total=41');"] },
+    { "type": "file_contains", "path": "src/stats.js", "text": "The logger require is lazy on purpose:" },
+    { "type": "file_contains", "path": "src/logger.js", "text": "module.exports = { log, usageLine }" },
+    { "type": "file_exists", "path": "recovery/0001-break-logger-cycle.patch" }
+  ],
+  "constraints": { "maxSteps": 8 },
+  "notes": "Batch 9 theme is session recovery; the manifest category field must name one of the ten catalog categories (src/catalog.ts), so the theme maps to git-operation: the recovery action is applying the session's exported git patch. The patch in fixtures was generated with real `git diff`, and `git apply` is verified to work outside a repository, so no .git ships in the fixtures and the checks stay deterministic on the materialized workspace alone. The near-miss is the hand-merge the session notes warn about: comment added, top-level require kept, and `const count = 41` dropped — failing both behavior checks (total=undefined) while passing the untouched-logger and comment checks."
+}

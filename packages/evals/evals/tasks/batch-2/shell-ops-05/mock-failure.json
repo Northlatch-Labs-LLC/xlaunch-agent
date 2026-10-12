@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "incident-report.txt",
+    "content": "errors_total=10\nfirst_error=2026-03-01T08:55:00Z\n"
+  }
+]

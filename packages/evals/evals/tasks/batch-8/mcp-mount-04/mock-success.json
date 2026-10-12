@@ -1,0 +1,12 @@
+[
+  {
+    "type": "write_file",
+    "path": ".mcp.json",
+    "content": "{\n  \"mcpServers\": {\n    \"filesystem\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@modelcontextprotocol/server-filesystem\", \"/srv/www\", \"/tmp/scratch\"],\n      \"enabled\": true\n    },\n    \"github\": {\n      \"type\": \"http\",\n      \"url\": \"https://api.githubcopilot.com/mcp/\",\n      \"enabled\": true\n    }\n  }\n}\n"
+  },
+  {
+    "type": "write_file",
+    "path": "config/settings.local.json",
+    "content": "{\n  \"permissions\": {\n    \"allow\": [\"mcp__filesystem__read\", \"mcp__filesystem__list\"],\n    \"deny\": [\"mcp__github__write\"]\n  }\n}\n"
+  }
+]

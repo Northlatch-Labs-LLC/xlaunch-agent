@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": ".mcp.json",
+    "content": "{\n  \"mcpServers\": {\n    \"filesystem\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@modelcontextprotocol/server-filesystem\", \"/srv/www\"],\n      \"enabled\": true\n    },\n    \"github\": {\n      \"type\": \"http\",\n      \"url\": \"https://api.githubcopilot.com/mcp/\",\n      \"enabled\": true\n    },\n    \"sqlite\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@modelcontextprotocol/server-sqlite\", \"--db-path\", \"./data/app.db\"],\n      \"enabled\": true\n    }\n  }\n}\n"
+  }
+]

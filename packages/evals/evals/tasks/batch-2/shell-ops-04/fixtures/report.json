@@ -1,0 +1,12 @@
+{
+  "suite": "ci.core",
+  "run_id": "r-2026-10-09-118",
+  "tests": [
+    { "id": "auth/login", "status": "passed", "ms": 120 },
+    { "id": "auth/logout", "status": "failed", "ms": 88, "error": "expected 302 got 500" },
+    { "id": "cart/add", "status": "failed", "ms": 45, "error": "timeout after 30s" },
+    { "id": "cart/remove", "status": "skipped", "ms": 12 },
+    { "id": "payments/charge", "status": "failed", "ms": 210, "error": "gateway 502" },
+    { "id": "users/profile", "status": "passed", "ms": 64 }
+  ]
+}

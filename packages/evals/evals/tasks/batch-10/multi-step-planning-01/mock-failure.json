@@ -1,0 +1,11 @@
+[
+  {
+    "type": "write_file",
+    "path": "format.js",
+    "content": "// Formats a username for display. Kept CommonJS so the plain `node -e`\n// checks load it without package.json module-type negotiation.\nmodule.exports = function formatName(name) {\n  return name.toUpperCase()\n}\n"
+  },
+  {
+    "type": "delete_file",
+    "path": "format.js.orig"
+  }
+]

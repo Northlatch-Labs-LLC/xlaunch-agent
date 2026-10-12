@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "test/qty.test.js",
+    "content": "module.exports = {\n  tests: [\n    {\n      name: 'parses plain integers',\n      run: (load) => {\n        const got = load()('12')\n        if (got.value !== 12) throw new Error('expected value 12, got ' + JSON.stringify(got))\n      },\n    },\n    {\n      name: 'keeps an explicit unit',\n      run: (load) => {\n        const got = load()('3kg')\n        if (got.unit !== 'kg') throw new Error('expected unit kg, got ' + JSON.stringify(got))\n      },\n    },\n    {\n      name: 'rejects unparseable input',\n      run: (load) => {\n        let threw = false\n        try { load()('abc') } catch (e) { threw = true }\n        if (!threw) throw new Error('expected abc to be rejected')\n      },\n    },\n  ],\n}\n"
+  }
+]

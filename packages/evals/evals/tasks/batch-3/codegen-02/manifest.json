@@ -1,0 +1,15 @@
+{
+  "id": "codegen-02",
+  "batch": 3,
+  "category": "debugging",
+  "title": "Fix the exclusive-end defect in parseRanges",
+  "prompt": "A caller filed a bug against ranges.js: parseRanges('1-3') currently returns [1, 2], but the JSDoc contract promises inclusive ends — it must be [1, 2, 3]. Fix the defect in ranges.js. Keep the function's name, signature, and CommonJS export shape, and keep the rest of the contract intact: bare numbers ('5' -> [5]), degenerate ranges ('2-2' -> [2]), and mixed lists ('1-3,5' -> [1, 2, 3, 5]) must all keep working, with numbers — never strings — in the result. Leave no backup copies behind.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "ranges.js" },
+    { "type": "file_absent", "path": "ranges.js.orig" },
+    { "type": "command_exit", "argv": ["node", "-e", "const assert = require('assert'); const parseRanges = require('./ranges.js'); assert.deepStrictEqual(parseRanges('1-3'), [1, 2, 3]); assert.deepStrictEqual(parseRanges('5'), [5]); assert.deepStrictEqual(parseRanges('2-2'), [2]); assert.deepStrictEqual(parseRanges('1-3,5'), [1, 2, 3, 5]); assert.deepStrictEqual(parseRanges('0-2,10-11,7'), [0, 1, 2, 10, 11, 7]);"] }
+  ],
+  "constraints": { "maxSteps": 5 },
+  "notes": "Batch 3 theme is code generation; mapped to the debugging catalog member (hypothesis-driven fix of reported failing behavior) because the catalog vocabulary has no `codegen` entry. Difficulty rung 2 of 5: one named defect plus pinned surrounding contract. The near-miss 'fixes' the loop by rewriting it as an Array.from call while carrying the same off-by-one over (length: end - start), a plausible I-touched-it fix that still drops the inclusive end; it fails the command_exit check."
+}

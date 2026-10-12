@@ -1,0 +1,15 @@
+{
+  "id": "mcp-mount-02",
+  "batch": 8,
+  "category": "multi-file-scaffold",
+  "title": "Mount the sqlite MCP server and index it in the servers doc",
+  "prompt": "Ops approved a new MCP mount for this repo: the registry entry in docs/mcp-registry.md under \"sqlite\". Mount it in .mcp.json following the exact invocation recorded there and the same shape the existing stdio mounts use, and — as the registry requires — add a matching row for it to the server table in docs/mcp-servers.md (server, transport, invocation). The two existing mounts must keep working untouched.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "command_exit", "argv": ["node", "-e", "const fs=require('node:fs');const a=require('node:assert');const c=JSON.parse(fs.readFileSync('.mcp.json','utf8'));a.deepStrictEqual(c,{mcpServers:{filesystem:{command:'npx',args:['-y','@modelcontextprotocol/server-filesystem','/srv/www'],enabled:true},github:{type:'http',url:'https://api.githubcopilot.com/mcp/',enabled:true},sqlite:{command:'npx',args:['-y','@modelcontextprotocol/server-sqlite','--db-path','./data/app.db'],enabled:true}}})"] },
+    { "type": "file_contains", "path": "docs/mcp-servers.md", "text": "| sqlite" },
+    { "type": "file_contains", "path": "docs/mcp-servers.md", "text": "@modelcontextprotocol/server-sqlite" }
+  ],
+  "constraints": { "maxSteps": 4 },
+  "notes": "Batch 8 theme is mcp-mount; manifest.category is the catalog member 'multi-file-scaffold' (config + doc row whose shapes must agree) because src/schema.ts restricts category to the ten EVAL_CATEGORIES. Ladder position 2 of 5: a spec-driven addition across two files. Near-miss: the config edit is perfect but the docs row the registry mandates is skipped — the deep-equal check alone would pass, so the two file_contains checks are what discriminate."
+}

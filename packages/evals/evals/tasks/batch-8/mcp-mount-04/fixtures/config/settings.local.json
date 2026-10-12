@@ -1,0 +1,18 @@
+{
+  "permissions": {
+    "allow": ["mcp__filesystem__read", "mcp__filesystem__list"],
+    "deny": ["mcp__github__write"]
+  },
+  "mcpServers": {
+    "filesystem": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "/srv/www", "/tmp/scratch"],
+      "enabled": true
+    },
+    "github": {
+      "type": "http",
+      "url": "https://api.githubcopilot.com/mcp",
+      "enabled": true
+    }
+  }
+}
