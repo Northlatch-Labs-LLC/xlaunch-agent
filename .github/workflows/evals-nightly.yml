@@ -1,0 +1,169 @@
+name: Evals nightly
+
+# Nightly eval cadence for @xlaunch/evals. The hermetic lane (canary, mock
+# suite, alarm against the committed mock baseline) always runs; the live lane
+# runs only when the ANTHROPIC_API_KEY repository secret exists, because a
+# live suite spends model quota through real sessions.
+on:
+  schedule:
+    # 03:30 UTC every day — nightly, deliberately off the top of the hour.
+    - cron: '30 3 * * *'
+  workflow_dispatch:
+
+concurrency:
+  group: evals-nightly-${{ github.ref }}
+  # CI cancels superseded branch runs, but a nightly is never superseded
+  # mid-run: a manual dispatch that lands while the schedule is running queues
+  # behind it instead of killing the night's scorecard.
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  # The exact pnpm from the packageManager field in package.json.
+  PNPM_VERSION: 11.7.0
+
+jobs:
+  hermetic:
+    name: Hermetic evals (canary, mock suite, alarm)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          # The engine floor from the engines field: ^22.19.0 || >=24.0.0 —
+          # the same pin CI's lanes use.
+          node-version: 22.19.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The evals:* scripts run through the pinned-pnpm npx spelling the
+      # npm-publish workflow already uses, so the suite never depends on which
+      # pnpm happens to be on PATH. The `--` before the flags is the spelling
+      # the CLI documents for package-manager plumbing; a leading `--` after
+      # the subcommand is stripped by the parser.
+      - name: Canary (verifiers discriminate both ways)
+        run: npx -y pnpm@11.7.0 run evals:canary
+
+      - name: Mock eval run
+        run: npx -y pnpm@11.7.0 run evals:run -- --mode mock --out scores/mock-nightly.json
+
+      # Uploaded before the alarm so a regression night still ships the
+      # scorecard that tripped it.
+      - name: Upload mock scorecard artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: mock-nightly-scorecard
+          path: |
+            scores/mock-nightly.json
+            scores/mock-nightly.results.jsonl
+          if-no-files-found: error
+
+      # Exits 1 on any regression against the committed mock baseline, which
+      # fails the job.
+      - name: Alarm against the mock baseline
+        run: npx -y pnpm@11.7.0 run evals:alarm -- --baseline packages/evals/baselines/mock-baseline.json --current scores/mock-nightly.json
+
+  live-gate:
+    # The secrets context is not documented for job-level if, so the decision
+    # runs as a step: the secret is mirrored into a step environment (never
+    # printed) and only the boolean reaches the job outputs.
+    name: Live gate (ANTHROPIC_API_KEY present)
+    runs-on: ubuntu-latest
+    outputs:
+      has-key: ${{ steps.check.outputs.has-key }}
+    steps:
+      - name: Check for the ANTHROPIC_API_KEY secret
+        id: check
+        env:
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: |
+          if [ -n "$ANTHROPIC_API_KEY" ]; then
+            echo "has-key=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has-key=false" >> "$GITHUB_OUTPUT"
+          fi
+
+  live:
+    name: Live evals (real sessions)
+    needs: live-gate
+    if: needs.live-gate.outputs.has-key == 'true'
+    runs-on: ubuntu-latest
+    # A live turn is bounded at 900s per task (DEFAULT_LIVE_REQUEST_TIMEOUT_MS),
+    # so a full-suite night can run for hours; hold just under the hosted
+    # six-hour job cap.
+    timeout-minutes: 350
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: ${{ env.PNPM_VERSION }}
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 22.19.0
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      # The harness resolves credentials environment-first (XLAUNCH_API_KEY
+      # override, then credential store, then .env), and CI has only the
+      # store-less first rung, so the Anthropic secret is mounted under the
+      # override name. The value is never echoed.
+      - name: Live eval run
+        env:
+          XLAUNCH_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+        run: npx -y pnpm@11.7.0 run evals:run -- --mode live --out scores/live-nightly.json
+
+      - name: Upload live scorecard artifact
+        uses: actions/upload-artifact@v7
+        with:
+          name: live-nightly-scorecard
+          path: |
+            scores/live-nightly.json
+            scores/live-nightly.results.jsonl
+          if-no-files-found: error
+
+      # Same-mode comparison only; the alarm exits 1 and fails the job on a
+      # regression against the committed live baseline.
+      - name: Alarm against the live baseline (when one exists)
+        if: hashFiles('packages/evals/baselines/live-baseline.json') != ''
+        run: npx -y pnpm@11.7.0 run evals:alarm -- --baseline packages/evals/baselines/live-baseline.json --current scores/live-nightly.json
+
+      # First successful live night: no live baseline is committed yet, so the
+      # summary carries the scorecard and the promotion path. CI never pushes;
+      # a human commits the baseline through a follow-up PR.
+      - name: Job summary (first live run — baseline promotion note)
+        if: hashFiles('packages/evals/baselines/live-baseline.json') == ''
+        run: |
+          {
+            echo '### Live evals — first successful night, no live baseline yet'
+            echo ''
+            echo 'Download the `live-nightly-scorecard` artifact and open a follow-up PR that commits its `scores/live-nightly.json` as `packages/evals/baselines/live-baseline.json`. CI never pushes; review the card first with `pnpm run evals:report -- scores/live-nightly.json`.'
+            echo ''
+            echo 'The nightly scorecard:'
+            echo ''
+            echo '```'
+            npx -y pnpm@11.7.0 run evals:report -- scores/live-nightly.json
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"

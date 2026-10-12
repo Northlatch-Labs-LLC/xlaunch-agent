@@ -96,7 +96,7 @@ Selection flags load only the selected tasks; an unusable sibling directory is a
 <a id="ci-contract"></a>
 ## CI contract
 
-The hermetic gate is `pnpm run evals:canary` (every committed task discriminates both ways) plus `pnpm run evals:run` in mock mode (the suite passes and the scorecard is current). Both need no credentials, no network, and no model. Live runs are operator-driven: they spend model quota and read credentials, so CI never runs them; the alarm gate consumes whatever scorecards an operator or scheduled job produces, comparing only same-mode pairs.
+The hermetic gate is `pnpm run evals:canary` (every committed task discriminates both ways) plus `pnpm run evals:run` in mock mode (the suite passes and the scorecard is current). Both need no credentials, no network, and no model. The nightly workflow (`.github/workflows/evals-nightly.yml`) owns the full suites: the hermetic lane runs the canary, the mock run, and the alarm against `baselines/mock-baseline.json` every night; the live lane runs only when the `ANTHROPIC_API_KEY` repository secret exists, mounts the secret as the `XLAUNCH_API_KEY` credential override for `--mode live`, and alarms against `baselines/live-baseline.json` once one is committed. PR CI stays cheap: a pull request that touches `packages/evals` proves the verifiers with the canary and never runs full suites. Baselines are refreshed by hand — CI never pushes: run live locally (`pnpm run evals:run -- --mode live --out scores/live-nightly.json`; it spends model quota), review with `pnpm run evals:report -- scores/live-nightly.json`, then commit the scorecard as `packages/evals/baselines/live-baseline.json` so later nightlies alarm against it.
 
 <a id="adapters-pluggable-task-sources"></a>
 ## Adapters: pluggable task sources
@@ -151,6 +151,6 @@ Each live run opens a fresh session, so there is no cross-run prefix reuse; with
 
 ## Known Limitations and Deferred Work
 
-- **Live runs need real credentials and are never hermetic** — CI cannot exercise `--mode live`; the mock driver and the canary carry the hermetic guarantee, and the live driver is exercised manually (optionally against `pnpm run mock:llm` via `XLAUNCH_GATEWAY_URL`).
+- **Live runs need real credentials and are never hermetic** — the mock driver and the canary carry the hermetic guarantee; the live driver runs in the nightly only when the `ANTHROPIC_API_KEY` repository secret exists and stays operator-driven otherwise (optionally against `pnpm run mock:llm` via `XLAUNCH_GATEWAY_URL`).
 - **No in-tree external-benchmark adapters yet** — the task-dir format and `LoadedTask` are the adapter seam (see [Adapters](#adapters-pluggable-task-sources)); SWE-bench-Verified and terminal-bench mappings are documented but not built, and this package downloads no datasets.
 - **The check vocabulary is deliberately small** — `command_exit` runs only `node` and `git` heads; richer verification (pytest, language toolchains) waits for the adapter route's runner-whitelist extension rather than widening this package's hermetic bar.
