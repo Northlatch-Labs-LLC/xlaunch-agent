@@ -61,18 +61,21 @@ it('boots the built plugin graph and renders a fixture session end to end', asyn
 
   // The sidebar renders from the boot graph: every inject layer activated.
   const tree = await screen.findByRole('tree', { name: 'Sessions' }, { timeout: 10_000 })
-  if (clientBuildValue('XLAUNCH_CLIENT_BUILD_PROFILE') === 'official') {
-    expect(document.querySelector('svg[viewBox="26 0 156 24"]')).not.toBeNull()
-    expect(screen.queryByText('XLAUNCH Local Build')).toBeNull()
-  } else {
-    expect(document.querySelector('svg[viewBox="0 0 23.16 17.04"]')).not.toBeNull()
+  // The shipped web bundle seats the official brand in the sidebar's mark and
+  // name slots in every profile — the block X still artwork (jsdom keeps the
+  // still; a drawing canvas swaps in where one can run) and the word — so the
+  // pre-brand fallback copy never renders. What distinguishes a local build
+  // is the version badge naming the running commit.
+  expect(document.querySelector('svg[viewBox="0 0 110 110"]')).not.toBeNull()
+  expect(document.querySelector('svg[viewBox="0 0 350 90"]')).not.toBeNull()
+  expect(screen.queryByText('XLAUNCH Local Build')).toBeNull()
+  if (clientBuildValue('XLAUNCH_CLIENT_BUILD_PROFILE') !== 'official') {
     const version = clientBuildValue('XLAUNCH_CLIENT_VERSION')
     if (version === undefined) throw new Error('default client build record must carry XLAUNCH_CLIENT_VERSION')
     const commit = clientBuildValue('XLAUNCH_CLIENT_COMMIT_HASH')
     const buildVersion = version
       + (commit === undefined ? '' : `-${commit}`)
       + (clientBuildValue('XLAUNCH_CLIENT_GIT_DIRTY') === 'true' ? '-dirty' : '')
-    screen.getByText('XLAUNCH Local Build')
     screen.getByText(buildVersion)
   }
   // The compact layout dropped group session counts; the fixture workspace
