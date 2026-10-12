@@ -127,6 +127,14 @@ describe('web e2e: the composer model switch is the default for later sessions',
     expect(document).toContain(`provider: ${ROUTE}`)
     expect(document).toContain(`model: ${MODEL}`)
 
+    // The file write is not the durability signal: the settings service
+    // persists before its in-memory commit (write() awaits persist, then
+    // swaps the document and notifies), and every consumer — including the
+    // default a new session starts from — reads through currentSelection().
+    // Wait for that read to name the switch before creating the session.
+    await expect.poll(() => scaffold.ctx.agentDefaultModel.currentSelection(), { timeout: 10_000 })
+      .toEqual({ provider: ROUTE, model: MODEL })
+
     // A session created after the switch starts from it...
     expect(await currentOf(await createSession('default-model-after')))
       .toEqual({ provider: ROUTE, model: MODEL })
