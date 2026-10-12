@@ -65,6 +65,37 @@ function maxStep(events: readonly { type: string; data: unknown }[]): number {
   return highest
 }
 
+/** The one turn-end reason a live run may end with and still be scored. */
+const LIVE_TURN_COMPLETE = 'completed'
+
+/**
+ * Why a finished live turn cannot be scored, or `undefined` when it can.
+ *
+ * The runtime reports a failed model call as a `turn/end` event with an
+ * `error` reason and goes idle — from the SDK's point of view the turn
+ * resolved fine. A run whose turn did not end `completed` has not genuinely
+ * attempted the task (auth failure, cancellation, blocked tools, token
+ * ceiling), so the checks must not decide it: this is the same
+ * fail-loud class as a budget overrun, never a silent check failure
+ * against a pristine workspace.
+ * @param events - the session activity's events in wire order.
+ * @returns the driver failure message, or `undefined` for a completed turn.
+ */
+export function liveTurnFailure(events: readonly { type: string; data: unknown }[]): string | undefined {
+  for (let index = events.length - 1; index >= 0; index -= 1) {
+    const event = events[index]
+    if (event?.type !== 'turn/end') continue
+    const data = event.data as { reason?: { kind?: unknown; error?: { message?: unknown } } | null } | undefined
+    const kind = typeof data?.reason?.kind === 'string' ? data.reason.kind : 'unknown'
+    if (kind === LIVE_TURN_COMPLETE) return undefined
+    const message = data?.reason?.error !== undefined && typeof data.reason.error.message === 'string'
+      ? data.reason.error.message
+      : undefined
+    return `live turn ended with reason ${JSON.stringify(kind)}${message === undefined ? '' : `: ${message}`}`
+  }
+  return 'live turn never ended: no turn/end event in the session activity'
+}
+
 /** Live driver running each task as one real agent session. */
 export class LiveDriver implements Driver {
   readonly mode = 'live' as const
@@ -81,8 +112,10 @@ export class LiveDriver implements Driver {
   /**
    * Run the task prompt in a fresh session whose cwd is the workspace, then
    * report the observed step usage. A run that exceeds
-   * `constraints.maxSteps` fails the driver (`ok: false`) — the checks are
-   * not consulted for an over-budget run.
+   * `constraints.maxSteps`, or whose turn ended for any reason other than
+   * `completed` (failed model call, cancellation, blocked tools), fails the
+   * driver (`ok: false`) — the checks are not consulted for a run that never
+   * genuinely attempted the task.
    * @param task - the task to drive.
    * @param workspace - absolute workspace root already holding the fixtures.
    * @returns the run outcome and final assistant text.
@@ -104,6 +137,10 @@ export class LiveDriver implements Driver {
       })
       const result = await harness.run(task.prompt)
       const stepsUsed = maxStep(result.events)
+      const turnFailure = liveTurnFailure(result.events)
+      if (turnFailure !== undefined) {
+        return { ok: false, error: turnFailure, stepsUsed, finalResponse: result.finalResponse }
+      }
       if (stepsUsed > task.constraints.maxSteps) {
         return {
           ok: false,
