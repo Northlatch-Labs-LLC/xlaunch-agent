@@ -1,0 +1,38 @@
+{
+  "name": "@xlaunch/llm-gemini",
+  "description": "The native Gemini generateContent LLM adapter: the gemini wire protocol to one Gemini-compatible endpoint, behind the Xlaunch LLM seam",
+  "version": "0.3.0-beta.1",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Northlatch-Labs-LLC/xlaunch-agent.git",
+    "directory": "packages/llm/llm-gemini"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "MIT",
+  "author": "Northlatch Labs LLC",
+  "peerDependencies": {
+    "@xlaunch/attachment": "workspace:^",
+    "@xlaunch/llm": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/attachment": "workspace:^",
+    "@xlaunch/llm": "workspace:^"
+  }
+}

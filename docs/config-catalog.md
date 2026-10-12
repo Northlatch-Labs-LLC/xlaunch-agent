@@ -881,7 +881,7 @@ export type GatewayProtocol = typeof PROTOCOLS[number]
 
 Depends on: [`RetryPolicyConfig`](../packages/llm/llm/src/index.ts)
 
-Source: [`packages/llm/llm-gateway/src/config.ts:144`](../packages/llm/llm-gateway/src/config.ts)
+Source: [`packages/llm/llm-gateway/src/config.ts:151`](../packages/llm/llm-gateway/src/config.ts)
 
 <a id="xlaunchllm-replay"></a>
 
@@ -2884,6 +2884,8 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 - `@xlaunch/hook-protocol` ([`packages/hooks/hook-protocol/src/index.ts`](../packages/hooks/hook-protocol/src/index.ts))
 - `@xlaunch/http-proxy` ([`packages/util/http-proxy/src/index.ts`](../packages/util/http-proxy/src/index.ts))
 - `@xlaunch/launch-environment` ([`packages/util/launch-environment/src/index.ts`](../packages/util/launch-environment/src/index.ts))
+- `@xlaunch/llm-anthropic` ([`packages/llm/llm-anthropic/src/index.ts`](../packages/llm/llm-anthropic/src/index.ts))
+- `@xlaunch/llm-gemini` ([`packages/llm/llm-gemini/src/index.ts`](../packages/llm/llm-gemini/src/index.ts))
 - `@xlaunch/llm-mock-server` ([`packages/test-support/llm-mock-server/src/index.ts`](../packages/test-support/llm-mock-server/src/index.ts))
 - `@xlaunch/loader-smoke` ([`packages/test-support/loader-smoke/src/index.ts`](../packages/test-support/loader-smoke/src/index.ts))
 - `@xlaunch/native-command` ([`packages/util/native-command/src/index.ts`](../packages/util/native-command/src/index.ts))

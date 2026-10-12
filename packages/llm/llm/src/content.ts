@@ -7,6 +7,29 @@ import type {
 } from '@xlaunch/attachment'
 import { assertNever } from '@xlaunch/util-values'
 
+/** Model-visible stand-in for media a provider slot cannot carry. */
+export const OMITTED_IMAGE_PLACEHOLDER = '[image omitted]'
+
+/**
+ * Flatten a block list to the plain text a provider slot that accepts only a
+ * string requires. Visible text is kept in order, nested tool results are
+ * flattened recursively, and an image contributes {@link OMITTED_IMAGE_PLACEHOLDER}
+ * so a slot that cannot carry it still says the media existed instead of
+ * dropping it silently. Reasoning is not model-visible and contributes nothing;
+ * files are projected to handle text in request assembly before any adapter runs.
+ * @param blocks - model-facing content blocks.
+ * @returns concatenated visible text.
+ */
+export function blocksToText(blocks: readonly ContentBlock[]): string {
+  let out = ''
+  for (const block of blocks) {
+    if (block.type === 'text') out += block.text
+    else if (block.type === 'tool-result') out += blocksToText(block.content)
+    else if (block.type === 'image') out += OMITTED_IMAGE_PLACEHOLDER
+  }
+  return out
+}
+
 /** Execution-world path that model tools can use to read one normalized attachment. */
 export interface ImageAttachmentAccess {
   /** Absolute path to immutable normalized bytes; callers must treat it as read-only. */

@@ -21,6 +21,12 @@
       "path": "../../llm/llm"
     },
     {
+      "path": "../../llm/llm-anthropic"
+    },
+    {
+      "path": "../../llm/llm-gemini"
+    },
+    {
       "path": "../../attachment/attachment"
     },
     {

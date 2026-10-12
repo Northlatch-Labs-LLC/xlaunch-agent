@@ -437,7 +437,13 @@
       "path": "./packages/code-runtime/code-runtime-worker-thread"
     },
     {
+      "path": "./packages/llm/llm-anthropic"
+    },
+    {
       "path": "./packages/llm/llm-gateway"
+    },
+    {
+      "path": "./packages/llm/llm-gemini"
     },
     {
       "path": "./packages/shell/bash-local"

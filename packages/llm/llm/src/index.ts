@@ -13,7 +13,6 @@ import type {
   GenerateOptions,
   LlmConfigurableProvider,
   LlmDiscoveredModel,
-  LlmFailure,
   LlmImageRequestPricing,
   LlmModelContext,
   LlmModelDiscoveryRequest,
@@ -25,17 +24,18 @@ import type {
 } from './types.ts'
 import { freezeMessage, type Message } from './message.ts'
 import { resolveRetryPolicy } from './retry-policy.ts'
-import type { ResolvedRetryPolicy } from './retry-policy.ts'
-import type { ProviderRequestId } from './brand.ts'
+import type { ResolvedRetryPolicy, RetryPolicyConfig } from './retry-policy.ts'
 import { callConfigEquals } from './call-config.ts'
 import type { LlmCallConfig, LlmCallConfigAdapterDefaults } from './call-config.ts'
-import { HarnessError, INVALID_CREDENTIAL_CODE } from './error.ts'
+import { INVALID_CREDENTIAL_CODE } from './error.ts'
+import { LlmError } from './llm-error.ts'
 import { normalizeLlmFailure } from './adapter-failure.ts'
 import { normalizeApiKey } from './api-key.ts'
 import {
   contentHasFile, contentHasImage, fileHandleText, projectFilesToText, projectImagesForTextModel,
 } from './content.ts'
-import type { FileAttachmentRef } from '@xlaunch/attachment'
+import type { AttachmentStore, FileAttachmentRef } from '@xlaunch/attachment'
+import { providerInfoFor, routeRetryPolicy } from './adapter-transport.ts'
 
 export * from './attribution.ts'
 export * from './brand.ts'
@@ -43,6 +43,9 @@ export * from './error.ts'
 export * from './api-key.ts'
 export * from './types.ts'
 export * from './content.ts'
+export * from './adapter-transport.ts'
+export { LlmError } from './llm-error.ts'
+export type { LlmErrorOptions } from './llm-error.ts'
 export * from './assistant-stream.ts'
 export * from './message.ts'
 export * from './retry-policy.ts'
@@ -70,56 +73,6 @@ declare module '@xlaunch/cordis' {
      */
     'llm/stream'(this: LlmRuntime, options: GenerateOptions, next: () => AsyncIterable<StreamChunk>): AsyncIterable<StreamChunk>
 
-  }
-}
-
-/** Structured provider facts and cause accepted by {@link LlmError}. */
-export interface LlmErrorOptions extends ErrorOptions {
-  /** Valid HTTP status observed at the provider boundary. */
-  status?: number
-  /** Positive finite provider-requested delay in milliseconds. */
-  providerRetryAfterMs?: number
-  /** Non-empty opaque provider request id. */
-  requestId?: ProviderRequestId
-}
-
-/**
- * Typed error for LLM-related failures. Extends {@link HarnessError}, so the
- * `code` string (e.g. `AUTH`, `RATE_LIMIT`, `NO_ADAPTER`) is shared taxonomy.
- */
-export class LlmError extends HarnessError {
-  /** Serializable facts retained beside this live Error. */
-  readonly failure: LlmFailure
-
-  /**
-   * @param message - non-empty human-readable failure summary.
-   * @param code - non-empty stable provider-neutral machine code.
-   * @param options - optional cause and validated serializable provider facts.
-   */
-  constructor(message: string, code: string, options?: LlmErrorOptions) {
-    if (typeof message !== 'string' || message.length === 0) throw new Error('LlmError message must be a non-empty string')
-    if (typeof code !== 'string' || code.length === 0) throw new Error('LlmError code must be a non-empty string')
-    if (options?.status !== undefined
-      && (!Number.isInteger(options.status) || options.status < 100 || options.status > 599)) {
-      throw new Error('LlmError status must be an integer from 100 through 599')
-    }
-    if (options?.providerRetryAfterMs !== undefined
-      && (!Number.isFinite(options.providerRetryAfterMs) || options.providerRetryAfterMs <= 0)) {
-      throw new Error('LlmError providerRetryAfterMs must be a positive finite number')
-    }
-    if (options?.requestId !== undefined
-      && (typeof options.requestId !== 'string' || options.requestId.length === 0)) {
-      throw new Error('LlmError requestId must be a non-empty string')
-    }
-    super(message, code, options)
-    this.name = 'LlmError'
-    this.failure = Object.freeze({
-      message,
-      code,
-      ...options?.status === undefined ? {} : { status: options.status },
-      ...options?.providerRetryAfterMs === undefined ? {} : { providerRetryAfterMs: options.providerRetryAfterMs },
-      ...options?.requestId === undefined ? {} : { requestId: options.requestId },
-    })
   }
 }
 
@@ -276,6 +229,223 @@ export abstract class LlmAdapter {
    * @returns the chunk stream, obeying the adapter contract documented on `StreamChunk`.
    */
   abstract stream(options: GenerateOptions): AsyncIterable<StreamChunk>
+}
+
+/** The per-model fields every routed wire route declares for a model it serves. */
+export interface RoutedModelProfile {
+  /** Model id sent on the wire and shown in the picker. */
+  id: string
+  /** Human-readable name; the id stands in when absent. */
+  name?: string
+  /** Combined request and response capacity in tokens. */
+  contextWindow?: number
+  /** Per-request output cap applied when a caller names none. */
+  maxTokens?: number
+  /** Accepted request modalities. */
+  input?: ('text' | 'image')[]
+}
+
+/** The route fields every routed wire adapter reads from its owner's configuration. */
+export interface RoutedWireRoute {
+  /** Endpoint base address, ending at the protocol's version segment. */
+  baseURL: string
+  /** Route name shown in selectors; the route id stands in when absent. */
+  displayName?: string
+  /** Extra headers merged into every request. */
+  headers?: Record<string, string>
+  /** Whole-request deadline in milliseconds. */
+  timeoutMs: number
+  /** Declared models, in picker order. */
+  models?: readonly RoutedModelProfile[]
+  /** Retry policy this route owns; the registry captures it at registration. */
+  retryPolicy?: RetryPolicyConfig
+}
+
+/** The endpoint facts one dispatch reads from its route, handed to the stream translation. */
+export interface RoutedWireEndpoint {
+  /** Endpoint base address, ending at the protocol's version segment. */
+  baseURL: string
+  /** Extra headers merged into every request. */
+  headers?: Record<string, string>
+  /** Whole-request deadline in milliseconds. */
+  timeoutMs: number
+}
+
+/** Everything a routed wire adapter reads at dispatch time, never captured at construction. */
+export interface RoutedWireDeps<Route extends RoutedWireRoute> {
+  /**
+   * The route this id currently resolves to, or undefined when the owner no
+   * longer declares it. Re-read per operation so configuration edits land
+   * without a restart.
+   */
+  route: (provider: string) => Route | undefined
+  /**
+   * Resolve the credential this route references. A route that references
+   * none resolves to undefined, and the request carries no key header.
+   */
+  resolveApiKey: (provider: string) => Promise<string | undefined>
+  /** The attachment store, when one is mounted; absent means images cannot be sent. */
+  attachments: () => AttachmentStore | undefined
+}
+
+/** The capacities a routed wire applies when a model profile declares none. */
+export interface RoutedWireDefaults {
+  /** Request modalities applied to a model whose declared list is absent or empty. */
+  input: ('text' | 'image')[]
+  /** Combined request and response capacity in tokens. */
+  contextWindow: number
+  /** Per-request output cap applied when a caller names none. */
+  maxTokens: number
+}
+
+/** One stream translation behind a routed wire adapter, uniform across protocols. */
+export type WireStreamCall = (
+  options: GenerateOptions,
+  endpoint: RoutedWireEndpoint,
+  apiKey: string | undefined,
+  attachments: () => AttachmentStore | undefined,
+  profile: RoutedModelProfile | undefined,
+) => AsyncGenerator<StreamChunk>
+
+/**
+ * Resolve metadata for one exact model of a routed wire route. An id the
+ * route does not declare still resolves, because the endpoint may serve
+ * models the route was never told about. A declared modality list that is
+ * empty resolves to the defaults too, because the gateway's settings schema
+ * materializes an absent `input` array as empty rather than absent.
+ * @param provider - the registered route.
+ * @param model - the exact model id.
+ * @param profile - the declared model profile, when the model is a declared one.
+ * @param defaults - the capacities applied when the profile declares none.
+ * @returns resolved model metadata.
+ */
+export function resolveRoutedModel(
+  provider: string,
+  model: string,
+  profile: RoutedModelProfile | undefined,
+  defaults: RoutedWireDefaults,
+): LlmResolvedModelInfo {
+  if (profile === undefined) return { provider, id: model, name: model }
+  return {
+    provider,
+    id: profile.id,
+    name: profile.name ?? profile.id,
+    inputModalities: profile.input === undefined || profile.input.length === 0
+      ? defaults.input
+      : profile.input,
+    context: { contextWindow: profile.contextWindow ?? defaults.contextWindow },
+    defaultMaxTokens: profile.maxTokens ?? defaults.maxTokens,
+  }
+}
+
+/**
+ * The adapter shell every native provider wire shares: one protocol, as many
+ * registered routes as its owner declares. Route resolution, display
+ * metadata, retry-policy capture, model listing and resolution, and dispatch
+ * are identical across such adapters modulo their route type, default
+ * capacities, and stream translation, so they live here once; a provider
+ * package declares those three and gets a full {@link LlmAdapter}.
+ */
+export class RoutedWireAdapter<Route extends RoutedWireRoute> extends LlmAdapter {
+  /**
+   * @param deps - dispatch-time dependencies, re-read per operation.
+   * @param wiring - the protocol's identity within the adapter: its retry-policy
+   *   path prefix, its default capacities, and its stream translation.
+   */
+  constructor(
+    private readonly deps: RoutedWireDeps<Route>,
+    private readonly wiring: {
+      /** Registry path prefix of the route-owned retry policy. */
+      policyPath: string
+      /** Capacities applied when a model profile declares none. */
+      defaults: RoutedWireDefaults
+      /** The protocol's stream translation. */
+      streamCall: WireStreamCall
+    },
+  ) {
+    super()
+  }
+
+  /**
+   * The route this id resolves to, refusing when the owner no longer declares
+   * it. The registry releases a withdrawn route before a new request can name
+   * it, so reaching this refusal means a request already in flight outlived
+   * its profile; failing it by name beats dispatching it at whatever address
+   * happens to be left.
+   * @param provider - the registered route.
+   * @returns the resolved route.
+   */
+  protected routeOf(provider: string): Route {
+    const route = this.deps.route(provider)
+    if (route === undefined) {
+      throw new LlmError(`no route named "${provider}" is configured`, 'INVALID_REQUEST')
+    }
+    return route
+  }
+
+  /**
+   * Describe one route this adapter owns.
+   * @param provider - the registered route.
+   * @returns display metadata carrying the configured name.
+   */
+  override providerInfo(provider: string): LlmProviderInfo {
+    return providerInfoFor(this.deps.route(provider), provider)
+  }
+
+  /**
+   * Return the retry policy this route declares.
+   * @param provider - the registered route.
+   * @returns the resolved policy, or undefined to use the registry defaults.
+   */
+  override providerRetryPolicy(provider: string): ResolvedRetryPolicy | undefined {
+    return routeRetryPolicy(this.deps.route(provider), `${this.wiring.policyPath}.${provider}.retryPolicy`)
+  }
+
+  /**
+   * List the models the configuration declares.
+   * @param provider - the registered route.
+   * @returns the declared models in configured order.
+   */
+  override listModels(provider: string): Promise<readonly LlmModelInfo[]> {
+    return Promise.resolve(this.routeOf(provider).models?.map(model => ({
+      provider,
+      id: model.id,
+      name: model.name ?? model.id,
+      inputModalities: model.input === undefined || model.input.length === 0
+        ? this.wiring.defaults.input
+        : model.input,
+    })) ?? [])
+  }
+
+  /**
+   * Resolve metadata for one exact model. See {@link resolveRoutedModel}
+   * for the metadata rules.
+   * @param provider - the registered route.
+   * @param model - the exact model id.
+   * @returns resolved model metadata.
+   */
+  override resolveModel(provider: string, model: string): Promise<LlmResolvedModelInfo> {
+    const profile = this.routeOf(provider).models?.find(entry => entry.id === model)
+    return Promise.resolve(resolveRoutedModel(provider, model, profile, this.wiring.defaults))
+  }
+
+  /**
+   * Dispatch one call to the route the request names and translate its stream
+   * with the protocol's own translation.
+   * @param options - the assembled request.
+   * @returns the harness chunk stream.
+   */
+  override async *stream(options: GenerateOptions): AsyncIterable<StreamChunk> {
+    const route = this.routeOf(options.provider)
+    const profile = route.models?.find(entry => entry.id === options.model)
+    const apiKey = await this.deps.resolveApiKey(options.provider)
+    const endpoint: RoutedWireEndpoint = {
+      baseURL: route.baseURL,
+      ...route.headers === undefined ? {} : { headers: route.headers },
+      timeoutMs: route.timeoutMs,
+    }
+    yield* this.wiring.streamCall(options, endpoint, apiKey, this.deps.attachments, profile)
+  }
 }
 
 /**

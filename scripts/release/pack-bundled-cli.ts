@@ -162,8 +162,9 @@ function stageBundle(options: { from: string; payload: string }): { stage: strin
     if (member === selfShortName) continue
     if (!existsSync(join(options.from, `xlaunch-${member}-${manifest.version}.tgz`))) continue
     const pkg = readManifest(familyDir, member)
-    const memberVersion = typeof pkg?.version === 'string' ? pkg.version : 'none'
-    if (memberVersion !== manifest.version) stale.push(`@xlaunch/${member}@${memberVersion}`)
+    if (pkg?.version !== manifest.version) {
+      stale.push(`@xlaunch/${member}@${typeof pkg?.version === 'string' ? pkg.version : 'none'}`)
+    }
   }
   if (stale.length > 0) {
     throw new Error(`payload closure is stale (${stale.length} members not at ${manifest.version}, e.g. ${stale.slice(0, 3).join(', ')}); run apps/desktop: npm run payload first`)

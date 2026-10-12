@@ -72,11 +72,16 @@ describe('official browser-brand plugin', () => {
   })
 
   it('draws the mark and the word apart, so no surface carries two Xs', () => {
-    // The name seat is readable text, deliberately not a drawing: the live
-    // block word would put an illegible second X beside the mark's own.
+    // jsdom has no 2D context, so each seat renders its still artwork: the
+    // same geometry the canvas takes over. The sidebar word is the readable
+    // product name — a person reads "Xlaunch" where the product names
+    // itself — so it carries no drawing at all, and the X appears only once.
     const name = render(<OfficialBrandName />)
     expect(name.container.querySelector('svg')).toBeNull()
     expect(name.container.textContent).toBe('Xlaunch')
+    // The word ink, #e4ece8 on a dark surface; jsdom keeps the light-dark form.
+    expect(name.container.firstElementChild?.getAttribute('style'))
+      .toContain('light-dark(rgb(10, 15, 12), rgb(228, 236, 232))')
     name.unmount()
 
     // jsdom has no 2D context, so the mark renders its still artwork: the
