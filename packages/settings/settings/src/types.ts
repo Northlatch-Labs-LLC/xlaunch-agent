@@ -56,7 +56,12 @@ export interface SettingsNamespaceView {
 /**
  * One path-addressed edit carried by a remote settings write. `set` writes the
  * value at the path, creating intermediate objects; `unset` removes it. The
- * empty path addresses the section root.
+ * empty path addresses the section root. A decimal segment names one element
+ * of an array value (`['servers', '0', 'enabled']`), so a caller holding a
+ * redacted view edits a list per element instead of restating elements whose
+ * secret fields the view withheld: `unset` splices the element out and later
+ * ones shift down, `set` at the end appends, and `set` past the end or a
+ * non-index segment into a list is refused.
  */
 export type SettingsPathOpView =
   | { op: 'set'; path: string[]; value: JsonValue }

@@ -1,6 +1,7 @@
 /** The section controller: the status read, the list writes, and the toggle. */
 
 import { describe, expect, it, vi } from 'vitest'
+import type { SettingsPathOpView } from '@xlaunch/api-remotes/client'
 import type {
   SettingsScope, SettingsScopeSnapshot, SettingsWriteOutcome,
 } from '@xlaunch/client-ui-settings/client'
@@ -15,19 +16,21 @@ function stdio(serverName = 'a'): McpServerConnection {
 }
 
 interface ScopeOptions {
-  user?: McpServersSettings
+  user?: unknown
   value?: McpServersSettings
   status?: SettingsScopeSnapshot<McpServersSettings>['status']
   writable?: boolean
 }
 
 /**
- * A settings scope fake whose writes land on the user layer and answer
- * `committed` (or answer `refused` without landing, for the refused paths).
+ * A settings scope fake whose recorded mutations answer `committed` (or answer
+ * `refused` without landing, for the refused paths). The user layer it starts
+ * from is spelled `unknown`: a real wire view withholds whole entries, so the
+ * controller must treat it as opaque data addressed by index.
  */
 function fakeScope(options: ScopeOptions & { outcome?: SettingsWriteOutcome } = {}): {
   scope: SettingsScope<McpServersSettings>
-  writes: Array<{ field: string; value: unknown }>
+  mutations: SettingsPathOpView[][]
   publish: () => void
 } {
   const snapshot: SettingsScopeSnapshot<McpServersSettings> = {
@@ -41,24 +44,22 @@ function fakeScope(options: ScopeOptions & { outcome?: SettingsWriteOutcome } = 
   }
   const current = snapshot
   const listeners = new Set<() => void>()
-  const writes: Array<{ field: string; value: unknown }> = []
+  const mutations: SettingsPathOpView[][] = []
   const scope: SettingsScope<McpServersSettings> = {
     getSnapshot: () => current,
     subscribe: (listener) => {
       listeners.add(listener)
       return () => { listeners.delete(listener) }
     },
-    mutate: vi.fn(() => Promise.resolve({ kind: 'committed' } as const)),
-    set: (field, value) => {
-      writes.push({ field, value })
+    mutate: vi.fn((written: readonly SettingsPathOpView[]) => {
+      mutations.push([...written])
       if (options.outcome !== undefined) return Promise.resolve(options.outcome)
-      current.user = { servers: value as McpServerConnection[] }
-      for (const listener of [...listeners]) listener()
       return Promise.resolve({ kind: 'committed' } as const)
-    },
+    }),
+    set: vi.fn(() => Promise.resolve({ kind: 'committed' } as const)),
     unset: vi.fn(() => Promise.resolve({ kind: 'committed' } as const)),
   }
-  return { scope, writes, publish: () => { for (const listener of [...listeners]) listener() } }
+  return { scope, mutations, publish: () => { for (const listener of [...listeners]) listener() } }
 }
 
 /** A controller over a fake scope whose status read answers from a mutable cell. */
@@ -151,20 +152,26 @@ describe('McpServersSettingsController', () => {
     controller.dispose()
   })
 
-  it('adds an enabled entry by writing the whole user list', async () => {
+  it('adds an entry by appending one list element, restating no stored entry', async () => {
     const existing: McpServersSettings = { servers: [{ enabled: true, connection: stdio() }] }
-    const { scope, writes } = fakeScope({ user: existing, value: existing })
+    const { scope, mutations } = fakeScope({ user: existing, value: existing })
     const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
     await controller.add({ transport: 'streamable-http', serverName: 'b', url: 'http://x/mcp' })
-    expect(writes).toEqual([{
-      field: 'servers',
-      value: [
-        { enabled: true, connection: stdio() },
-        { enabled: true, connection: { transport: 'streamable-http', serverName: 'b', url: 'http://x/mcp' } },
-      ],
-    }])
+    expect(mutations).toEqual([[
+      { op: 'set', path: ['servers', '1'], value: { enabled: true, connection: { transport: 'streamable-http', serverName: 'b', url: 'http://x/mcp' } } },
+    ]])
     expect(controller.state.getSnapshot().writeProblem).toBeUndefined()
     expect(await controller.add({ transport: 'streamable-http', serverName: 'c', url: 'http://y/mcp' })).toBe(true)
+    controller.dispose()
+  })
+
+  it('appends the first entry of a section the user layer does not store yet', async () => {
+    const { scope, mutations } = fakeScope({ value: { servers: [] } })
+    const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
+    expect(await controller.add(stdio())).toBe(true)
+    expect(mutations).toEqual([[
+      { op: 'set', path: ['servers', '0'], value: { enabled: true, connection: stdio() } },
+    ]])
     controller.dispose()
   })
 
@@ -172,13 +179,12 @@ describe('McpServersSettingsController', () => {
     // The original entry survives a refused write, so post-write document
     // state can never testify that the add was refused; the outcome does.
     const existing: McpServersSettings = { servers: [{ enabled: true, connection: stdio('kept') }] }
-    const { scope, writes } = fakeScope({ user: existing, value: existing, outcome: { kind: 'refused', message: 'not serviceable' } })
+    const { scope, mutations } = fakeScope({ user: existing, value: existing, outcome: { kind: 'refused', message: 'not serviceable' } })
     const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
     expect(await controller.add(stdio('dup'))).toBe(false)
-    expect(writes).toEqual([{
-      field: 'servers',
-      value: [{ enabled: true, connection: stdio('kept') }, { enabled: true, connection: stdio('dup') }],
-    }])
+    expect(mutations).toEqual([[
+      { op: 'set', path: ['servers', '1'], value: { enabled: true, connection: stdio('dup') } },
+    ]])
     expect(controller.state.getSnapshot().writeProblem).toEqual({ kind: 'refused', action: 'add', name: 'dup' })
     controller.dispose()
   })
@@ -197,7 +203,7 @@ describe('McpServersSettingsController', () => {
 
   it('blames a transport failure, never the server the write named', async () => {
     const { scope } = fakeScope({ user: { servers: [] } })
-    scope.set = () => Promise.reject(new Error('host gone'))
+    scope.mutate = () => Promise.reject(new Error('host gone'))
     const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
     expect(await controller.add(stdio('dup'))).toBe(false)
     expect(controller.state.getSnapshot().writeProblem).toEqual({ kind: 'failed', message: 'Error: host gone' })
@@ -215,13 +221,13 @@ describe('McpServersSettingsController', () => {
 
   it('reports a stale write as a conflict and a standing write clears the last problem', async () => {
     const existing: McpServersSettings = { servers: [{ enabled: true, connection: stdio('a') }] }
-    const { scope, writes } = fakeScope({ user: existing, value: existing, outcome: { kind: 'conflict', message: 'moved on' } })
+    const { scope, mutations } = fakeScope({ user: existing, value: existing, outcome: { kind: 'conflict', message: 'moved on' } })
     const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
     expect(await controller.add(stdio('b'))).toBe(false)
     expect(controller.state.getSnapshot().writeProblem).toEqual({ kind: 'conflict', message: 'moved on' })
     // The next committed write clears the problem.
-    scope.set = (field, value) => {
-      writes.push({ field, value })
+    scope.mutate = (ops) => {
+      mutations.push([...ops])
       return Promise.resolve({ kind: 'committed' })
     }
     expect(await controller.add(stdio('c'))).toBe(true)
@@ -229,47 +235,85 @@ describe('McpServersSettingsController', () => {
     controller.dispose()
   })
 
-  it('removes one server by name and leaves the rest', async () => {
+  it('removes one server by splicing its element out, restating no other entry', async () => {
     const existing: McpServersSettings = {
       servers: [{ enabled: true, connection: stdio('a') }, { enabled: false, connection: stdio('b') }],
     }
-    const { scope, writes } = fakeScope({ user: existing, value: existing })
+    const { scope, mutations } = fakeScope({ user: existing, value: existing })
     const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
     await controller.remove('a')
-    expect(writes).toEqual([{ field: 'servers', value: [{ enabled: false, connection: stdio('b') }] }])
+    expect(mutations).toEqual([[{ op: 'unset', path: ['servers', '0'] }]])
     controller.dispose()
   })
 
-  it('toggles one entry without disturbing the others', async () => {
+  it('answers true for removing a server the section does not hold, without a write', async () => {
+    const { scope, mutations } = fakeScope({ user: { servers: [] }, value: { servers: [] } })
+    const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
+    expect(await controller.remove('nobody')).toBe(true)
+    expect(mutations).toEqual([])
+    controller.dispose()
+  })
+
+  it('toggles one entry by setting its enabled field per index', async () => {
     const existing: McpServersSettings = {
       servers: [
         { enabled: true, connection: stdio('a') },
         { connection: { transport: 'streamable-http', serverName: 'b', url: 'http://x/mcp' } },
       ],
     }
-    const { scope, writes } = fakeScope({ user: existing, value: existing })
+    const { scope, mutations } = fakeScope({ user: existing, value: existing })
     const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
     await controller.setEnabled('a', false)
-    expect(writes).toEqual([{
-      field: 'servers',
-      value: [
-        { enabled: false, connection: stdio('a') },
-        { connection: { transport: 'streamable-http', serverName: 'b', url: 'http://x/mcp' } },
-      ],
-    }])
+    expect(mutations).toEqual([[{ op: 'set', path: ['servers', '0', 'enabled'], value: false }]])
     await controller.setEnabled('a', true)
-    const secondWrite = writes[1]!.value as NonNullable<McpServersSettings['servers']>
-    expect(secondWrite[0]).toEqual({ enabled: true, connection: stdio('a') })
+    expect(mutations[1]).toEqual([{ op: 'set', path: ['servers', '0', 'enabled'], value: true }])
+    controller.dispose()
+  })
+
+  it('refuses to rewrite an entry whose stored form the wire view withholds whole', async () => {
+    // A section stored before the enabled/connection wrapper redacts to a
+    // null slot; restating it would destroy the connection values the page
+    // never received, so the toggle reports the remedy instead of writing.
+    const user = { servers: [null, { enabled: false, connection: stdio('b') }] } as unknown as McpServersSettings
+    const value: McpServersSettings = {
+      servers: [
+        { enabled: true, connection: { transport: 'stdio', serverName: 'a', command: 'run-a' } },
+        { enabled: false, connection: stdio('b') },
+      ],
+    }
+    const { scope, mutations } = fakeScope({ user, value })
+    const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
+    expect(await controller.setEnabled('a', false)).toBe(false)
+    expect(mutations).toEqual([])
+    expect(controller.state.getSnapshot().writeProblem).toEqual({
+      kind: 'failed',
+      message: '"a" is stored in a format this page cannot rewrite; remove it and add it again to change its toggle',
+    })
+    // Removal still works: the index alone addresses the element.
+    expect(await controller.remove('a')).toBe(true)
+    expect(mutations).toEqual([[{ op: 'unset', path: ['servers', '0'] }]])
+    controller.dispose()
+  })
+
+  it('reports a toggle naming an unknown server as a failure, without a write', async () => {
+    const { scope, mutations } = fakeScope({ user: { servers: [] }, value: { servers: [] } })
+    const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
+    expect(await controller.setEnabled('nobody', false)).toBe(false)
+    expect(mutations).toEqual([])
+    expect(controller.state.getSnapshot().writeProblem).toEqual({
+      kind: 'failed',
+      message: 'no configured server named "nobody" stands in the section',
+    })
     controller.dispose()
   })
 
   it('serializes writes and drops the ones queued while one is in flight', async () => {
     let release: () => void = () => {}
-    const { scope, writes } = fakeScope({ user: { servers: [] } })
+    const { scope, mutations } = fakeScope({ user: { servers: [] } })
     const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
     const gate = new Promise<void>((resolve) => { release = resolve })
-    scope.set = (field, value) => {
-      writes.push({ field, value })
+    scope.mutate = (ops) => {
+      mutations.push([...ops])
       return gate.then(() => ({ kind: 'committed' }) as const)
     }
     const first = controller.add(stdio('first'))
@@ -279,33 +323,10 @@ describe('McpServersSettingsController', () => {
     expect(await first).toBe(true)
     // The dropped write answers false and leaves the problem state alone.
     expect(await second).toBe(false)
-    expect(writes).toHaveLength(1)
+    expect(mutations).toHaveLength(1)
     expect(controller.state.getSnapshot().writeProblem).toBeUndefined()
     await controller.add(stdio('third'))
-    expect(writes).toHaveLength(2)
-    controller.dispose()
-  })
-
-  it('wraps the bare entries of a pre-wrapper document when writing over them', async () => {
-    // 0.2.0-beta.3 stored each server as a bare connection; the Host's schema
-    // normalizes those on read, and a write over the user layer must store the
-    // wrapped shape rather than crash on the missing `connection`.
-    const legacyUser = {
-      servers: [
-        { transport: 'stdio', serverName: 'a', command: 'run-a' },
-        { enabled: false, connection: stdio('b') },
-      ],
-    } as unknown as McpServersSettings
-    const { scope, writes } = fakeScope({ user: legacyUser, value: { servers: [] } })
-    const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
-    await controller.setEnabled('a', false)
-    expect(writes).toEqual([{
-      field: 'servers',
-      value: [
-        { enabled: false, connection: { transport: 'stdio', serverName: 'a', command: 'run-a' } },
-        { enabled: false, connection: stdio('b') },
-      ],
-    }])
+    expect(mutations).toHaveLength(2)
     controller.dispose()
   })
 

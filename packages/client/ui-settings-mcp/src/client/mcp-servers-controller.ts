@@ -13,6 +13,10 @@
 import type { HostObservable } from '@xlaunch/client-ui-slots'
 import type { SettingsScope } from '@xlaunch/client-ui-settings/client'
 import type { McpServerValue } from '@xlaunch/mcp-servers/types'
+import {
+  appendServerOp, removeServerOp, serverIndex, toggleServerOp,
+  type McpServerConnection, type SectionOp,
+} from './section-ops.ts'
 
 /**
  * Namespace of the managed MCP servers. Spelled here rather than imported: a
@@ -21,22 +25,8 @@ import type { McpServerValue } from '@xlaunch/mcp-servers/types'
  */
 export const MCP_SERVERS_NS = 'mcp-servers'
 
-/** One server connection as the settings document stores it; the Host fills every omitted default. */
-export type McpServerConnection =
-  | {
-    transport: 'stdio'
-    serverName: string
-    command: string
-    args?: string[]
-    env?: Record<string, string>
-    cwd?: string
-  }
-  | {
-    transport: 'streamable-http'
-    serverName: string
-    url: string
-    headers?: Record<string, string>
-  }
+/** One server connection as the settings document stores it; see {@link McpServerConnection}. */
+export type { McpServerConnection } from './section-ops.ts'
 
 /** One server entry as the settings document stores it; an omitted `enabled` means on. */
 export interface McpServerEntry {
@@ -128,37 +118,55 @@ export class McpServersSettingsController {
   }
 
   /**
-   * Add one server to the list, enabled.
+   * Add one server to the list, enabled. The write appends one element at the
+   * end of the stored list and restates no other entry, so the credentials a
+   * redacted view withheld from this page cannot be destroyed by it.
    * @param entry - the server as the form built it.
    * @returns whether the Host kept the write.
    */
   async add(entry: McpServerConnection): Promise<boolean> {
-    return this.write([...this.entries(), { enabled: true, connection: entry }], { action: 'add', name: entry.serverName })
+    const stored = this.storedServers()
+    return this.write([appendServerOp(stored?.length ?? 0, entry)], { action: 'add', name: entry.serverName })
   }
 
   /**
-   * Remove one server from the list; the Host disposes it and unregisters its tools.
+   * Remove one server from the list; the Host disposes it and unregisters its
+   * tools. The write splices one element out by index and shifts the rest, so
+   * no other entry is restated.
    * @param serverName - the server's namespace.
-   * @returns whether the Host kept the write.
+   * @returns whether the list now lacks the server; a server that is already
+   *   absent answers `true` without a write.
    */
   async remove(serverName: string): Promise<boolean> {
-    return this.write(
-      this.entries().filter(entry => entry.connection.serverName !== serverName),
-      { action: 'remove', name: serverName },
-    )
+    const index = this.indexOf(serverName)
+    if (index === undefined) return true
+    return this.write([removeServerOp(index)], { action: 'remove', name: serverName })
   }
 
   /**
    * Toggle one server without touching its connection; the Host mounts or
-   * disposes it accordingly.
+   * disposes it accordingly. The write sets the entry's `enabled` field per
+   * index, so the entry's env and header values — which a redacted view never
+   * delivered to this page — stay exactly as stored. An entry whose stored
+   * form the view withheld whole (a document section from before the
+   * `enabled`/`connection` wrapper) cannot be rewritten this way: the page
+   * reports a failure naming the remedy instead of restating the entry and
+   * destroying what it cannot see.
    * @param serverName - the server's namespace.
    * @param enabled - whether the server mounts.
    * @returns whether the Host kept the write.
    */
   async setEnabled(serverName: string, enabled: boolean): Promise<boolean> {
+    const index = this.indexOf(serverName)
+    if (index === undefined) {
+      return this.fail(`no configured server named "${serverName}" stands in the section`)
+    }
+    const slot = this.storedServers()?.[index]
+    if (slot === null || slot === undefined) {
+      return this.fail(`"${serverName}" is stored in a format this page cannot rewrite; remove it and add it again to change its toggle`)
+    }
     return this.write(
-      this.entries().map(entry =>
-        entry.connection.serverName === serverName ? { ...entry, enabled } : entry),
+      [toggleServerOp(index, enabled)],
       { action: 'toggle', name: serverName },
     )
   }
@@ -170,33 +178,48 @@ export class McpServersSettingsController {
   }
 
   /**
-   * The list as the user wrote it. The user layer is read rather than the
-   * resolved section so a write never turns the Host's defaults into stored
-   * overrides. A document stored by a release before the `enabled`/`connection`
-   * wrapper holds bare connections; they are wrapped the same way the Host's
-   * schema wraps them, so the next write upgrades them in place.
+   * The stored list, addressed by every write. The raw user layer is read
+   * rather than the resolved section so a write never turns the Host's
+   * defaults into stored overrides. Redacted views keep an entry's position
+   * but can withhold its stored form whole (a legacy bare connection arrives
+   * as `null` after the wire's JSON round-trip); writes address such entries
+   * by index alone and never restate them.
    */
-  private entries(): McpServerEntry[] {
+  private storedServers(): readonly unknown[] | undefined {
     const user = this.sources.scope.getSnapshot().user as McpServersSettings | undefined
-    return [...user?.servers ?? []].map((entry) => {
-      if ('connection' in entry) return entry
-      return { enabled: true, connection: entry }
-    })
+    return user?.servers
   }
 
   /**
-   * Write the next list and report whether the Host kept it. The write's own
+   * The position of one server in the stored list. The resolved section is
+   * the index source because redaction withholds a legacy entry's user-layer
+   * form but keeps the resolved entry's name, and resolution preserves the
+   * stored order and length.
+   */
+  private indexOf(serverName: string): number | undefined {
+    return serverIndex(this.sources.scope.getSnapshot().value?.servers ?? [], serverName)
+  }
+
+  /** Report a failure this page raised itself, before any write left it. */
+  private fail(message: string): false {
+    this.writeProblem = { kind: 'failed', message }
+    this.publish()
+    return false
+  }
+
+  /**
+   * Write the ops and report whether the Host kept them. The write's own
    * outcome is the only rejection signal: what the user layer holds after a
    * refused write is the survivor, never a confirmation. A transport failure
    * blames the connection, not the server the write named.
    */
-  private async write(next: McpServerEntry[], action: { action: 'add' | 'remove' | 'toggle'; name: string }): Promise<boolean> {
+  private async write(ops: SectionOp[], action: { action: 'add' | 'remove' | 'toggle'; name: string }): Promise<boolean> {
     if (this.saving) return false
     this.saving = true
     this.writeProblem = undefined
     this.publish()
     try {
-      const outcome = await this.sources.scope.set('servers', next)
+      const outcome = await this.sources.scope.mutate(ops)
       if (outcome.kind === 'committed') return true
       this.writeProblem = outcome.kind === 'refused'
         ? { kind: 'refused', action: action.action, name: action.name }

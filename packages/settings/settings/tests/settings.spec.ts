@@ -919,6 +919,85 @@ describe('mutate (path-addressed writes)', () => {
     await expect(ctx.settings.mutate(KEYED, [{ op: 'set', path: ['baseURL'], value: new Date() }]))
       .rejects.toThrow(/must contain only JSON-compatible data/)
   })
+
+  describe('list elements (decimal path segments)', () => {
+    interface ListedConfig {
+      servers: Array<{ enabled: boolean; env: Record<string, string> }>
+    }
+
+    const ListSchema: z<ListedConfig> = z.object({
+      servers: z.array(z.object({
+        enabled: z.boolean().default(true),
+        env: z.dict(z.string().role('secret')),
+      })).default([]),
+    })
+
+    const LISTED = 'listed'
+
+    async function listed(doc: Record<string, unknown>) {
+      const ctx = new Context()
+      await ctx.plugin(BareProvider, { doc })
+      ctx.settings.register(LISTED, ListSchema)
+      return ctx
+    }
+
+    it('sets one field of one element, keeping the secret siblings it never names', async () => {
+      // The data-loss shape this exists to prevent: a configuration UI reads
+      // the REDACTED descriptor (no env values), and a write that restated the
+      // element would store empty maps over them. Addressing the element by
+      // index and the field by name cannot.
+      const ctx = await listed({ listed: { servers: [
+        { enabled: true, env: { TOKEN: 'sk-stored' } },
+        { enabled: false, env: { OTHER: 'sk-other' } },
+      ] } })
+      await ctx.settings.mutate(LISTED, [{ op: 'set', path: ['servers', '0', 'enabled'], value: false }])
+      expect(ctx.settings.describe().find(d => d.ns === LISTED)!.user)
+        .toEqual({ servers: [
+          { enabled: false, env: { TOKEN: 'sk-stored' } },
+          { enabled: false, env: { OTHER: 'sk-other' } },
+        ] })
+    })
+
+    it('splices one element out and shifts the rest down', async () => {
+      const ctx = await listed({ listed: { servers: [
+        { enabled: true, env: { TOKEN: 'sk-stored' } },
+        { enabled: false, env: { OTHER: 'sk-other' } },
+      ] } })
+      await ctx.settings.mutate(LISTED, [{ op: 'unset', path: ['servers', '0'] }])
+      expect(ctx.settings.describe().find(d => d.ns === LISTED)!.user)
+        .toEqual({ servers: [{ enabled: false, env: { OTHER: 'sk-other' } }] })
+    })
+
+    it('appends by setting the index at the end, creating the list when absent', async () => {
+      const ctx = await listed({})
+      await ctx.settings.mutate(LISTED, [{ op: 'set', path: ['servers', '0'], value: { enabled: true, env: { TOKEN: 'sk-new' } } }])
+      expect(ctx.settings.describe().find(d => d.ns === LISTED)!.user)
+        .toEqual({ servers: [{ enabled: true, env: { TOKEN: 'sk-new' } }] })
+      await ctx.settings.mutate(LISTED, [{ op: 'set', path: ['servers', '1'], value: { env: {} } }])
+      // The raw section stores the op's own value; the schema defaults fill
+      // the resolved view, not the document.
+      expect(ctx.settings.describe().find(d => d.ns === LISTED)!.user)
+        .toEqual({ servers: [{ enabled: true, env: { TOKEN: 'sk-new' } }, { env: {} }] })
+    })
+
+    it('treats an unset past the end as already satisfied', async () => {
+      const ctx = await listed({ listed: { servers: [{ enabled: true, env: {} }] } })
+      await ctx.settings.mutate(LISTED, [{ op: 'unset', path: ['servers', '3'] }])
+      expect(ctx.settings.describe().find(d => d.ns === LISTED)!.user)
+        .toEqual({ servers: [{ enabled: true, env: {} }] })
+    })
+
+    it('refuses a non-index segment into a list and an index past its end', async () => {
+      const ctx = await listed({ listed: { servers: [{ enabled: true, env: {} }] } })
+      await expect(ctx.settings.mutate(LISTED, [{ op: 'set', path: ['servers', 'first', 'enabled'], value: false }]))
+        .rejects.toThrow(/does not name an element of a list/)
+      await expect(ctx.settings.mutate(LISTED, [{ op: 'set', path: ['servers', '5', 'enabled'], value: false }]))
+        .rejects.toThrow(/past the end of a 1-entry list/)
+      // Neither refusal stored anything.
+      expect(ctx.settings.describe().find(d => d.ns === LISTED)!.user)
+        .toEqual({ servers: [{ enabled: true, env: {} }] })
+    })
+  })
 })
 
 describe('revision and conflict detection', () => {
