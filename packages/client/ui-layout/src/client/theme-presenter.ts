@@ -7,7 +7,8 @@
  * `meta[name="theme-color"]` for surrounding browser UI. Pure DOM writes, no
  * React involvement; the presenter only ever retracts what it wrote itself —
  * besides the document's own pre-boot theme-color fallbacks, which attaching
- * replaces — so foreign attributes, metadata, and inline styles survive.
+ * replaces and teardown hands back — so foreign attributes, metadata, and
+ * inline styles survive.
  */
 import type { ThemeSnapshot } from '@xlaunch/client-ui-theme/client'
 
@@ -23,6 +24,8 @@ export class ThemePresenter {
   private appliedTokens: string[] = []
   /** The single metadata node this presenter inserts and removes. */
   private readonly themeColorMeta: HTMLMetaElement
+  /** The document's pre-boot theme-color fallbacks, saved when attaching replaced them. */
+  private replacedFallbacks: HTMLMetaElement[] = []
 
   /** Create the presenter-owned metadata node before the first snapshot arrives. */
   constructor() {
@@ -56,16 +59,20 @@ export class ThemePresenter {
     if (!this.themeColorMeta.isConnected) {
       // The document ships static theme-color fallbacks for the first paint
       // (light and dark media queries). Once the presenter owns the slot they
-      // are stale by construction — this meta follows the computed palette —
-      // so attaching replaces them instead of stacking on top.
-      for (const meta of document.head.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')) {
-        meta.remove()
-      }
+      // are stale by construction — this meta follows the computed palette, a
+      // media-query fallback would answer the OS scheme instead — so attaching
+      // replaces them instead of stacking on top.
+      this.replacedFallbacks = [...document.head.querySelectorAll<HTMLMetaElement>('meta[name="theme-color"]')]
+      for (const meta of this.replacedFallbacks) meta.remove()
       document.head.append(this.themeColorMeta)
     }
   }
 
-  /** Retract root color-scheme, the palette attribute, token variables, the font-size axis, and the owned metadata node. */
+  /**
+   * Retract root color-scheme, the palette attribute, token variables, the
+   * font-size axis, and the owned metadata node, handing the theme-color slot
+   * back to the document's own first-paint fallbacks.
+   */
   dispose(): void {
     document.documentElement.style.removeProperty('color-scheme')
     const body = document.body
@@ -74,5 +81,7 @@ export class ThemePresenter {
     for (const name of this.appliedTokens) body.style.removeProperty(name)
     this.appliedTokens = []
     this.themeColorMeta.remove()
+    for (const meta of this.replacedFallbacks) document.head.append(meta)
+    this.replacedFallbacks = []
   }
 }

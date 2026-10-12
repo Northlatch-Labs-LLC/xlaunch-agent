@@ -93,4 +93,31 @@ describe('ThemePresenter', () => {
     expect(document.body.style.getPropertyValue('--foreign')).toBe('kept')
     expect(meta?.isConnected).toBe(false)
   })
+
+  it('attaching replaces the document\'s static fallbacks with the one owned meta, and teardown hands the slot back', () => {
+    // index.html ships two media-scoped theme-color fallbacks for the first
+    // paint; the presenter's live meta is the color authority once it runs.
+    const statics = ['(prefers-color-scheme: light)', '(prefers-color-scheme: dark)'].map((media) => {
+      const meta = document.createElement('meta')
+      meta.name = 'theme-color'
+      meta.media = media
+      document.head.append(meta)
+      return meta
+    })
+    const presenter = new ThemePresenter()
+    presenter.apply(snapshot('light'))
+    expect(document.head.querySelectorAll('meta[name="theme-color"]')).toHaveLength(1)
+    expect(statics.every(meta => !meta.isConnected)).toBe(true)
+    presenter.dispose()
+    // The fallbacks are the document's own metadata, not presenter state:
+    // teardown restores them rather than leaving the slot empty.
+    expect(document.head.querySelectorAll('meta[name="theme-color"]')).toHaveLength(2)
+    expect(statics.every(meta => meta.isConnected)).toBe(true)
+    // A second ownership cycle replaces them again.
+    presenter.apply(snapshot('dark'))
+    expect(document.head.querySelectorAll('meta[name="theme-color"]')).toHaveLength(1)
+    expect(statics.every(meta => !meta.isConnected)).toBe(true)
+    presenter.dispose()
+    expect(statics.every(meta => meta.isConnected)).toBe(true)
+  })
 })
