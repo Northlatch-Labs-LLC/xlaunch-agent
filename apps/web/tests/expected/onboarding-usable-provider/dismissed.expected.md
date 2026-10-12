@@ -4,15 +4,42 @@
     - button "通用设置":
       - img
       - text: 通用设置
+    - button "外观":
+      - img
+      - text: 外观
     - button "模型":
       - img
       - text: 模型
+    - button "浏览器使用":
+      - img
+      - text: 浏览器使用
     - button "插件":
       - img
       - text: 插件
     - button "Agent 预设":
       - img
       - text: Agent 预设
+    - button "MCP 服务器":
+      - img
+      - text: MCP 服务器
+    - button "技能":
+      - img
+      - text: 技能
+    - button "命令":
+      - img
+      - text: 命令
+    - button "钩子":
+      - img
+      - text: 钩子
+    - button "记忆":
+      - img
+      - text: 记忆
+    - button "子代理":
+      - img
+      - text: 子代理
+    - button "用量统计":
+      - img
+      - text: 用量统计
   - button "打开配置文件"
   - button "关闭":
     - img
