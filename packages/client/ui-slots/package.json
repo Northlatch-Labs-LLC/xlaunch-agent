@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/client-ui-slots",
   "description": "Slot registry pure core: SlotMap declaration merging, single register composition API, four-share props types, store-seat types, renderer install seam",
-  "version": "0.2.0-beta.3",
+  "version": "0.3.0-beta.1",
   "publishConfig": {
     "access": "public"
   },
