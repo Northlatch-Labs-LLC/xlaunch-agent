@@ -48,8 +48,10 @@ describe('web e2e: startup auto-selection', () => {
     // light-dark first value), not the headline's ink.
     expect(await fish.evaluate(node => getComputedStyle(node).color))
       .toBe('rgb(26, 125, 72)')
+    // The shipped hero brand is the live logo: the still artwork hands the
+    // slot to a continuously drawing canvas (no hover-gated CSS animation).
     await fishHitbox.hover()
-    expect(await fish.evaluate(node => getComputedStyle(node).animationName)).not.toBe('none')
+    await expect.poll(() => fishHitbox.locator('canvas').isVisible(), { timeout: 10_000 }).toBe(true)
     await page.evaluate(() => {
       const refs = {
         root: document.querySelector('div[data-phase="hero"]'),
