@@ -144,6 +144,24 @@ describe('AssistantStreamAccumulator', () => {
     ])
   })
 
+  it('keeps a signature-bearing tool-call delta as a raw chunk instead of packing it', () => {
+    const accumulator = new AssistantStreamAccumulator()
+    const signed: TimedStreamChunk = {
+      time: 1,
+      chunk: {
+        type: 'tool-call-delta',
+        index: 0,
+        id: ToolCallId('one'),
+        name: 'read',
+        argumentsDelta: '{"a":1}',
+        thoughtSignature: 'sig-abc',
+      },
+    }
+    accumulator.push(signed)
+    expect(accumulator.snapshot().map(record => record.type)).toStrictEqual(['chunk'])
+    expect(expandAssistantStream(accumulator.snapshot())).toStrictEqual([signed])
+  })
+
   it('rejects unsafe values while preserving JSON-safe empty adapter identities', () => {
     const accumulator = new AssistantStreamAccumulator()
     expect(() => accumulator.push({

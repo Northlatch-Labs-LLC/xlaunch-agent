@@ -135,7 +135,9 @@ export class AssistantStreamAccumulator {
         if (typeof chunk.argumentsDelta !== 'string') {
           throw new TypeError('tool-call-delta argumentsDelta must be a string')
         }
-        if (chunk.id.length === 0 || chunk.name === '') {
+        // A signature-bearing delta cannot pack: the run record has no field
+        // for it, and packing would silently drop it from the durable stream.
+        if (chunk.id.length === 0 || chunk.name === '' || Object.hasOwn(chunk, 'thoughtSignature')) {
           this.records.push({ type: 'chunk', time, chunk })
           return timed
         }

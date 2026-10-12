@@ -44,6 +44,27 @@ describe('BlockAssembler', () => {
     expect(assembler.finish).toEqual({ kind: 'stop' })
   })
 
+  it('assembles a delta-only signed call with its thought signature', () => {
+    const assembler = new BlockAssembler()
+    assembler.push({ type: 'tool-call-delta', index: 0, id: ToolCallId('call-1'), name: 'echo', argumentsDelta: '{}', thoughtSignature: 'sig-abc' })
+    expect(assembler.blocks()).toEqual([
+      { type: 'tool-call', id: ToolCallId('call-1'), name: 'echo', arguments: '{}', thoughtSignature: 'sig-abc' },
+    ])
+  })
+
+  it('lets the block-end block, not a delta, win when both carry a signature', () => {
+    const assembler = new BlockAssembler()
+    assembler.push({ type: 'tool-call-delta', index: 0, id: ToolCallId('call-1'), name: 'echo', argumentsDelta: '{}', thoughtSignature: 'from-delta' })
+    assembler.push({
+      type: 'block-end',
+      index: 0,
+      block: { type: 'tool-call', id: ToolCallId('call-1'), name: 'echo', arguments: '{}', thoughtSignature: 'from-end' },
+    })
+    expect(assembler.blocks()).toEqual([
+      { type: 'tool-call', id: ToolCallId('call-1'), name: 'echo', arguments: '{}', thoughtSignature: 'from-end' },
+    ])
+  })
+
   it('returns undefined usage when no usage chunk was received', () => {
     const assembler = new BlockAssembler()
     assembler.push({ type: 'text-delta', index: 0, text: 'no usage' })

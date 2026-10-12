@@ -341,7 +341,12 @@ function packedManifest(tarball: string): {
   dependencies?: Record<string, string>
   peerDependencies?: Record<string, string>
 } {
-  return JSON.parse(capture('tar', ['-xzOf', tarball, 'package/package.json']))
+  return JSON.parse(capture('tar', ['-xzOf', tarball, 'package/package.json'])) as {
+    name: string
+    version: string
+    dependencies?: Record<string, string>
+    peerDependencies?: Record<string, string>
+  }
 }
 
 /** One member the run could not publish (a hard failure at its own publish). */
@@ -442,8 +447,8 @@ async function main(): Promise<void> {
   console.log(
     `release publish: family ${family.id}, ${total} member(s),`
     + ` ${String(published)} published, ${String(skipped)} already present`
-    + `${failed.length > 0 ? `, ${String(failed.length)} FAILED` : ''}`
-    + `${deferred.length > 0 ? `, ${String(deferred.length)} deferred` : ''}`,
+    + (failed.length > 0 ? `, ${String(failed.length)} FAILED` : '')
+    + (deferred.length > 0 ? `, ${String(deferred.length)} deferred` : ''),
   )
   if (failed.length === 0 && deferred.length === 0) return
   const lines = [

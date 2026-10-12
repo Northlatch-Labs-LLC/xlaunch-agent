@@ -351,6 +351,14 @@ export interface ConnectionConfig {
   cookieMaxAgeDays?: number
   /** Maximum buffered JSON body for every `/api` request. Default: 300 MiB. */
   maxRequestBodyBytes?: number
+  /**
+   * Public origin of the Xlaunch Gateway that signs customers in. When set,
+   * `GET /auth/access?token=` exchanges a live Gateway customer session for
+   * this host's browser session — the sign-in path for hosted deployments
+   * whose users arrive from the site's account page. Unset (default): the
+   * access route does not exist and only the process launch token signs in.
+   */
+  accessGatewayUrl?: string
 }
 
 /** Timing for generation readiness and automatic reconnection. */
@@ -684,10 +692,17 @@ Source: [`packages/hooks/hooks-codex/src/index.ts:43`](../packages/hooks/hooks-c
 export interface Config {
   /** Complete-result bound of one listing level; see {@link BrowseDirectoryPicker.Config}. */
   maxEntries: number
+  /**
+   * Containment root: an absolute path the picker opens at and can never
+   * navigate above. A hosted deployment points this at the workspace it
+   * presents; unset keeps whole-filesystem scope (the seam's recorded
+   * default for installed apps).
+   */
+  root?: string
 }
 ```
 
-Source: [`packages/host/directory-picker-browse/src/index.ts:181`](../packages/host/directory-picker-browse/src/index.ts)
+Source: [`packages/host/directory-picker-browse/src/index.ts:195`](../packages/host/directory-picker-browse/src/index.ts)
 
 <a id="xlaunchhost-frontend-static"></a>
 
@@ -866,7 +881,7 @@ export type GatewayProtocol = typeof PROTOCOLS[number]
 
 Depends on: [`RetryPolicyConfig`](../packages/llm/llm/src/index.ts)
 
-Source: [`packages/llm/llm-gateway/src/config.ts:144`](../packages/llm/llm-gateway/src/config.ts)
+Source: [`packages/llm/llm-gateway/src/config.ts:151`](../packages/llm/llm-gateway/src/config.ts)
 
 <a id="xlaunchllm-replay"></a>
 
@@ -1603,7 +1618,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/skill/skill/src/index.ts:292`](../packages/skill/skill/src/index.ts)
+Source: [`packages/skill/skill/src/index.ts:311`](../packages/skill/skill/src/index.ts)
 
 <a id="xlaunchskill-filesystem"></a>
 
@@ -2858,6 +2873,7 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 - `@xlaunch/client-store` ([`packages/client/store/src/index.ts`](../packages/client/store/src/index.ts))
 - `@xlaunch/client-test-runtime` ([`packages/test-support/client-runtime/src/index.ts`](../packages/test-support/client-runtime/src/index.ts))
 - `@xlaunch/client-ui-primitives` ([`packages/client/ui-primitives/src/index.ts`](../packages/client/ui-primitives/src/index.ts))
+- `@xlaunch/client-ui-shadcn` ([`packages/client/ui-shadcn/src/index.ts`](../packages/client/ui-shadcn/src/index.ts))
 - `@xlaunch/client-ui-slots` ([`packages/client/ui-slots/src/index.ts`](../packages/client/ui-slots/src/index.ts))
 - `@xlaunch/client-web` ([`packages/client/web/src/index.ts`](../packages/client/web/src/index.ts))
 - `@xlaunch/cmdline` ([`packages/boot/cmdline/src/index.ts`](../packages/boot/cmdline/src/index.ts))
@@ -2866,6 +2882,8 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 - `@xlaunch/hook-protocol` ([`packages/hooks/hook-protocol/src/index.ts`](../packages/hooks/hook-protocol/src/index.ts))
 - `@xlaunch/http-proxy` ([`packages/util/http-proxy/src/index.ts`](../packages/util/http-proxy/src/index.ts))
 - `@xlaunch/launch-environment` ([`packages/util/launch-environment/src/index.ts`](../packages/util/launch-environment/src/index.ts))
+- `@xlaunch/llm-anthropic` ([`packages/llm/llm-anthropic/src/index.ts`](../packages/llm/llm-anthropic/src/index.ts))
+- `@xlaunch/llm-gemini` ([`packages/llm/llm-gemini/src/index.ts`](../packages/llm/llm-gemini/src/index.ts))
 - `@xlaunch/llm-mock-server` ([`packages/test-support/llm-mock-server/src/index.ts`](../packages/test-support/llm-mock-server/src/index.ts))
 - `@xlaunch/loader-smoke` ([`packages/test-support/loader-smoke/src/index.ts`](../packages/test-support/loader-smoke/src/index.ts))
 - `@xlaunch/native-command` ([`packages/util/native-command/src/index.ts`](../packages/util/native-command/src/index.ts))

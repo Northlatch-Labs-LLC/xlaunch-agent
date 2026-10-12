@@ -153,16 +153,17 @@ exports[`sidebar shell snapshots > renders the expanded column (wordmark, capsul
                 >
                   XLAUNCH Local Build
                 </span>
-                <span
-                  class="buildVersion"
-                >
-                  1.2.3-rc.4-abc1234-dirty
-                </span>
               </span>
             </div>
           </span>
         </span>
       </button>
+      <span
+        class="buildVersion rowVersion"
+        title="1.2.3-rc.4-abc1234-dirty"
+      >
+        1.2.3-rc.4-abc1234-dirty
+      </span>
       <button
         aria-label="Collapse sidebar"
         class="iconButton toggle"
@@ -291,16 +292,17 @@ exports[`sidebar shell snapshots > renders the expanded column in the default lo
                 >
                   XLAUNCH 本地构建
                 </span>
-                <span
-                  class="buildVersion"
-                >
-                  1.2.3-rc.4-abc1234-dirty
-                </span>
               </span>
             </div>
           </span>
         </span>
       </button>
+      <span
+        class="buildVersion rowVersion"
+        title="1.2.3-rc.4-abc1234-dirty"
+      >
+        1.2.3-rc.4-abc1234-dirty
+      </span>
       <button
         aria-label="收起侧边栏"
         class="iconButton toggle"

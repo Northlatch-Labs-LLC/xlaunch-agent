@@ -19,6 +19,8 @@ interface PartialBlock {
   toolCallId?: ToolCallId
   toolCallName?: string
   toolCallArguments: string
+  /** Provider reasoning-state signature carried by the call's deltas, when any. */
+  toolCallThoughtSignature?: string
   /** Set by `block-end` — authoritative, and freezes the partial. */
   block?: ContentBlock
 }
@@ -72,6 +74,7 @@ export class BlockAssembler {
         partial.toolCallId = chunk.id
         if (chunk.name) partial.toolCallName = chunk.name
         partial.toolCallArguments += chunk.argumentsDelta
+        if (chunk.thoughtSignature !== undefined) partial.toolCallThoughtSignature = chunk.thoughtSignature
         return
       }
       case 'block-end': {
@@ -115,6 +118,7 @@ export class BlockAssembler {
         id: partial.toolCallId ?? brandString<ToolCallId>(`call-${index}`),
         name: partial.toolCallName ?? '',
         arguments: partial.toolCallArguments,
+        ...partial.toolCallThoughtSignature === undefined ? {} : { thoughtSignature: partial.toolCallThoughtSignature },
       }
       default: throw new Error(`cannot assemble incomplete block of type "${partial.blockType}"`)
     }
