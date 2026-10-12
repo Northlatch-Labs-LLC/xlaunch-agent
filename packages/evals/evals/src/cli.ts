@@ -29,7 +29,7 @@ export interface CliIo {
 
 /** Parsed `xlaunch-evals` invocation before command dispatch. */
 export type CliInvocation =
-  | { readonly command: 'run'; readonly mode: 'mock' | 'live'; readonly selection: TaskSelection; readonly out: string; readonly tasksRoot: string }
+  | { readonly command: 'run'; readonly mode: 'mock' | 'live'; readonly mockScript: 'success' | 'failure'; readonly selection: TaskSelection; readonly out: string; readonly tasksRoot: string }
   | { readonly command: 'canary'; readonly selection: TaskSelection; readonly tasksRoot: string }
   | { readonly command: 'alarm'; readonly baseline: string; readonly current: string }
   | { readonly command: 'report'; readonly scorecardPath: string }
@@ -38,8 +38,9 @@ export type CliInvocation =
 export class CliUsageError extends Error {}
 
 /** One accepted flag per command. */
-const FLAGS: Record<string, 'mode' | 'batch' | 'id' | 'out' | 'tasks-root' | 'baseline' | 'current'> = {
+const FLAGS: Record<string, 'mode' | 'mock-script' | 'batch' | 'id' | 'out' | 'tasks-root' | 'baseline' | 'current'> = {
   '--mode': 'mode',
+  '--mock-script': 'mock-script',
   '--batch': 'batch',
   '--id': 'id',
   '--out': 'out',
@@ -50,7 +51,7 @@ const FLAGS: Record<string, 'mode' | 'batch' | 'id' | 'out' | 'tasks-root' | 'ba
 
 /** Commands and the flags each accepts. */
 const COMMAND_FLAGS: Record<string, readonly string[]> = {
-  run: ['--mode', '--batch', '--id', '--out', '--tasks-root'],
+  run: ['--mode', '--mock-script', '--batch', '--id', '--out', '--tasks-root'],
   canary: ['--batch', '--id', '--tasks-root'],
   alarm: ['--baseline', '--current'],
   report: [],
@@ -105,9 +106,18 @@ export function parseArgs(argv: readonly string[]): CliInvocation {
       if (mode !== 'mock' && mode !== 'live') {
         throw new CliUsageError(`--mode must be mock or live, got ${JSON.stringify(mode)}`)
       }
+      const rawMockScript = values.get('--mock-script')
+      if (rawMockScript !== undefined && rawMockScript !== 'success' && rawMockScript !== 'failure') {
+        throw new CliUsageError(`--mock-script must be success or failure, got ${JSON.stringify(rawMockScript)}`)
+      }
+      const mockScript = rawMockScript ?? 'success'
+      if (mode === 'live' && mockScript !== 'success') {
+        throw new CliUsageError('--mock-script is only valid with --mode mock; live runs always drive the task prompt')
+      }
       return {
         command: 'run',
         mode,
+        mockScript,
         selection: taskSelection,
         out: values.get('--out') ?? 'evals-scorecard.json',
         tasksRoot: values.get('--tasks-root') ?? DEFAULT_TASKS_ROOT,
@@ -168,9 +178,9 @@ function requireTasks(tasks: readonly LoadedTask[], selection: TaskSelection): r
   return tasks
 }
 
-/** The mock driver a task's success script drives; mock `run` replays the genuine accomplishment. */
-function mockDriverFor(task: LoadedTask): MockDriver {
-  return new MockDriver(task.successScript)
+/** The mock driver one of a task's scripts drives: `success` replays the genuine accomplishment, `failure` the near-miss. */
+function mockDriverFor(task: LoadedTask, mockScript: 'success' | 'failure'): MockDriver {
+  return new MockDriver(mockScript === 'failure' ? task.failureScript : task.successScript)
 }
 
 /** The driver for one task in `run --mode live`, with the category's catalog model pinned. */
@@ -179,13 +189,15 @@ function liveDriverFor(task: LoadedTask): LiveDriver {
 }
 
 /** Driver selection for one task in `run`. */
-function driverFor(task: LoadedTask, mode: 'mock' | 'live'): Driver {
-  return mode === 'mock' ? mockDriverFor(task) : liveDriverFor(task)
+function driverFor(task: LoadedTask, mode: 'mock' | 'live', mockScript: 'success' | 'failure'): Driver {
+  return mode === 'mock' ? mockDriverFor(task, mockScript) : liveDriverFor(task)
 }
 
 /**
  * Run the selected tasks and write the scorecard plus the per-task results
- * JSONL next to it.
+ * JSONL next to it. With `--mock-script failure` (mock mode) every task is
+ * driven by its near-miss script instead: the run itself executes cleanly and
+ * scores, and task-level check failures are the expected result (exit 1).
  * @param invocation - the parsed `run` invocation.
  * @param io - output streams.
  * @returns the process exit code: 0 when every task passed, 1 otherwise.
@@ -194,7 +206,7 @@ async function runRun(invocation: Extract<CliInvocation, { command: 'run' }>, io
   const tasks = requireTasks(loadTasks(invocation.tasksRoot, invocation.selection, warnTo(io)), invocation.selection)
   const results = []
   for (const task of tasks) {
-    const result = await runTask(task, driverFor(task, invocation.mode))
+    const result = await runTask(task, driverFor(task, invocation.mode, invocation.mockScript))
     io.stdout(`${result.passed ? 'PASS' : 'FAIL'} ${result.id} (${result.category})${result.error === undefined ? '' : ` — ${result.error}`}\n`)
     results.push(result)
   }

@@ -150,7 +150,7 @@ describe('CLI commands', () => {
     const out = join(outDir, 'scorecard.json')
     const { io, stdout } = captureIo()
     const code = await execute({
-      command: 'run', mode: 'mock', selection: { id: 'golden-sample' }, out, tasksRoot: DEFAULT_TASKS_ROOT,
+      command: 'run', mode: 'mock', mockScript: 'success', selection: { id: 'golden-sample' }, out, tasksRoot: DEFAULT_TASKS_ROOT,
     }, io)
     expect(code).toBe(0)
     const card = JSON.parse(await readFile(out, 'utf8')) as Scorecard
@@ -161,6 +161,27 @@ describe('CLI commands', () => {
     expect(rows).toHaveLength(1)
     expect(JSON.parse(rows[0] ?? '{}')).toMatchObject({ id: 'golden-sample', category: 'file-edit', passed: true })
     expect(stdout()).toContain('scorecard:')
+  })
+
+  it('run --mode mock --mock-script failure scores the degraded suite cleanly and exits 1', async () => {
+    const outDir = await tempDir('evals-degraded-')
+    const out = join(outDir, 'degraded.json')
+    const { io, stdout } = captureIo()
+    const code = await execute({
+      command: 'run', mode: 'mock', mockScript: 'failure', selection: { id: 'golden-sample' }, out, tasksRoot: DEFAULT_TASKS_ROOT,
+    }, io)
+    // Task-level check failures are the expected result of a degraded run:
+    // the runner itself executes and scores, and the exit is an evaluated
+    // failure (1), never a usage or load error (2).
+    expect(code).toBe(1)
+    const card = JSON.parse(await readFile(out, 'utf8')) as Scorecard
+    expect(card.mode).toBe('mock')
+    expect(card).toMatchObject({ passed: 0, failed: 1, total: 1, passRate: 0 })
+    const rows = (await readFile(join(outDir, 'degraded.results.jsonl'), 'utf8')).trim().split('\n')
+    const row = JSON.parse(rows[0] ?? '{}') as { id?: string; passed?: boolean; error?: string }
+    expect(row).toMatchObject({ id: 'golden-sample', passed: false })
+    expect(row.error).toContain('file_absent greeting.js.bak')
+    expect(stdout()).toContain('FAIL golden-sample')
   })
 
   it('run refuses an empty selection with exit code 2', async () => {
@@ -208,7 +229,8 @@ describe('CLI commands', () => {
 describe('parseArgs', () => {
   it('parses run defaults and rejects unknown commands, flags, and missing values', () => {
     const invocation = parseArgs(['run', '--mode', 'live', '--batch', '0'])
-    expect(invocation).toMatchObject({ command: 'run', mode: 'live', selection: { batch: 0 } })
+    expect(invocation).toMatchObject({ command: 'run', mode: 'live', mockScript: 'success', selection: { batch: 0 } })
+    expect(parseArgs(['run', '--mock-script', 'failure'])).toMatchObject({ command: 'run', mode: 'mock', mockScript: 'failure' })
     expect(() => parseArgs([])).toThrow(CliUsageError)
     expect(() => parseArgs(['deploy'])).toThrow(/unknown command/)
     expect(() => parseArgs(['run', '--wat'])).toThrow(/unknown flag/)
@@ -217,6 +239,12 @@ describe('parseArgs', () => {
     expect(() => parseArgs(['alarm'])).toThrow(/--baseline/)
     expect(() => parseArgs(['report'])).toThrow(/one scorecard/)
     expect(() => parseArgs(['run', '--batch', 'x'])).toThrow(/non-negative integer/)
+  })
+
+  it('rejects mock-script values other than success or failure and any use beside mock mode', () => {
+    expect(() => parseArgs(['run', '--mock-script', 'wat'])).toThrow(/--mock-script must be success or failure/)
+    expect(() => parseArgs(['run', '--mode', 'live', '--mock-script', 'failure'])).toThrow(/only valid with --mode mock/)
+    expect(() => parseArgs(['canary', '--mock-script', 'failure'])).toThrow(/not accepted/)
   })
 })
 
