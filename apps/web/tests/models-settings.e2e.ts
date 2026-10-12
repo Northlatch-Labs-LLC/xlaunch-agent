@@ -42,13 +42,30 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
   let tripwire: ReturnType<typeof watchConsole>
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({})
+    // The gateway row stays mounted (credential masked): the dormant catalog
+    // this page steers is the gateway adapter's, so a composition without it
+    // has no add vocabulary to exercise. Discovery is stubbed at the host's
+    // own fetch for the scenario's example endpoint, so the picker is
+    // deterministic and nothing leaves the machine.
+    scaffold = await launchWebScaffold({
+      gatewayMissingCredential: true,
+      discoveryModels: {
+        urlPrefix: 'https://gateway.minimax.example/v1',
+        ids: ['MiniMax-M2.7', 'MiniMax-M2.7-highspeed', 'MiniMax-M3'],
+      },
+    })
     browser = await chromium.launch()
     // The scenario asserts the shipped Chinese copy, so the browser asks for it.
     page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: ZH_BROWSER_LOCALE })
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    // First run with a credential-less gateway paints the setup step; the
+    // page under test is Settings, so defer the gateway like a user would.
+    const credentialStep = page.getByRole('dialog', { name: '连接 Xlaunch Gateway' })
+    await credentialStep.waitFor({ timeout: 15_000 })
+    await credentialStep.getByRole('button', { name: '稍后配置' }).click()
+    await credentialStep.waitFor({ state: 'detached', timeout: 15_000 })
   }, 120_000)
 
   afterAll(async () => {
@@ -77,7 +94,10 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     expect(options).toContain('anthropic')
     expect(options).toContain('minimax-cn')
     await pick.selectOption('minimax-cn')
-    await dialog.getByRole('textbox', { name: 'API 密钥', exact: true }).waitFor({ timeout: 10_000 })
+    // The deferred gateway setup card keeps its own key field beside the add
+    // card; every draft-field lookup scopes to the add card's container.
+    const addCard = dialog.locator('div[class*="addCard"]')
+    await addCard.getByRole('textbox', { name: 'API 密钥', exact: true }).waitFor({ timeout: 10_000 })
     const snapshot = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(EMPTY_EXPECTED, snapshot, MODE)
   }, 60_000)
@@ -85,8 +105,10 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
   it('refuses a key no HTTP header can carry before anything is written', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-illegal-key'))
     const dialog = page.getByRole('dialog', { name: '设置' })
-    const key = dialog.getByLabel('API 密钥')
-    const save = dialog.getByRole('button', { name: '保存', exact: true })
+    // The add card from the previous test is still open.
+    const addCard = dialog.locator('div[class*="addCard"]')
+    const key = addCard.getByLabel('API 密钥')
+    const save = addCard.getByRole('button', { name: '保存', exact: true })
 
     // A key no HTTP header can carry would save cleanly and fail the first
     // turn with a ByteString TypeError; the form names the offending field
@@ -105,12 +127,15 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
   it('saves a blank key as a reference-free provider-native profile', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-native-auth'))
     const dialog = page.getByRole('dialog', { name: '设置' })
-    await dialog.getByRole('button', { name: '保存', exact: true }).click()
+    await dialog.locator('div[class*="addCard"]').getByRole('button', { name: '保存', exact: true }).click()
     const row = dialog.getByText('minimax-cn', { exact: true }).first()
     await row.waitFor({ timeout: 10_000 })
     await dialog.getByText('已保存 minimax-cn。', { exact: true }).waitFor({ timeout: 10_000 })
     expect(await dialog.getByRole('img', { name: 'API 密钥已配置' }).count()).toBe(0)
-    expect(await dialog.getByRole('img', { name: 'API 密钥缺失' }).count()).toBe(0)
+    // The row derives `<ROUTE>_API_KEY` for a profile naming no reference, and
+    // the derived slot holds no stored value yet, so the row shows the missing
+    // dot rather than reading as provider-configured.
+    expect(await dialog.getByRole('img', { name: 'API 密钥缺失' }).count()).toBe(1)
     const document = await readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8')
     expect(document).toContain('minimax-cn: {}')
     expect(document).not.toContain('MINIMAX_CN_API_KEY')
@@ -135,13 +160,16 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-add'))
     const dialog = page.getByRole('dialog', { name: '设置' })
     await dialog.getByRole('button', { name: '编辑 minimax-cn' }).click()
-    await dialog.getByRole('textbox', { name: 'API 密钥', exact: true }).fill('sk-e2e-minimax')
-    await dialog.getByRole('button', { name: '保存', exact: true }).click()
+    // The row editor renders inside the provider's own list item; the
+    // deferred gateway setup card keeps its key field elsewhere.
+    const editor = dialog.locator('li').filter({ hasText: 'minimax-cn' })
+    await editor.getByRole('textbox', { name: 'API 密钥', exact: true }).fill('sk-e2e-minimax')
+    await editor.getByRole('button', { name: '保存', exact: true }).click()
     // The profile lands in settings.yaml with only the derived reference, the
     // key value lands in the harness home's .credentials.yaml, the dormant route
     // registers, and the topology frame invalidates the page into the row.
     await expect.poll(
-      async () => dialog.getByRole('textbox', { name: 'API 密钥', exact: true }).count(),
+      async () => editor.getByRole('textbox', { name: 'API 密钥', exact: true }).count(),
       { timeout: 10_000 },
     ).toBe(0)
     await dialog.getByRole('img', { name: 'API 密钥已配置' }).waitFor({ timeout: 10_000 })
@@ -162,14 +190,15 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-models-customized'))
     const dialog = page.getByRole('dialog', { name: '设置' })
     await dialog.getByRole('button', { name: '编辑 minimax-cn' }).click()
-    await dialog.getByText('自定义设置').click()
-    const url = dialog.getByLabel('API 地址')
+    const editor = dialog.locator('li').filter({ hasText: 'minimax-cn' })
+    await editor.getByText('自定义设置').click()
+    const url = editor.getByLabel('API 地址')
     await url.waitFor({ timeout: 10_000 })
     await url.fill('https://gateway.minimax.example/v1')
-    await dialog.getByRole('button', { name: '保存', exact: true }).click()
+    await editor.getByRole('button', { name: '保存', exact: true }).click()
     // The editor closes back to the row; the fold's write merged into the
     // stored profile beside the reference.
-    await expect.poll(async () => dialog.getByLabel('API 地址').count(), { timeout: 10_000 }).toBe(0)
+    await expect.poll(async () => editor.getByLabel('API 地址').count(), { timeout: 10_000 }).toBe(0)
     await dialog.getByText('已保存 minimax-cn。', { exact: true }).waitFor({ timeout: 10_000 })
     const document = await readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8')
     expect(document).toContain('baseURL: https://gateway.minimax.example/v1')
@@ -264,28 +293,29 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     // The create card asked this route for a name and a protocol because
     // nothing can default them; the editor reaches the same two fields rather
     // than sending the user to settings.yaml for what only this route names.
+    // The adapter speaks one wire protocol today, so the control offers
+    // exactly that choice.
     const protocol = dialog.getByLabel('API 协议')
     await protocol.waitFor({ timeout: 10_000 })
-    expect(await protocol.inputValue()).toBe('openai-completions')
+    expect(await protocol.inputValue()).toBe('openai-chat')
     const name = dialog.getByLabel('显示名称', { exact: true })
     expect(await name.inputValue()).toBe('Acme Gateway')
     const snapshot = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(DECLARED_EDIT_EXPECTED, snapshot, MODE)
 
-    await protocol.selectOption('anthropic-messages')
     await name.fill('Acme 网关')
     await dialog.getByRole('button', { name: '保存', exact: true }).click()
     await expect.poll(async () => dialog.getByLabel('API 协议').count(), { timeout: 10_000 }).toBe(0)
-    // The adapter re-resolved the route under the new protocol and re-registered
-    // it under the new name: an unserviceable profile would have been refused
-    // at the write instead, and a rename that did not re-register would leave
-    // the old label on the row.
+    // The adapter re-resolved the route under the stored protocol and
+    // re-registered it under the new name: an unserviceable profile would have
+    // been refused at the write instead, and a rename that did not
+    // re-register would leave the old label on the row.
     await dialog.getByText('Acme 网关', { exact: true }).first().waitFor({ timeout: 10_000 })
     // The status line names the route as the refreshed directory reports it;
     // the target captured when the card opened still carries the old name.
     await dialog.getByText('已保存 Acme 网关 (acme-gateway)。', { exact: true }).waitFor({ timeout: 10_000 })
     const document = await readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8')
-    expect(document).toContain('api: anthropic-messages')
+    expect(document).toContain('api: openai-chat')
     expect(document).toContain('displayName: Acme 网关')
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)

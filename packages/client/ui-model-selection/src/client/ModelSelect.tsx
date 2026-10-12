@@ -294,7 +294,11 @@ export function ModelSelect(
                             role="menuitemradio"
                             aria-checked={selected}
                             className={clsx(css.option, selected && css.selected)}
-                            key={model.id}
+                            // Model ids are unique per provider in real
+                            // deployments, but a fixture may list two variants
+                            // under one id; the name disambiguates the key so
+                            // React keeps both rows.
+                            key={`${model.id}·${model.name}`}
                             title={model.name}
                             disabled={busy}
                             onClick={() => { choose({ provider: group.id, model: model.id }) }}
