@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url'
 import { defineConfig } from 'vite'
 import type { Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import tailwindcss from '@tailwindcss/vite'
 import { clientBuildEnvironmentDefines } from '../../scripts/client-build-environment.ts'
 
 const src = (rel: string): string => fileURLToPath(new URL(rel, import.meta.url))
@@ -111,7 +112,12 @@ export default defineConfig({
   // Relative asset URLs: preview.html mounts the same output under any base
   // directory, and the served index resolves identically from the site root.
   base: './',
-  plugins: [rejectStandaloneServe(), clientDocumentTitle(), react()],
+  plugins: [
+    tailwindcss(),
+    rejectStandaloneServe(),
+    clientDocumentTitle(),
+    react(),
+  ],
   build: {
     // The worker bootstrap holds its page at top-level await; Vite's default
     // `modules` target (es2020-era) rejects that syntax.
@@ -171,6 +177,11 @@ export default defineConfig({
     // browserizes the vendored Cordis Loader's only Node import.
     alias: [
       { find: /^node:module$/, replacement: src('./src/node-module-stub.ts') },
+      // The shadcn surface's stylesheet must reach the Tailwind plugin as a
+      // repository file: its bare specifier resolves through the workspace
+      // symlink into node_modules, which @tailwindcss/vite skips — so nothing
+      // under it (theme, sources, utilities) would ever compile.
+      { find: /^@xlaunch\/client-ui-shadcn\/styles\.css$/, replacement: src('../../packages/client/ui-shadcn/src/styles.css') },
     ],
   },
   define: {

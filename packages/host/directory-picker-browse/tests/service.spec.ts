@@ -229,3 +229,65 @@ describe('BrowseDirectoryPicker', () => {
     expect((missingParent as DirectoryPickerError).code).toBe('directory-create-failed')
   })
 })
+
+describe('BrowseDirectoryPicker scoped root', () => {
+  const scoped = async (config: { root: string }) => {
+    const ctx = new Context()
+    const fiber = ctx.plugin(BrowseDirectoryPicker, { maxEntries: 1000, ...config })
+    await fiber.await()
+    const picked = ctx.get('directoryPicker')!.capability()
+    if (picked.kind !== 'browse') throw new Error('browse backend must advertise the browse capability')
+    return { capability: picked, dispose: () => fiber.dispose() }
+  }
+
+  it('opens at the scoped root and reports the root as Home', async () => {
+    const scope = join(root, 'projects')
+    const { capability, dispose } = await scoped({ root: scope })
+    try {
+      const listing = await capability.list()
+      expect(listing.path).toBe(scope)
+      expect(listing.home).toBe(scope)
+      expect(listing.crumbs.map(crumb => crumb.path)).toEqual([scope])
+    } finally {
+      await dispose()
+    }
+  })
+
+  it('stops breadcrumbs at the scoped root and never names anything above it', async () => {
+    const scope = join(root, 'projects')
+    const { capability, dispose } = await scoped({ root: scope })
+    try {
+      const listing = await capability.list(join(scope, 'harness'))
+      expect(listing.crumbs.map(crumb => crumb.path)).toEqual([scope, join(scope, 'harness')])
+    } finally {
+      await dispose()
+    }
+  })
+
+  it('refuses listing and creating outside the scoped root', async () => {
+    const scope = join(root, 'projects')
+    const { capability, dispose } = await scoped({ root: scope })
+    try {
+      const outside = await capability.list(root).catch((error: unknown) => error)
+      expect(outside).toBeInstanceOf(DirectoryPickerError)
+      expect((outside as DirectoryPickerError).code).toBe('directory-unreadable')
+
+      const escape = await capability.createDirectory(root, 'escape').catch((error: unknown) => error)
+      expect(escape).toBeInstanceOf(DirectoryPickerError)
+      expect((escape as DirectoryPickerError).code).toBe('directory-create-failed')
+    } finally {
+      await dispose()
+    }
+  })
+
+  it('creates inside the scoped root as before', async () => {
+    const scope = join(root, 'projects')
+    const { capability, dispose } = await scoped({ root: scope })
+    try {
+      const made = await capability.createDirectory(scope, 'fresh-scoped')
+      expect(made).toBe(join(scope, 'fresh-scoped'))
+    } finally {
+      await dispose()
+    }
+  })
+})

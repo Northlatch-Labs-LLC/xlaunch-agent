@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/skill-filesystem",
   "description": "Local filesystem skill provider for the Xlaunch",
-  "version": "0.2.0-beta.1",
+  "version": "0.3.0-beta.1",
   "publishConfig": {
     "access": "public"
   },

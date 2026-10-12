@@ -3,7 +3,10 @@ import { AttachmentId, ImageVariantId } from '@xlaunch/attachment'
 import type { AttachmentStore, ImageMediaType } from '@xlaunch/attachment'
 import {
   ToolCallId,
+  OMITTED_IMAGE_PLACEHOLDER,
+  blocksToText,
   contentHasFile,
+  contentHasImage,
   createUserMessage,
   fileHandleText,
   projectFilesToText,
@@ -323,6 +326,27 @@ describe('model-facing image access', () => {
   })
 })
 
+describe('blocksToText', () => {
+  it('never drops an image silently: nested and direct occurrences become the explicit placeholder', () => {
+    const nested = {
+      type: 'tool-result' as const,
+      toolCallId: ToolCallId('shot'),
+      content: [{ type: 'text' as const, text: 'shot:' }, image(3)],
+    }
+    expect(blocksToText([
+      { type: 'text', text: 'a' },
+      { type: 'reasoning', text: 'hidden' },
+      nested,
+      image(3),
+    ])).toBe(`ashot:${OMITTED_IMAGE_PLACEHOLDER}${OMITTED_IMAGE_PLACEHOLDER}`)
+  })
+
+  it('answers empty for text-only content and keeps the file fall-through to request assembly', () => {
+    expect(blocksToText([{ type: 'text', text: 'plain' }])).toBe('plain')
+    expect(blocksToText([])).toBe('')
+  })
+})
+
 describe('projectImagesForTextModel', () => {
   it('returns image-free history unchanged', () => {
     const messages = [createUserMessage({ content: [{ type: 'text', text: 'plain' }], source })]
@@ -388,6 +412,22 @@ describe('file projection', () => {
         content: [fileBlock('deep.txt')],
       }],
     }])).toBe(true)
+  })
+
+  it('answers false for a nested tool result carrying no file', () => {
+    expect(contentHasFile([{
+      type: 'tool-result',
+      toolCallId: ToolCallId('call-1'),
+      content: [{ type: 'text', text: 'plain' }],
+    }])).toBe(false)
+  })
+
+  it('answers false for a nested tool result carrying no image', () => {
+    expect(contentHasImage([{
+      type: 'tool-result',
+      toolCallId: ToolCallId('call-1'),
+      content: [{ type: 'text', text: 'plain' }],
+    }])).toBe(false)
   })
 
   it('renders the handle with the read path or the explicit no-path fallback', () => {

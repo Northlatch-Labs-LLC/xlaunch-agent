@@ -17,6 +17,7 @@ const DEFAULT_CAPABILITIES: SubagentCapabilities = {
   outputSchema: true,
   depthLimit: true,
   toolFilter: true,
+  skillFilter: true,
   persona: true,
 }
 

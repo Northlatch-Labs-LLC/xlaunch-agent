@@ -13,10 +13,12 @@
 
 .title {
   margin: 0;
-  font-size: 16px;
-  line-height: 24px;
-  font-weight: 500;
-  color: var(--xl-alias-label-primary);
+  font-size: 12px;
+  line-height: 16px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--xl-alias-label-secondary);
 }
 
 .intro {
@@ -42,9 +44,11 @@
 
 .rows {
   list-style: none;
-  /* Extra air between the title/intro block and the first provider card. */
+  /* Extra air between the title/intro block and the first provider card; the
+     hairline rules the header block off from the cards (editorial section). */
   margin: 12px 0 0;
-  padding: 0;
+  padding: 12px 0 0;
+  border-top: 0.5px solid var(--xl-alias-border-l1);
   display: flex;
   flex-direction: column;
   gap: 8px;

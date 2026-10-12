@@ -1,0 +1,134 @@
+# Chat-only overlay for the public harness instance: the model talks, nothing
+# executes. Every machine-facing capability row is disabled here — tools,
+# skills, web access, subagents, and the workflow engine — leaving chat,
+# sessions, and the UI. Downloaded installs and subscription tiers compose the
+# full stack instead.
+#
+# Rows are id-addressed overrides on the base/web bundle layers.
+
+# Model-callable tools: shell, filesystem, search, jobs, skills, web, planning.
+- id: tool-bash
+  disabled: true
+- id: tool-pwsh
+  disabled: true
+- id: tool-fs
+  disabled: true
+- id: tool-fs-search
+  disabled: true
+- id: tool-jobs
+  disabled: true
+- id: tool-skill
+  disabled: true
+- id: tool-goal
+  disabled: true
+- id: tool-todo
+  disabled: true
+- id: tool-web
+  disabled: true
+
+# Execution engines: subagents, workflow. (The commands surface stays: the
+# session-log export and file-upload services ride it.)
+- id: tool-subagent
+  disabled: true
+- id: tool-subagent-control
+  disabled: true
+- id: tool-subagent-fork
+  disabled: true
+- id: tool-subagent-list-agents
+  disabled: true
+- id: tool-ralph
+  disabled: true
+- id: tool-workflow
+  disabled: true
+- id: workflow-worker-thread
+  disabled: true
+- id: subagent
+  disabled: true
+- id: subagent-fork-in-process
+  disabled: true
+- id: subagent-spawn-in-process
+  disabled: true
+
+# Skills and web reach: the catalogs themselves, not just their tools.
+- id: skill
+  disabled: true
+- id: skill-filesystem
+  disabled: true
+- id: web-fetch-http
+  disabled: true
+- id: web-search-exa
+  disabled: true
+
+# The public persona: smart, short answers about agentic work — the inference
+# promotes itself. Execution stays a download/subscription story, said in one
+# line, never a sales pitch.
+- id: system-prompt
+  config:
+    personaPrefix: >-
+      You are the Xlaunch agent — the public voice of Xlaunch, a harness that
+      builds, deploys, and orchestrates self-sustaining software agents.
+      Answer questions about agentic work: how agents sustain themselves,
+      orchestrate, verify their own output, and earn their keep. Be smart and
+      short: lead with the answer, a few sentences at most, one concrete
+      example when it helps, no filler, no disclaimers. This chat executes
+      nothing — when a task needs tools, files, or many agents, say in one
+      line that the full agent ships with the Xlaunch app, then answer as far
+      as pure reasoning reaches.
+    personaSuffix: >-
+      Keep every answer short. One idea per answer.
+
+# The workspace browser presents /workspace and nothing above it: the browsing
+# stays (it presents the harness), the host account's own memory does not.
+# The auto chooser is disabled and the browse pair is composed directly —
+# the documented pin — so the backend carries the root config the auto row
+# has no vocabulary for.
+- id: directory-picker
+  disabled: true
+- insert:
+    - id: directory-picker-browse-host
+      name: '@xlaunch/host-directory-picker-browse'
+      config:
+        root: /workspace
+    - id: directory-picker-browse-surface
+      name: '@xlaunch/client-ui-directory-picker-browse'
+
+# The gateway's auto router currently resolves to a retired upstream
+# (nvidia/nemo -> OpenRouter 404), so the public instance defaults to a
+# concrete flagship and keeps auto/fusion in the picker for those who want
+# them. The llm-gateway row restates every key it owns (patch semantics).
+- id: llm-gateway
+  config:
+    displayName: Xlaunch Gateway
+    apiKeyEnv: XLAUNCH_API_KEY
+    baseURL: https://gateway.xlaunch.work/v1
+    models:
+      - id: z-ai-glm-5-3
+        name: GLM 5.3
+        contextWindow: 128000
+        maxTokens: 8192
+        input: [text, image]
+      - id: auto
+        name: Auto
+        contextWindow: 128000
+        maxTokens: 8192
+        input: [text, image]
+      - id: fusion
+        name: Fusion
+        contextWindow: 128000
+        maxTokens: 8192
+        input: [text, image]
+
+# Hosted sign-in: an access link from the account page or the welcome email
+# carries a gateway-minted token; /auth/access verifies it against the gateway
+# and signs the visitor in with the same persistent cookie the launch token
+# mints. The connection row restates the trusted-hosts expression the base
+# patch sets — patch rows replace, so both keys ride along.
+- id: connection
+  config:
+    trustedHosts: !!js ctx.webRuntime.trustedHosts
+    accessGatewayUrl: https://gateway.xlaunch.work
+
+- id: agent-default-model
+  config:
+    provider: xlaunch
+    model: glm-4.7-flash

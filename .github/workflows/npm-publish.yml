@@ -1,0 +1,60 @@
+name: npm publish (trusted publishing)
+
+# Publishes a packed release family to npmjs.org using GitHub Actions trusted
+# publishing (OIDC): no npm tokens exist anywhere, so there is nothing to leak
+# and no 2FA wall mid-run. The registry authenticates the run itself after the
+# org configures this repository + workflow as a trusted publisher
+# (docs/release-trusted-publishing.md holds the one-time org-side steps).
+#
+# Manual gate by design: publishing runs only when a maintainer dispatches it
+# for a family that was already packed and verified, never on push.
+
+on:
+  workflow_dispatch:
+    inputs:
+      family:
+        description: Release family to publish
+        required: true
+        type: choice
+        options: [xlaunch, vendor]
+      from:
+        description: Packed tarball directory (relative to repo root)
+        required: true
+        default: dist/npm-xlaunch
+        type: string
+
+permissions:
+  contents: read
+  id-token: write
+
+jobs:
+  publish:
+    name: Publish ${{ inputs.family }} family via OIDC
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Enable the pinned pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.7.0 --activate
+
+      - name: Install tooling
+        run: pnpm install --frozen-lockfile
+
+      - name: Publish the family (resume-safe)
+        run: >
+          npx -y pnpm@11.7.0 exec tsx scripts/release/publish.ts
+          --family "${{ inputs.family }}"
+          --from "${{ inputs.from }}"
+
+      # Trusted publishing issues short-lived credentials per publish; the
+      # setup-node registry-url above satisfies npm's registry config, and the
+      # OIDC exchange happens automatically because no token is present.

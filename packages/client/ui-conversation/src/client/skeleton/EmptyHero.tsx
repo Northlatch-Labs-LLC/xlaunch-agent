@@ -107,7 +107,16 @@ export interface HeroShellProps {
 export function HeroShell({ t, renderSlot, start, children }: HeroShellProps) {
   return (
     <div className={css.root}>
+      {/* Type-behind-subject: the product word as a cropped paper-scale
+          backdrop the headline and mark sit in front of. Decorative brand
+          identity, not content — excluded from the accessibility tree. */}
+      <div className={css.backdropWord} aria-hidden="true">XLAUNCH</div>
       <div className={css.stack}>
+        <div className={css.kicker} aria-hidden="true">
+          <span className={css.kickerRule} />
+          <span className={css.kickerLabel}>{t('hero.kicker')}</span>
+          <span className={css.kickerRule} />
+        </div>
         <div className={css.headline}>
           {/* figma 34:10412: fish 34×25 leading the headline, gap 10. */}
           <span className={css.fishHitbox}>

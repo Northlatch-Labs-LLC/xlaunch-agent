@@ -1644,6 +1644,7 @@ describe('xlaunch-subagent-acp', () => {
       outputSchema: false,
       depthLimit: false,
       toolFilter: false,
+      skillFilter: false,
       persona: false,
     })
   })

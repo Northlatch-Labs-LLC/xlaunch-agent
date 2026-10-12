@@ -291,6 +291,7 @@ describe('xlaunch-subagent-spawn-in-process', () => {
       outputSchema: true,
       depthLimit: true,
       toolFilter: true,
+      skillFilter: true,
       persona: true,
     })
   })

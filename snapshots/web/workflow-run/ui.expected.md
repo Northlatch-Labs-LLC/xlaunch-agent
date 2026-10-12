@@ -12,6 +12,10 @@
   - img
   - img
   - text: Context injection @xlaunch/system-prompt
+- button "Context injection time-context":
+  - img
+  - img
+  - text: Context injection time-context
 - button "Think The user wants me to use the workflow tool exactly once with specific parameters. Let me carefully follow the instructions:":
   - img
   - img
@@ -20,9 +24,11 @@
   - img
   - img
   - text: Tool call workflow ·
-- button "snapshot-flow 1 member Completed":
+- button "snapshot-flow 1 member 1/1 1 Completed":
   - img
-  - text: snapshot-flow 1 member Completed
+  - text: snapshot-flow 1 member 1/1
+  - progressbar
+  - text: Completed
 - button "Think The workflow returned successfully with the reply \"WF_CHILD_OK\". Now I need to reply with exactly \"WORKFLOW_DONE\" and stop.":
   - img
   - img

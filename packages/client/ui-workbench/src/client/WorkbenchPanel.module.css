@@ -14,10 +14,26 @@
   height: 44px;
   padding: 0 8px;
   border-bottom: 0.5px solid var(--xl-alias-border-l3);
+  /* Many registered tools must scroll instead of clipping at narrow widths. */
+  overflow-x: auto;
+  overflow-y: hidden;
+  scrollbar-width: thin;
+  scrollbar-color: var(--xlaunch-scrollbar-thumb, var(--xl-alias-border-l2)) transparent;
+}
+
+.strip::-webkit-scrollbar {
+  height: 4px;
+}
+
+.strip::-webkit-scrollbar-thumb {
+  background: var(--xlaunch-scrollbar-thumb, var(--xl-alias-border-l2));
+  border-radius: 2px;
 }
 
 .tool {
+  position: relative;
   display: inline-flex;
+  flex: none;
   align-items: center;
   justify-content: center;
   width: 30px;
@@ -35,9 +51,22 @@
   background: var(--xl-alias-fill-l2);
 }
 
+/* The active tool gets a brand underline bar in addition to the icon tint, so
+   the selection survives both the tint and a scroll-past glance. */
 .tool[data-active] {
   color: var(--xl-static-brand-500, #26e585);
   background: var(--xl-alias-fill-l2);
+}
+
+.tool[data-active]::after {
+  content: '';
+  position: absolute;
+  right: 5px;
+  bottom: -7px;
+  left: 5px;
+  height: 2px;
+  border-radius: 1px;
+  background: var(--xl-static-brand-500, #26e585);
 }
 
 .tool:focus-visible {
@@ -63,8 +92,24 @@
 }
 
 .empty {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  align-items: center;
+  justify-content: center;
+  height: 100%;
   margin: 0;
   padding: 24px 16px;
   font-size: 13px;
   color: var(--xl-alias-label-tertiary);
+  text-align: center;
+}
+
+.empty::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  corner-shape: round;
+  background: var(--xl-alias-border-l2);
 }

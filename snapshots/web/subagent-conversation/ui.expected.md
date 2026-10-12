@@ -11,9 +11,12 @@
   - button "Session log":
     - text: Session log
     - img
+  - button "Workbench":
+    - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Session"
 - navigation "Turn navigation":
   - button "Jump to turn 1"
   - button "Jump to turn 2"

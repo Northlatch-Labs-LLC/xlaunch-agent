@@ -44,6 +44,7 @@ class SpawnInProcessProvider implements SubagentProvider {
     outputSchema: true,
     depthLimit: true,
     toolFilter: true,
+    skillFilter: true,
     persona: true,
   }
   // Context contract: a spawned child starts fresh — it never sees the parent conversation.

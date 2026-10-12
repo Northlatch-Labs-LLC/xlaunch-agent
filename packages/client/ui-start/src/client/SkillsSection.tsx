@@ -48,6 +48,33 @@ const SOURCE_KEYS: Readonly<Record<string, StartPointsKey>> = {
   'runtime': 'skills.source.runtime',
 }
 
+/** The catalog view filters: a text query plus the on/off state chip. */
+type StatusFilter = 'all' | 'active' | 'disabled'
+
+/**
+ * Apply the section's filters: case-insensitive text match over name and
+ * description, then the status chip. Pure so the scale path (hundreds of
+ * skills) stays testable without a host.
+ * @param skills - the full catalog.
+ * @param query - trimmed search text; empty matches everything.
+ * @param status - which disabled state to show.
+ * @returns the skills to render, catalog order preserved.
+ */
+export function filterSkills(
+  skills: readonly CatalogSkill[],
+  query: string,
+  status: StatusFilter,
+): readonly CatalogSkill[] {
+  const needle = query.trim().toLowerCase()
+  return skills.filter((skill) => {
+    if (status === 'active' && skill.disabled) return false
+    if (status === 'disabled' && !skill.disabled) return false
+    if (needle === '') return true
+    return skill.name.toLowerCase().includes(needle)
+      || skill.description.toLowerCase().includes(needle)
+  })
+}
+
 /**
  * Render the Skills section.
  * @param props - locale copy, the section state, and its actions.
@@ -57,6 +84,8 @@ export function SkillsSection(props: SkillsSectionProps) {
   const { t } = props
   const state = props.useSkillsSettings(value => value)
   const [draft, setDraft] = useState('')
+  const [query, setQuery] = useState('')
+  const [status, setStatus] = useState<StatusFilter>('all')
   const { catalog, folders, removal } = state
   const canWrite = folders.available && folders.writable && !folders.saving
 
@@ -92,19 +121,55 @@ export function SkillsSection(props: SkillsSectionProps) {
             {catalog.skills.length === 0
               ? <p className={css['note']}>{t('skills.empty')}</p>
               : (
-                <ul className={css['list']}>
-                  {catalog.skills.map(skill => (
-                    <SkillRow
-                      key={skill.name}
-                      skill={skill}
-                      t={t}
-                      canWrite={canWrite}
-                      removing={removal.pending === skill.name}
-                      onToggle={() => { props.setDisabled(skill.name, !skill.disabled) }}
-                      onRemove={() => { props.removeSkill(skill.name) }}
+                <>
+                  <div className={css['bar']}>
+                    <input
+                      className={css['input']}
+                      type="search"
+                      aria-label={t('skills.search')}
+                      placeholder={t('skills.search')}
+                      value={query}
+                      onChange={(event) => { setQuery(event.target.value) }}
                     />
-                  ))}
-                </ul>
+                    <span role="group" aria-label={t('skills.title')} className={css['actions']}>
+                      {(['all', 'active', 'disabled'] as const).map(option => (
+                        <button
+                          key={option}
+                          type="button"
+                          className={css['button']}
+                          aria-pressed={status === option}
+                          onClick={() => { setStatus(option) }}
+                        >
+                          {t(`skills.filter.${option}`)}
+                        </button>
+                      ))}
+                    </span>
+                  </div>
+                  {(() => {
+                    const shown = filterSkills(catalog.skills, query, status)
+                    if (shown.length === 0) {
+                      return <p className={css['note']}>{t('skills.search.empty', { query: query.trim() })}</p>
+                    }
+                    return (
+                      <>
+                        <p className={css['note']}>{t('skills.count', { shown: shown.length, total: catalog.skills.length })}</p>
+                        <ul className={css['list']}>
+                          {shown.map(skill => (
+                            <SkillRow
+                              key={skill.name}
+                              skill={skill}
+                              t={t}
+                              canWrite={canWrite}
+                              removing={removal.pending === skill.name}
+                              onToggle={() => { props.setDisabled(skill.name, !skill.disabled) }}
+                              onRemove={() => { props.removeSkill(skill.name) }}
+                            />
+                          ))}
+                        </ul>
+                      </>
+                    )
+                  })()}
+                </>
               )}
           </>
         )

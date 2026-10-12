@@ -122,6 +122,7 @@ export class SubagentContinuationManager {
       ...agentReasoningEffort !== undefined ? { agentReasoningEffort } : {},
       ...request.persona !== undefined ? { persona: request.persona } : {},
       ...request.toolFilter !== undefined ? { toolFilter: request.toolFilter } : {},
+      ...request.skillFilter !== undefined ? { skillFilter: request.skillFilter } : {},
     })
     // Capture before the first await: a later parent switch belongs to the
     // parent's future, not to this child.
@@ -167,7 +168,7 @@ export class SubagentContinuationManager {
             descriptor,
           },
           agentOptions,
-          composition: { persona: request.persona, toolFilter: request.toolFilter },
+          composition: { persona: request.persona, toolFilter: request.toolFilter, skillFilter: request.skillFilter },
           signal: spec.signal,
         })
         return this.submitMaterialized(

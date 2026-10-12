@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/llm-gateway",
   "description": "The Xlaunch Gateway LLM adapter: one OpenAI-compatible protocol to one Xlaunch Gateway, the sole adapter behind the Xlaunch LLM seam",
-  "version": "0.2.0-beta.1",
+  "version": "0.3.0-beta.1",
   "publishConfig": {
     "access": "public"
   },
@@ -32,6 +32,8 @@
     "@xlaunch/attachment": "workspace:^",
     "@xlaunch/credentials": "workspace:^",
     "@xlaunch/llm": "workspace:^",
+    "@xlaunch/llm-anthropic": "workspace:^",
+    "@xlaunch/llm-gemini": "workspace:^",
     "@xlaunch/settings": "workspace:^"
   },
   "dependencies": {
@@ -42,6 +44,8 @@
     "@xlaunch/attachment": "workspace:^",
     "@xlaunch/credentials": "workspace:^",
     "@xlaunch/llm": "workspace:^",
+    "@xlaunch/llm-anthropic": "workspace:^",
+    "@xlaunch/llm-gemini": "workspace:^",
     "@xlaunch/settings": "workspace:^"
   }
 }

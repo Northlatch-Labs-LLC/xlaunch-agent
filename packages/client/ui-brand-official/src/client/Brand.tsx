@@ -84,9 +84,6 @@ export function OfficialBrandMark({ size }: SidebarBrandMarkOwnerProps) {
   return <LiveBrand part="mark" height={size} still={<XlaunchMark size={size} />} />
 }
 
-/** Nine grid rows at 18 px: every block lands on whole pixels. */
-const NAME_HEIGHT = 18
-
 /**
  * Render the official name beside the mark: the brand's live word.
  *
@@ -98,7 +95,25 @@ const NAME_HEIGHT = 18
  * accessible identity).
  */
 export function OfficialBrandName() {
-  return <LiveBrand part="word" height={NAME_HEIGHT} still={<XlaunchWord height={NAME_HEIGHT} />} />
+  // The readable product name, set in the word ink. The live block word
+  // ("agent" drawn in the mark's grid) is decorative and illegible at sidebar
+  // sizes — a person must read "Xlaunch" where the product names itself.
+  return (
+    <span
+      style={{
+        display: 'inline-flex',
+        alignItems: 'center',
+        fontSize: '17px',
+        fontWeight: 600,
+        letterSpacing: '0.04em',
+        lineHeight: '24px',
+        whiteSpace: 'nowrap',
+        color: BRAND_INK.word,
+      }}
+    >
+      Xlaunch
+    </span>
+  )
 }
 
 /**

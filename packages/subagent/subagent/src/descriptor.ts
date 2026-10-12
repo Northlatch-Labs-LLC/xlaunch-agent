@@ -24,6 +24,7 @@
 import { snapshotJsonValue } from '@xlaunch/util-values'
 import type { SessionEvent } from '@xlaunch/session'
 import type { ReasoningEffortId } from '@xlaunch/llm'
+import type { SkillRestriction } from '@xlaunch/skill'
 import type { ToolRestriction } from '@xlaunch/tools'
 
 declare module '@xlaunch/session/types' {
@@ -83,6 +84,8 @@ export interface ContinuableSubagentDescriptorData extends SubagentDescriptorBas
   readonly persona?: string
   /** Child tool scoping reapplied on resume. */
   readonly toolFilter?: ToolRestriction
+  /** Child skill-catalog scoping reapplied on resume. */
+  readonly skillFilter?: SkillRestriction
 }
 
 /** The supported durable subagent identity and optional continuation composition. */
@@ -120,6 +123,8 @@ export interface ContinuableSubagentDescriptorInput extends SubagentDescriptorIn
   readonly persona?: string
   /** Requested child tool scoping. */
   readonly toolFilter?: ToolRestriction
+  /** Requested child skill-catalog scoping. */
+  readonly skillFilter?: SkillRestriction
 }
 
 /** Inputs {@link snapshotSubagentDescriptor} validates and detaches. */
@@ -141,8 +146,9 @@ const CONTINUABLE_DESCRIPTOR_KEYS = new Set([
   'agentReasoningEffort',
   'persona',
   'toolFilter',
+  'skillFilter',
 ])
-const TOOL_FILTER_KEYS = new Set(['allow', 'deny'])
+const RESTRICTION_KEYS = new Set(['allow', 'deny'])
 
 /** Whether a persisted JSON value is an object record. */
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -167,30 +173,30 @@ function optionalString(value: Record<string, unknown>, key: string): string | u
   return field
 }
 
-/** Read one optional string-array field from a persisted tool restriction. */
-function optionalStringArray(value: Record<string, unknown>, key: string): string[] | undefined {
+/** Read one optional string-array field from a persisted restriction. */
+function optionalStringArray(value: Record<string, unknown>, path: string, key: string): string[] | undefined {
   if (!Object.hasOwn(value, key)) return undefined
   const field = value[key]
   if (!Array.isArray(field)) {
-    throw new Error(`persisted subagent descriptor toolFilter.${key} must be an array of strings`)
+    throw new Error(`persisted subagent descriptor ${path}.${key} must be an array of strings`)
   }
   const items: unknown[] = field
   if (items.some(item => typeof item !== 'string')) {
-    throw new Error(`persisted subagent descriptor toolFilter.${key} must be an array of strings`)
+    throw new Error(`persisted subagent descriptor ${path}.${key} must be an array of strings`)
   }
   return items as string[]
 }
 
-/** Validate and reconstruct a persisted tool restriction. */
-function parseToolFilter(value: unknown): ToolRestriction {
+/** Validate and reconstruct a persisted allow/deny restriction (tool or skill). */
+function parseRestriction(value: unknown, path: string): ToolRestriction | SkillRestriction {
   if (!isRecord(value)) {
-    throw new Error('persisted subagent descriptor toolFilter must be an object')
+    throw new Error(`persisted subagent descriptor ${path} must be an object`)
   }
-  assertKnownKeys(value, TOOL_FILTER_KEYS, 'toolFilter')
-  const allow = optionalStringArray(value, 'allow')
-  const deny = optionalStringArray(value, 'deny')
+  assertKnownKeys(value, RESTRICTION_KEYS, path)
+  const allow = optionalStringArray(value, path, 'allow')
+  const deny = optionalStringArray(value, path, 'deny')
   if (allow === undefined && deny === undefined) {
-    throw new Error('persisted subagent descriptor toolFilter must declare allow and/or deny')
+    throw new Error(`persisted subagent descriptor ${path} must declare allow and/or deny`)
   }
   return {
     ...allow !== undefined ? { allow } : {},
@@ -240,7 +246,10 @@ function parseSubagentDescriptor(value: unknown): SubagentDescriptorData | undef
   const agentReasoningEffort = optionalString(value, 'agentReasoningEffort') as ReasoningEffortId | undefined
   const persona = optionalString(value, 'persona')
   const toolFilter = Object.hasOwn(value, 'toolFilter')
-    ? parseToolFilter(value['toolFilter'])
+    ? parseRestriction(value['toolFilter'], 'toolFilter')
+    : undefined
+  const skillFilter = Object.hasOwn(value, 'skillFilter')
+    ? parseRestriction(value['skillFilter'], 'skillFilter')
     : undefined
   return {
     version: SUBAGENT_DESCRIPTOR_VERSION,
@@ -252,6 +261,7 @@ function parseSubagentDescriptor(value: unknown): SubagentDescriptorData | undef
     ...agentReasoningEffort !== undefined ? { agentReasoningEffort } : {},
     ...persona !== undefined ? { persona } : {},
     ...toolFilter !== undefined ? { toolFilter } : {},
+    ...skillFilter !== undefined ? { skillFilter } : {},
   }
 }
 
@@ -294,6 +304,7 @@ export function snapshotSubagentDescriptor(input: SubagentDescriptorInput): Suba
       ...input.agentReasoningEffort !== undefined ? { agentReasoningEffort: input.agentReasoningEffort } : {},
       ...input.persona !== undefined ? { persona: input.persona } : {},
       ...input.toolFilter !== undefined ? { toolFilter: input.toolFilter } : {},
+      ...input.skillFilter !== undefined ? { skillFilter: input.skillFilter } : {},
     }
   const snapshot = snapshotJsonValue(candidate)
   if (snapshot === undefined) {

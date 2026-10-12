@@ -4,15 +4,42 @@
     - button "General":
       - img
       - text: General
+    - button "Appearance":
+      - img
+      - text: Appearance
     - button "Models":
       - img
       - text: Models
+    - button "Browser Use":
+      - img
+      - text: Browser Use
     - button "Plugins":
       - img
       - text: Plugins
     - button "Agent presets":
       - img
       - text: Agent presets
+    - button "MCP Servers":
+      - img
+      - text: MCP Servers
+    - button "Skills":
+      - img
+      - text: Skills
+    - button "Commands":
+      - img
+      - text: Commands
+    - button "Hooks":
+      - img
+      - text: Hooks
+    - button "Memory":
+      - img
+      - text: Memory
+    - button "Subagents":
+      - img
+      - text: Subagents
+    - button "Usage stats":
+      - img
+      - text: Usage stats
   - button "Open configuration file"
   - button "Close":
     - img
@@ -25,22 +52,7 @@
   - button "English":
     - text: English
     - img
-  - text: Appearance
-  - button "Light":
-    - img
-    - text: Light
-  - button "Dark":
-    - img
-    - text: Dark
-  - button "System" [pressed]:
-    - img
-    - text: System
-  - text: Font size Only affects conversation content 14
-  - button "Increase font size":
-    - img
-  - button "Decrease font size":
-    - img
-  - text: px Conversation display Controls process content in completed turns
+  - text: Conversation display Controls process content in completed turns
   - button "Compact":
     - text: Compact
     - img

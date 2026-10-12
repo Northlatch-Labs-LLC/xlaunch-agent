@@ -65,6 +65,7 @@ class ForkInProcessProvider implements SubagentProvider {
     outputSchema: true,
     depthLimit: true,
     toolFilter: true,
+    skillFilter: true,
     persona: true,
   }
   // Context contract: a forked child IS seeded with the parent's completed-turn prefix.

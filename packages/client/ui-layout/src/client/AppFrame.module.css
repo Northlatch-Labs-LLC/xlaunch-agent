@@ -100,8 +100,28 @@
   box-sizing: border-box;
   background: var(--xl-alias-button-floating-fill);
   border: 0.5px solid var(--xl-alias-border-l2-darkmode-thin);
-  /* Hover affordance: the details pill hides until the pointer is over its
-     column, the strip itself, or a drag. */
+/* Hover affordance: the details pill hides until the pointer is over its
+   column, the strip itself, or a drag. */
+  opacity: 0;
+  transition:
+    opacity var(--ds-transition-duration-slow) var(--ds-ease-in-out),
+    background var(--ds-transition-duration-slow) var(--ds-ease-in-out);
+}
+
+/* The sidebar edge gets the identical pill so both resize affordances read
+   as one system (the sidebar previously kept only the invisible hit strip). */
+.handle[data-side='sidebar']::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  width: 12px;
+  height: 32px;
+  border-radius: 10px;
+  box-sizing: border-box;
+  background: var(--xl-alias-button-floating-fill);
+  border: 0.5px solid var(--xl-alias-border-l2-darkmode-thin);
   opacity: 0;
   transition:
     opacity var(--ds-transition-duration-slow) var(--ds-ease-in-out),
@@ -110,12 +130,17 @@
 
 .detailsCol:hover ~ .handle[data-side='details']::after,
 .handle[data-side='details']:hover::after,
-.handle[data-side='details'][data-dragging='true']::after {
+.handle[data-side='details'][data-dragging='true']::after,
+.sidebarCol:hover ~ .handle[data-side='sidebar']::after,
+.handle[data-side='sidebar']:hover::after,
+.handle[data-side='sidebar'][data-dragging='true']::after {
   opacity: 1;
 }
 
 .handle[data-side='details']:hover::after,
-.handle[data-side='details'][data-dragging='true']::after {
+.handle[data-side='details'][data-dragging='true']::after,
+.handle[data-side='sidebar']:hover::after,
+.handle[data-side='sidebar'][data-dragging='true']::after {
   background: var(--xl-alias-button-floating-hover);
   border-color: var(--xl-alias-border-l3);
 }

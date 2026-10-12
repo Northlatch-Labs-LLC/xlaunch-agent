@@ -13,6 +13,7 @@ const AUTH_RECORD_KEY = credentialKey('client-connection', 'browser-session')
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000
 const SECRET_BYTES = 32
 const TOKEN_QUERY = 'token'
+export const ACCESS_PATH = '/auth/access'
 const COOKIE_PREFIX = 'xlaunch-auth-'
 const COOKIE_PAYLOAD_VERSION = 1
 const STORED_SECRET_VERSION = 1
@@ -55,6 +56,35 @@ function processLaunchToken(owner: object): string {
   const created = encodeBase64Url(randomBytes(SECRET_BYTES))
   PROCESS_LAUNCH_TOKENS.set(owner, created)
   return created
+}
+
+/**
+ * Decide whether one access token names a live account on the identity
+ * provider this deployment delegates sign-in to.
+ */
+export type AccessValidator = (token: string) => Promise<boolean>
+
+/** Ceiling on one provider round-trip, so a hung provider cannot hang a sign-in. */
+const ACCESS_VALIDATION_TIMEOUT_MS = 10_000
+
+/**
+ * Build an access validator against an Xlaunch Gateway: a token is accepted
+ * when the Gateway's customer API answers that it names a live account.
+ * @param gatewayUrl - the Gateway's public origin.
+ * @returns the validator.
+ */
+export function gatewayAccessValidator(gatewayUrl: string): AccessValidator {
+  return async (token) => {
+    const response = await fetch(new URL('customer-api/harness-verify', gatewayUrl), {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ token }),
+      signal: AbortSignal.timeout(ACCESS_VALIDATION_TIMEOUT_MS),
+    })
+    if (!response.ok) return false
+    const body = await response.json() as { ok?: unknown; email?: unknown }
+    return body.ok === true && typeof body.email === 'string' && body.email !== ''
+  }
 }
 
 function header(
@@ -185,14 +215,17 @@ async function initializeSecret(credentials: CredentialProvider): Promise<Buffer
 export class BrowserAuth {
   private readonly launchToken: string
   private readonly maxAgeMilliseconds: number
+  private readonly accessValidator?: AccessValidator
 
   private constructor(
     processOwner: object,
     private readonly secret: Buffer,
     maxAgeDays: number,
+    accessValidator?: AccessValidator,
   ) {
     this.launchToken = processLaunchToken(processOwner)
     this.maxAgeMilliseconds = maxAgeDays * DAY_MILLISECONDS
+    if (accessValidator !== undefined) this.accessValidator = accessValidator
     if (!Number.isSafeInteger(this.maxAgeMilliseconds)
       || !Number.isSafeInteger(Date.now() + this.maxAgeMilliseconds)) {
       throw new Error('client-connection: cookieMaxAgeDays exceeds the safe timestamp range')
@@ -205,14 +238,17 @@ export class BrowserAuth {
    * @param processOwner - root application context retaining one token across Connection reloads.
    * @param credentials - persistent credential provider for the Web profile.
    * @param maxAgeDays - positive absolute browser-cookie lifetime in days.
+   * @param options.accessValidator - when set, `GET /auth/access?token=` exchanges
+   *   a provider session for this host's browser session.
    * @returns initialized authentication owner with the process owner's launch token.
    */
   static async create(
     processOwner: object,
     credentials: CredentialProvider,
     maxAgeDays: number,
+    options?: { accessValidator?: AccessValidator },
   ): Promise<BrowserAuth> {
-    return new BrowserAuth(processOwner, await initializeSecret(credentials), maxAgeDays)
+    return new BrowserAuth(processOwner, await initializeSecret(credentials), maxAgeDays, options?.accessValidator)
   }
 
   /**
@@ -245,23 +281,7 @@ export class BrowserAuth {
       const authority = requestAuthority(req.headers)
       if (req.method === 'GET' && url.pathname === '/' && tokens.length === 1
         && authority !== undefined && tokenMatches(tokens.join(''), this.launchToken)) {
-        const issuedAt = Date.now()
-        const expiresAt = issuedAt + this.maxAgeMilliseconds
-        const value = encodeCookie({
-          version: COOKIE_PAYLOAD_VERSION,
-          authority,
-          issuedAt,
-          expiresAt,
-        }, this.secret)
-        res.writeHead(303, {
-          'cache-control': 'no-store',
-          'location': '/',
-          'referrer-policy': 'no-referrer',
-          'set-cookie': sessionCookie(
-            cookieName(authority), value, expiresAt, Math.floor(this.maxAgeMilliseconds / 1000),
-          ),
-        })
-        res.end()
+        this.mintSession(res, authority)
         return false
       }
       if (req.method === 'GET' && url.pathname === '/' && this.isAuthenticated(req)) {
@@ -279,6 +299,66 @@ export class BrowserAuth {
     if (this.isAuthenticated(req)) return true
     this.writeUnauthorized(req, res)
     return false
+  }
+
+  /**
+   * Exchange an identity-provider session for this host's browser session on
+   * the access route. A live account mints the same persistent cookie the
+   * launch token mints and redirects to clean `/`; anything else is refused
+   * without revealing which part failed. The token arrives either as the
+   * `?token=` query or as the path segment after `/auth/access/` — the path
+   * form survives mail clients that truncate links at the query string.
+   * @param req - incoming access request.
+   * @param res - response owned when this method returns false.
+   * @returns false always: every access outcome responds here.
+   */
+  async authorizeAccess(req: ConnectionIndexRequest, res: ConnectionIndexResponse): Promise<boolean> {
+    /* v8 ignore next -- node:http always supplies url on server requests. */
+    const url = new URL(req.url ?? '/', 'http://xlaunch.invalid')
+    const pathToken = /^\/auth\/access\/([A-Za-z0-9_-]+)\/?$/.exec(url.pathname)?.[1]
+    const tokens = url.searchParams.getAll(TOKEN_QUERY)
+    const token = pathToken ?? (tokens.length === 1 ? tokens[0] : undefined)
+    const authority = requestAuthority(req.headers)
+    if (req.method !== 'GET' || url.pathname !== ACCESS_PATH && pathToken === undefined
+      || token === undefined || authority === undefined) {
+      this.writeUnauthorized(req, res)
+      return false
+    }
+    let live: boolean
+    try {
+      live = this.accessValidator !== undefined && await this.accessValidator(token)
+    } catch {
+      res.writeHead(502, { 'cache-control': 'no-store', 'content-type': 'text/plain; charset=utf-8' })
+      res.end('harness access could not be verified; try again in a moment.\n')
+      return false
+    }
+    if (!live) {
+      this.writeUnauthorized(req, res, 'harness access was refused; open the harness from your account at xlaunch.work.\n')
+      return false
+    }
+    this.mintSession(res, authority)
+    return false
+  }
+
+  /** Mint the persistent browser session and redirect to clean `/`. */
+  private mintSession(res: ConnectionIndexResponse, authority: string): void {
+    const issuedAt = Date.now()
+    const expiresAt = issuedAt + this.maxAgeMilliseconds
+    const value = encodeCookie({
+      version: COOKIE_PAYLOAD_VERSION,
+      authority,
+      issuedAt,
+      expiresAt,
+    }, this.secret)
+    res.writeHead(303, {
+      'cache-control': 'no-store',
+      'location': '/',
+      'referrer-policy': 'no-referrer',
+      'set-cookie': sessionCookie(
+        cookieName(authority), value, expiresAt, Math.floor(this.maxAgeMilliseconds / 1000),
+      ),
+    })
+    res.end()
   }
 
   /**
@@ -301,13 +381,12 @@ export class BrowserAuth {
       && payload.expiresAt - payload.issuedAt <= this.maxAgeMilliseconds
   }
 
-  private writeUnauthorized(req: ConnectionIndexRequest, res: ConnectionIndexResponse): void {
+  private writeUnauthorized(req: ConnectionIndexRequest, res: ConnectionIndexResponse,
+    message = 'xlaunch web authentication required; reopen the URL printed by xlaunch web.\n'): void {
     res.writeHead(401, {
       'cache-control': 'no-store',
       'content-type': 'text/plain; charset=utf-8',
     })
-    res.end(req.method === 'HEAD'
-      ? undefined
-      : 'xlaunch web authentication required; reopen the URL printed by xlaunch web.\n')
+    res.end(req.method === 'HEAD' ? undefined : message)
   }
 }

@@ -2,7 +2,7 @@
 
 The previous tutorials loaded a local plugin through a `--patch` overlay. This tutorial packages it as an installable **bundle**, installs it into a **profile** with `xlaunch plugin add`, and explains the layer order that determines the composed configuration. It assumes the `xlaunch` CLI is installed. Complete [plugin configuration](./config.md) first.
 
-To use a fresh source checkout instead, complete the [run-from-source section](../../../../README.md#run), keep this tutorial's `hello-plugin` directory at the repository root, and run the remaining `xlaunch ...` commands from there as `pnpm xlaunch ...`. See [source execution](../../../../apps/cli/reference/README.md#source-execution) for build and launcher behavior.
+To use a fresh source checkout instead, complete the [run-from-source section](../../../../README.md#run-from-a-checkout), keep this tutorial's `hello-plugin` directory at the repository root, and run the remaining `xlaunch ...` commands from there as `pnpm xlaunch ...`. See [source execution](../../../../apps/cli/reference/README.md#source-execution) for build and launcher behavior.
 
 ## Two concepts, two manifests
 

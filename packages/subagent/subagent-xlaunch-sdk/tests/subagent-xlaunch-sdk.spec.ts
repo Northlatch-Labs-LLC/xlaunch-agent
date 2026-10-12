@@ -817,6 +817,7 @@ describe('xlaunch-subagent-xlaunch-sdk provider', () => {
       outputSchema: false,
       depthLimit: false,
       toolFilter: false,
+      skillFilter: false,
       persona: false,
     })
     await fiber.dispose()

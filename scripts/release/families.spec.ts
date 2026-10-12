@@ -49,6 +49,20 @@ describe('release families', () => {
     expect(members.map(member => member.name)).not.toContain('@xlaunch/experimental-agent-team')
   })
 
+  it('excludes the test-support packages from the xlaunch release', () => {
+    const members = releaseFamily('xlaunch').members(resolve(import.meta.dirname, '../..'))
+
+    // Mock servers and smoke loaders are development surface, not release
+    // surface: publishing them is pointless registry exposure. The directory
+    // check stays per-package: llm-replay and session-snapshot remain
+    // deliberately publishable members of packages/test-support/.
+    const directories = members.map(member => member.directory)
+    expect(directories).not.toContain('packages/test-support/llm-mock-server')
+    expect(directories).not.toContain('packages/test-support/agent-loop-testkit')
+    expect(directories).not.toContain('packages/test-support/client-runtime')
+    expect(directories).not.toContain('packages/test-support/loader-smoke')
+  })
+
   it('excludes private applications from the publish set', () => {
     const root = mkdtempSync(join(tmpdir(), 'xlaunch-release-private-'))
     roots.push(root)

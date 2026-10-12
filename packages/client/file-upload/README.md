@@ -63,7 +63,6 @@ The Host plugin provides `ctx.fileUploads`. It owns the authenticated streaming 
 
 - [Connection](../connection/README.md) — authenticated RPC, exact Host routes, and connection generations.
 - [Session Controller](../../api/session-controller/README.md) — prompt admission that consumes staged receipts.
-- [Web Worker runtime](../../experimental/webworker-runtime/README.md) — the page-to-Host Worker request tunnel.
 - [Client group map](../README.md) — browser services and UI feature packages.
 
 -----

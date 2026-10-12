@@ -1,10 +1,15 @@
 - button "New session"
+- text: 0.2.0-beta.2-8419b80-dirty
 - button "Collapse sidebar":
   - img
 - button "New session":
   - img
-  - text: New Session
-- text: Workspaces
+  - text: New task
+- button "Tasks"
+- button "Automations"
+- button "Plugin marketplace"
+- button "Archive"
+- text: Projects
 - button "Search sessions":
   - img
 - textbox "Search sessions..."
@@ -16,11 +21,26 @@
   - treeitem "workspace" [expanded]:
     - img
     - text: workspace
-  - treeitem "New Session" [selected]
+  - treeitem "New task" [selected]
+- link "Add credits":
+  - /url: https://xlaunch.work/account
 - button "Settings":
   - img
   - text: Settings
-- text: Into the Unknown Preview
+- text: Preview Start here
+- paragraph: Pick one. The request lands in the composer for you to read and edit before it runs.
+- button "Fix the failing tests"
+- button "Review my changes"
+- button "Write the documentation"
+- button "Research and report"
+- button "Manage skills"
+- button "Run on a schedule"
+- button "Run as a background job"
+- button "Show what was produced"
+- button "Split across subagents"
+- button "Show what this cost"
+- button "Show reachable credentials"
+- button "Package and deploy"
 - button "Choose workspace":
   - img
   - text: workspace
@@ -36,10 +56,9 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current auto":
-  - text: auto
+- button "Select model, current xlaunch/auto":
+  - text: xlaunch/auto
   - img
 - button "Send message" [disabled]
-- text: Details
-- button "Close details"
-- text: Click a tool row in the message flow to view its details
+- button "Workbench":
+  - img

@@ -73,20 +73,15 @@ describe('official browser-brand plugin', () => {
 
   it('draws the mark and the word apart, so no surface carries two Xs', () => {
     // jsdom has no 2D context, so each seat renders its still artwork: the
-    // same geometry the canvas takes over.
+    // same geometry the canvas takes over. The sidebar word is the readable
+    // product name — a person reads "Xlaunch" where the product names
+    // itself — so it carries no drawing at all, and the X appears only once.
     const name = render(<OfficialBrandName />)
-    const wordmark = name.container.querySelector('svg')
-    // The word's own box: the 35 grid cells the live logo reserves for it, by 9.
-    expect(wordmark?.getAttribute('viewBox')).toBe('0 0 350 90')
-    // Pure geometry: the word carries no text node and no raster asset.
-    expect(wordmark?.textContent).toBe('')
-    expect(wordmark?.querySelector('image')).toBeNull()
-    // One drawing, in the word ink: 70 blocks, as in the brand's logo-agent.svg.
-    const paths = [...wordmark?.querySelectorAll('path') ?? []]
-    expect(paths).toHaveLength(1)
-    expect(paths[0]?.getAttribute('d')?.match(/M/g)).toHaveLength(70)
-    // jsdom reports colours as rgb(): #e4ece8, the dark-surface word ink.
-    expect(paths[0]?.getAttribute('style')).toContain('rgb(228, 236, 232)')
+    expect(name.container.querySelector('svg')).toBeNull()
+    expect(name.container.textContent).toBe('Xlaunch')
+    // The word ink, #e4ece8 on a dark surface; jsdom keeps the light-dark form.
+    expect(name.container.firstElementChild?.getAttribute('style'))
+      .toContain('light-dark(rgb(10, 15, 12), rgb(228, 236, 232))')
     name.unmount()
 
     const mark = render(<OfficialBrandMark size={34} />)

@@ -63,7 +63,8 @@ class StubProvider implements SubagentProvider {
     outputSchema: true,
     depthLimit: true,
     toolFilter: true,
-    persona: false,
+    skillFilter: true,
+    persona: true,
   }
   readonly inheritsParentContext = false
   readonly runs: ControlledRun[] = []
@@ -218,6 +219,148 @@ describe('xlaunch-workflow-worker-thread', { timeout: 120_000 }, () => {
       const end = events.at(-1)![1][1] as Record<string, unknown>
       expect(end).toEqual({ stopReason: 'completed', agentsStarted: 2 })
       expect('value' in end).toBe(false)
+    })
+
+    it('console calls narrate through the log hook across levels and argument shapes', async () => {
+      const { ctx, parent } = await setup()
+      const logs: string[] = []
+      ctx.on('workflow/log', (_info, message) => { logs.push(message) })
+      const result = await run(ctx, parent, scripted(`
+        console.log('plain', { n: 1 })
+        console.warn('warned')
+        return 'done'
+      `))
+      expect(result.stopReason).toBe('completed')
+      expect(logs).toEqual(['plain {"n":1}', 'warned'])
+    })
+
+    it('require() fails with the teaching error instead of a raw ReferenceError', async () => {
+      const { ctx, parent } = await setup()
+      const result = await run(ctx, parent, scripted(`
+        require('node:fs')
+        return null
+      `))
+      expect(result.stopReason).toBe('error')
+      expect(result.error).toContain('no require()')
+      expect(result.error).toContain('already in scope')
+    })
+
+    it('parallel accepts already-started agent() promises and resolves their results', async () => {
+      const { ctx, parent, provider } = await setup({ reply: (_request, index) => text(`answer-${index}`) })
+      const result = await run(ctx, parent, scripted(`
+        const out = await parallel([agent('first'), agent('second')])
+        return out
+      `))
+      expect(result.stopReason).toBe('completed')
+      expect(result.value).toEqual(['answer-0', 'answer-1'])
+      expect(provider.runs).toHaveLength(2)
+      expect(provider.runs.every(r => r.disposed)).toBe(true)
+    })
+
+    it('parallel maps a failed promise item to null and keeps the rest', async () => {
+      const { ctx, parent } = await setup()
+      const result = await run(ctx, parent, scripted(`
+        const out = await parallel([agent('fine'), Promise.reject(new Error('boom'))])
+        return out
+      `))
+      expect(result.stopReason).toBe('completed')
+      expect(result.value).toEqual(['stub reply', null])
+    })
+
+    it('parallel rejects a non-function non-promise item with a teaching error', async () => {
+      const { ctx, parent } = await setup()
+      const result = await run(ctx, parent, scripted(`
+        await parallel([agent('started'), 42])
+        return null
+      `))
+      expect(result.stopReason).toBe('error')
+      expect(result.error).toContain('parallel() item 1 is neither a function nor a promise')
+    })
+
+    it('agent(title, { prompt }) runs the prompt option and titles the label from the leading argument', async () => {
+      const { ctx, parent, provider } = await setup()
+      const labels: string[] = []
+      ctx.on('workflow/agent-start', (_info, agent) => { labels.push(agent.label) })
+      const result = await run(ctx, parent, scripted(`
+        const out = await agent('Reviewer', { prompt: 'Review the migration guide', phase: 'Review' })
+        return { out }
+      `))
+      expect(result.stopReason).toBe('completed')
+      expect(result.value).toEqual({ out: 'stub reply' })
+      expect(provider.runs[0]!.request.prompt).toEqual([{ type: 'text', text: 'Review the migration guide' }])
+      expect(labels).toEqual(['Reviewer'])
+    })
+
+    it('reasoning_effort crosses to the child as the adapter-owned reasoningEffort option', async () => {
+      const { ctx, parent, provider } = await setup()
+      const result = await run(ctx, parent, scripted(`
+        const out = await agent('deep dive', { reasoning_effort: 'high' })
+        return { out }
+      `))
+      expect(result.stopReason).toBe('completed')
+      expect(result.value).toEqual({ out: 'stub reply' })
+      expect(provider.runs[0]!.request.agentOptions).toEqual({ reasoningEffort: 'high' })
+    })
+
+    it('effort stays deferred, naming the supported set', async () => {
+      const { ctx, parent } = await setup()
+      const result = await run(ctx, parent, scripted(`
+        await agent('x', { effort: 'high' })
+        return null
+      `))
+      expect(result.stopReason).toBe('error')
+      expect(result.error).toContain('"effort" is deferred')
+      expect(result.error).toContain('label, phase, prompt, reasoning_effort, schema, provider, model, tools, skills, instructions')
+    })
+
+    it('agent() deploys tools, skills, and instructions to the child start request', async () => {
+      const { ctx, parent, provider } = await setup()
+      const result = await run(ctx, parent, scripted(`
+        const out = await agent('audit payments', {
+          label: 'auditor',
+          tools: ['tool-fs', 'tool-bash'],
+          skills: { allow: ['payments-audit'], deny: ['experimental-playground'] },
+          instructions: 'You are a payments auditor. Cite every finding.',
+        })
+        return { out }
+      `))
+      expect(result.stopReason).toBe('completed')
+      expect(provider.runs[0]!.request.toolFilter).toEqual({ allow: ['tool-fs', 'tool-bash'] })
+      expect(provider.runs[0]!.request.skillFilter).toEqual({
+        allow: ['payments-audit'],
+        deny: ['experimental-playground'],
+      })
+      expect(provider.runs[0]!.request.persona).toBe('You are a payments auditor. Cite every finding.')
+    })
+
+    it('agent() accepts a bare allow-array for tools and skills', async () => {
+      const { ctx, parent, provider } = await setup()
+      await run(ctx, parent, scripted(`
+        await agent('read files', { tools: ['tool-fs'], skills: ['repo-conventions'] })
+        return null
+      `))
+      expect(provider.runs[0]!.request.toolFilter).toEqual({ allow: ['tool-fs'] })
+      expect(provider.runs[0]!.request.skillFilter).toEqual({ allow: ['repo-conventions'] })
+    })
+
+    it('agent() rejects malformed scope options with a teaching error', async () => {
+      const { ctx, parent } = await setup()
+      const result = await run(ctx, parent, scripted(`
+        await agent('x', { tools: 'tool-fs' })
+        return null
+      `))
+      expect(result.stopReason).toBe('error')
+      expect(result.error).toContain('agent() option "tools" must be an array of names or an {allow, deny} object')
+    })
+
+    it('agent() rejects an empty scope allow-list', async () => {
+      const { ctx, parent } = await setup()
+      const result = await run(ctx, parent, scripted(`
+        await agent('x', { skills: [] })
+        return null
+      `))
+      expect(result.stopReason).toBe('error')
+      expect(result.error).toContain('agent() option "skills" allow-list cannot be empty')
     })
 
     it('agent({schema, model}) forwards outputSchema and agentOptions to the provider across the thread', async () => {
@@ -472,7 +615,7 @@ describe('xlaunch-workflow-worker-thread', { timeout: 120_000 }, () => {
       await ctx.plugin(SubagentRuntime)
       const provider: SubagentProvider = {
         name: 'rejecting',
-        capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: false },
+        capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, skillFilter: true, persona: false },
         inheritsParentContext: false,
         start: async () => ({
           id: SessionId('reject-child'),
@@ -532,7 +675,7 @@ describe('xlaunch-workflow-worker-thread', { timeout: 120_000 }, () => {
       await ctx.plugin(SubagentRuntime)
       const provider: SubagentProvider = {
         name: 'bad-dispose',
-        capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: false },
+        capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, skillFilter: true, persona: false },
         inheritsParentContext: false,
         start: async () => ({
           id: SessionId('bad-dispose-child'),
@@ -555,7 +698,7 @@ describe('xlaunch-workflow-worker-thread', { timeout: 120_000 }, () => {
       await ctx.plugin(SubagentRuntime)
       const provider: SubagentProvider = {
         name: 'coercion-trap-dispose',
-        capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: false },
+        capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, skillFilter: true, persona: false },
         inheritsParentContext: false,
         start: async () => ({
           id: SessionId('trap-child'),
@@ -907,7 +1050,7 @@ describe('xlaunch-workflow-worker-thread', { timeout: 120_000 }, () => {
       const aborted: string[] = []
       const provider: SubagentProvider = {
         name: 'signal-only',
-        capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: false },
+        capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, skillFilter: true, persona: false },
         inheritsParentContext: false,
         start: async (request) => {
           let settle!: (result: SubagentResult) => void
@@ -1206,7 +1349,7 @@ describe('xlaunch-workflow-worker-thread', { timeout: 120_000 }, () => {
       const warn = vi.spyOn(ctx.logger, 'warn').mockImplementation(() => ctx.logger)
       const provider: SubagentProvider = {
         name: 'late-ready',
-        capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: false },
+        capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, skillFilter: true, persona: false },
         inheritsParentContext: false,
         start: (request) => {
           requested.resolve(request)
@@ -1268,7 +1411,7 @@ describe('xlaunch-workflow-worker-thread', { timeout: 120_000 }, () => {
       const signalAborts: unknown[] = []
       const provider: SubagentProvider = {
         name: 'doomed',
-        capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, persona: false },
+        capabilities: { agentOptions: true, outputSchema: true, depthLimit: true, toolFilter: true, skillFilter: true, persona: false },
         inheritsParentContext: false,
         start: async (request) => {
           request.signal.addEventListener('abort', () => {

@@ -1,6 +1,8 @@
-- button "snapshot-flow 1 member Running" [expanded]:
+- button "snapshot-flow 1 member 0/1 0 Running" [expanded]:
   - img
-  - text: snapshot-flow 1 member Running
+  - text: snapshot-flow 1 member 0/1
+  - progressbar
+  - text: Running
 - button "Run 1 member Running 1":
   - img
   - text: Run 1 member Running 1

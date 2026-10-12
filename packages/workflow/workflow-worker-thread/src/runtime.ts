@@ -37,9 +37,62 @@ export interface ExecutionObserver {
 }
 
 /** The `agent()` options the script may pass; everything else rejects loud. */
-const SUPPORTED_AGENT_OPTIONS = new Set(['label', 'phase', 'schema', 'provider', 'model'])
-/** Deferred Claude Code options we name explicitly in the rejection message. */
+const SUPPORTED_AGENT_OPTIONS = new Set([
+  'label',
+  'phase',
+  'prompt',
+  'reasoning_effort',
+  'schema',
+  'provider',
+  'model',
+  'tools',
+  'skills',
+  'instructions',
+])
+/** Deferred engine options we name explicitly in the rejection message. */
 const DEFERRED_AGENT_OPTIONS = new Set(['effort', 'isolation', 'agentType'])
+
+/**
+ * Normalize one deployment-scope option into an allow/deny restriction.
+ * Models write either a bare name array (an allow-list — "run with exactly
+ * these") or the explicit `{ allow, deny }` object; both normalize to the
+ * substrate's restriction shape. Names are not validated here: unknown tool
+ * or skill names reject at the child's own registry with a loud error naming
+ * the offender.
+ * @param value - the raw option value from the materialized options bag.
+ * @param what - option name for error messages.
+ * @returns the normalized restriction, or undefined when the option was absent.
+ */
+function readScopeRestriction(value: unknown, what: string): { allow?: string[]; deny?: string[] } | undefined {
+  const reject = (reason: string): WorkflowError =>
+    new WorkflowError(`agent() option "${what}" ${reason}`, 'INVALID_ARGUMENT')
+  if (value === undefined) return undefined
+  if (Array.isArray(value)) {
+    if (value.length === 0) throw reject('allow-list cannot be empty')
+    if (value.some(item => typeof item !== 'string')) {
+      throw reject('must be an array of names or an {allow, deny} object')
+    }
+    return { allow: value as string[] }
+  }
+  if (typeof value !== 'object' || value === null) {
+    throw reject('must be an array of names or an {allow, deny} object')
+  }
+  const record = value as Record<string, unknown>
+  const readList = (key: 'allow' | 'deny'): string[] | undefined => {
+    const list = record[key]
+    if (list === undefined) return undefined
+    if (!Array.isArray(list) || list.some(item => typeof item !== 'string') || list.length === 0) {
+      throw reject(`.${key} must be a non-empty array of names`)
+    }
+    return list as string[]
+  }
+  const allow = readList('allow')
+  const deny = readList('deny')
+  if (allow === undefined && deny === undefined) {
+    throw reject('must carry allow and/or deny')
+  }
+  return { ...allow !== undefined ? { allow } : {}, ...deny !== undefined ? { deny } : {} }
+}
 
 /** Flatten a child's final output blocks to text (the non-schema `agent()` result). */
 function outputText(blocks: ContentBlock[]): string {
@@ -47,6 +100,20 @@ function outputText(blocks: ContentBlock[]): string {
     .filter((block): block is Extract<ContentBlock, { type: 'text' }> => block.type === 'text')
     .map(block => block.text)
     .join('')
+}
+
+/** Render one console argument: strings verbatim, JSON data inlined, anything else summarized. */
+function renderConsolePart(part: unknown): string {
+  if (typeof part === 'string') return part
+  if (part === null || part === undefined) return String(part)
+  try {
+    // stringify answers undefined for functions and symbols and throws on
+    // circular data; both summarize instead of tripping log()'s contract.
+    const rendered: unknown = JSON.stringify(part)
+    return typeof rendered === 'string' ? rendered : '[unserializable value]'
+  } catch {
+    return '[unserializable value]'
+  }
 }
 
 /** A short display label derived from the prompt when the script passes none. */
@@ -100,10 +167,30 @@ export class WorkflowExecution {
 
     const globals: Record<string, unknown> = {
       agent: (prompt: unknown, opts?: unknown) => this.contain(this.agent(prompt, opts)),
-      parallel: (thunks: unknown) => this.contain(this.parallel(thunks)),
+      parallel: (items: unknown) => this.contain(this.parallel(items)),
       pipeline: (items: unknown, ...stages: unknown[]) => this.contain(this.pipeline(items, stages)),
       phase: (title: unknown) => { this.phase(title) },
       log: (message: unknown) => { this.log(message) },
+      // Models reflexively reach for console; every level narrates through the
+      // same observer hook, stringified so multi-argument and object calls
+      // cannot trip log()'s string contract.
+      console: Object.freeze({
+        log: (...parts: unknown[]) => { this.log(parts.map(renderConsolePart).join(' ')) },
+        info: (...parts: unknown[]) => { this.log(parts.map(renderConsolePart).join(' ')) },
+        warn: (...parts: unknown[]) => { this.log(parts.map(renderConsolePart).join(' ')) },
+        error: (...parts: unknown[]) => { this.log(parts.map(renderConsolePart).join(' ')) },
+        debug: (...parts: unknown[]) => { this.log(parts.map(renderConsolePart).join(' ')) },
+      }),
+      // The realm has no module system, and a raw `ReferenceError: require is
+      // not defined` teaches nothing; a call lands on this shim so the model
+      // reads what the sandbox actually offers.
+      require: (): never => {
+        throw new WorkflowError(
+          'the workflow sandbox has no require() and no Node.js APIs — the hooks'
+          + ' agent/parallel/pipeline/phase/log, a console, and the args global are already in scope',
+          'INVALID_ARGUMENT',
+        )
+      },
       // workerData already performed the real cross-thread structured clone.
       args,
     }
@@ -250,10 +337,17 @@ export class WorkflowExecution {
   /** The `agent(prompt, opts)` hook. */
   private async agent(rawPrompt: unknown, rawOpts: unknown): Promise<unknown> {
     this.throwIfCancelled()
-    if (typeof rawPrompt !== 'string' || rawPrompt.length === 0) {
-      throw new WorkflowError('agent() requires a non-empty prompt string', 'INVALID_ARGUMENT')
-    }
     const opts = this.readAgentOptions(rawOpts)
+    // The prompt is positional by contract; opts.prompt is the accepted alias
+    // for the `agent(title, { prompt })` shape models reach for, and a short
+    // title passed that way becomes the label when none is given.
+    const prompt = opts.prompt ?? rawPrompt
+    if (typeof prompt !== 'string' || prompt.length === 0) {
+      throw new WorkflowError(
+        'agent() requires a non-empty prompt string — pass it as the first argument or as the opts.prompt string',
+        'INVALID_ARGUMENT',
+      )
+    }
     if (this.started >= this.limits.maxTotalAgents) {
       throw new WorkflowError(
         `this run reached its total agent cap (${this.limits.maxTotalAgents}) — a runaway-loop backstop; raise the applicable maxTotalAgents limit if the scale is intentional`,
@@ -262,7 +356,10 @@ export class WorkflowExecution {
     }
     this.started += 1
     const seq = this.started
-    const label = opts.label ?? defaultLabel(rawPrompt)
+    const labelSource = opts.prompt !== undefined && typeof rawPrompt === 'string' && rawPrompt.length > 0
+      ? rawPrompt
+      : prompt
+    const label = opts.label ?? defaultLabel(labelSource)
     const phase = opts.phase ?? this.currentPhase
 
     await this.acquireSlot()
@@ -276,10 +373,14 @@ export class WorkflowExecution {
       let run: ChildHandle
       try {
         run = await this.children.startAgent({
-          prompt: rawPrompt,
+          prompt,
           ...opts.schema !== undefined ? { schema: opts.schema } : {},
           ...opts.provider !== undefined ? { provider: opts.provider } : {},
           ...opts.model !== undefined ? { model: opts.model } : {},
+          ...opts.reasoningEffort !== undefined ? { reasoningEffort: opts.reasoningEffort } : {},
+          ...opts.tools !== undefined ? { tools: opts.tools } : {},
+          ...opts.skills !== undefined ? { skills: opts.skills } : {},
+          ...opts.instructions !== undefined ? { instructions: opts.instructions } : {},
         })
       } catch (error: unknown) {
         // The host refuses starts once the run is cancelled — a refusal that
@@ -349,9 +450,14 @@ export class WorkflowExecution {
   private readAgentOptions(rawOpts: unknown): {
     label?: string
     phase?: string
+    prompt?: string
+    reasoningEffort?: string
     provider?: string
     model?: string
     schema?: ObjectJsonSchema
+    tools?: { allow?: string[]; deny?: string[] }
+    skills?: { allow?: string[]; deny?: string[] }
+    instructions?: string
   } {
     if (rawOpts === undefined) return {}
     let opts: unknown
@@ -369,15 +475,20 @@ export class WorkflowExecution {
     for (const key of Object.keys(record)) {
       if (SUPPORTED_AGENT_OPTIONS.has(key)) continue
       if (DEFERRED_AGENT_OPTIONS.has(key)) {
-        throw new WorkflowError(`agent() option "${key}" is deferred and not supported by this engine (supported: label, phase, schema, provider, model)`, 'UNSUPPORTED_OPTION')
+        throw new WorkflowError(`agent() option "${key}" is deferred and not supported by this engine (supported: label, phase, prompt, reasoning_effort, schema, provider, model, tools, skills, instructions)`, 'UNSUPPORTED_OPTION')
       }
-      throw new WorkflowError(`agent() option "${key}" is not recognized (supported: label, phase, schema, provider, model)`, 'UNSUPPORTED_OPTION')
+      throw new WorkflowError(`agent() option "${key}" is not recognized (supported: label, phase, prompt, reasoning_effort, schema, provider, model, tools, skills, instructions)`, 'UNSUPPORTED_OPTION')
     }
-    for (const key of ['label', 'phase', 'provider', 'model'] as const) {
+    for (const key of ['label', 'phase', 'prompt', 'reasoning_effort', 'provider', 'model'] as const) {
       if (record[key] !== undefined && typeof record[key] !== 'string') {
         throw new WorkflowError(`agent() option "${key}" must be a string`, 'INVALID_ARGUMENT')
       }
     }
+    if (record.instructions !== undefined && (typeof record.instructions !== 'string' || record.instructions.length === 0)) {
+      throw new WorkflowError('agent() option "instructions" must be a non-empty string', 'INVALID_ARGUMENT')
+    }
+    const tools = readScopeRestriction(record.tools, 'tools')
+    const skills = readScopeRestriction(record.skills, 'skills')
     let schema: ObjectJsonSchema | undefined
     if (record.schema !== undefined) {
       try {
@@ -392,28 +503,39 @@ export class WorkflowExecution {
     return {
       ...record.label !== undefined ? { label: record.label as string } : {},
       ...record.phase !== undefined ? { phase: record.phase as string } : {},
+      ...record.prompt !== undefined ? { prompt: record.prompt as string } : {},
+      ...record.reasoning_effort !== undefined ? { reasoningEffort: record.reasoning_effort as string } : {},
       ...record.provider !== undefined ? { provider: record.provider as string } : {},
       ...record.model !== undefined ? { model: record.model as string } : {},
+      ...tools !== undefined ? { tools } : {},
+      ...skills !== undefined ? { skills } : {},
+      ...record.instructions !== undefined ? { instructions: record.instructions } : {},
       ...schema !== undefined ? { schema } : {},
     }
   }
 
-  /** The `parallel(thunks)` hook: each thunk caught → `null`; fatal errors propagate. */
-  private async parallel(rawThunks: unknown): Promise<unknown[]> {
+  /**
+   * The `parallel(items)` hook: each item caught → `null`; fatal errors propagate.
+   *
+   * Items may be zero-argument functions (deferred start, the documented form)
+   * or already-started promises — the `parallel([agent(…), …])` shape models
+   * reach for first. Accepting the promise form is not leniency for its own
+   * sake: the `agent()` calls in a passed array have STARTED by the time this
+   * hook validates, so rejecting them strands live children behind a dead
+   * script instead of the nulls the contract promises.
+   */
+  private async parallel(rawItems: unknown): Promise<unknown[]> {
     this.throwIfCancelled()
-    if (!Array.isArray(rawThunks)) {
-      throw new WorkflowError('parallel() requires an array of zero-argument functions', 'INVALID_ARGUMENT')
+    if (!Array.isArray(rawItems)) {
+      throw new WorkflowError('parallel() requires an array of functions or promises', 'INVALID_ARGUMENT')
     }
-    this.assertItemCap(rawThunks.length, 'parallel()')
-    const thunks = rawThunks.map((thunk, index) => {
-      if (typeof thunk !== 'function') {
-        throw new WorkflowError(`parallel() item ${index} is not a function`, 'INVALID_ARGUMENT')
-      }
-      return thunk as () => unknown
-    })
-    return Promise.all(thunks.map(async (thunk) => {
+    this.assertItemCap(rawItems.length, 'parallel()')
+    return Promise.all(rawItems.map(async (item, index) => {
       try {
-        return await thunk()
+        const value = typeof item === 'function'
+          ? await (item as () => unknown)()
+          : await this.readThenable(item, `parallel() item ${index}`)
+        return value
       } catch (error: unknown) {
         // Hook failures are WorkflowErrors built OUTSIDE the script's realm;
         // fatality is recognized by `instanceof` against this realm's class —
@@ -423,6 +545,23 @@ export class WorkflowExecution {
         return null
       }
     }))
+  }
+
+  /**
+   * Validate one already-started work item and return it for the caller's
+   * await, rejecting with a teaching error when it is not a promise. Realm
+   * promises are not host `Promise` instances, so the check is structural.
+   */
+  private readThenable(item: unknown, what: string): unknown {
+    const then = (item as { then?: unknown } | null | undefined)?.then
+    if (typeof then !== 'function') {
+      throw new WorkflowError(
+        `${what} is neither a function nor a promise`
+        + ' — parallel() takes zero-argument functions or already-started promises (like agent() calls)',
+        'INVALID_ARGUMENT',
+      )
+    }
+    return item
   }
 
   /** The `pipeline(items, ...stages)` hook: per-item stage chains, NO cross-stage barrier. */

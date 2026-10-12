@@ -12,6 +12,7 @@ import type { Context } from '@xlaunch/cordis'
 import type { Agent, AgentOptions, CreateAgentOptions } from '@xlaunch/agent'
 import type { SandboxMode } from '@xlaunch/sandbox'
 import type { Session, SessionId } from '@xlaunch/session'
+import type { SkillRestriction } from '@xlaunch/skill'
 import type {} from '@xlaunch/system-prompt'
 import type { ToolRestriction } from '@xlaunch/tools'
 // Type-only: make `ctx.get('sandboxPolicy')` / `ctx.get('approval')` resolve
@@ -161,6 +162,8 @@ export interface ChildComposition {
   readonly persona?: string | undefined
   /** Per-child tool scoping. */
   readonly toolFilter?: ToolRestriction | undefined
+  /** Per-child skill-catalog scoping. */
+  readonly skillFilter?: SkillRestriction | undefined
 }
 
 /**
@@ -215,6 +218,12 @@ export function applyChildComposition(
     })
   }
   if (composition.toolFilter !== undefined) childCtx.tools.restrict(composition.toolFilter)
+  if (composition.skillFilter !== undefined) {
+    // Scoped like the tool restriction above: the narrowed catalog lives in the
+    // child's own layer, so its loader answers the narrowed view while the
+    // parent's catalog keeps every skill.
+    childCtx.get('skills')?.restrict(composition.skillFilter)
+  }
 }
 
 /** Policy seeded onto a child session's log at the delegation boundary. */

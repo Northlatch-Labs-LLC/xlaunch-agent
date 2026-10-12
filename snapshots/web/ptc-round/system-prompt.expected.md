@@ -183,6 +183,28 @@ interface ToolArgsMap {
     /** Path to the image file, resolved by the filesystem backend. */
     file_path: string;
   } & Record<string, JsonValue>;
+  /** Create one reminder in the current session. Supply a non-empty prompt and exactly one selector: a positive safe-integer after_seconds delay, at as a strict offset date-time or local date/time object, or safe-integer every_seconds of at least 300. Fixed-rate reminders stay creation-aligned, skip missed occurrences, and batch one latest occurrence per overdue rule. Delivery is session-local: the reminder runs on time only while this session is live and otherwise becomes overdue until the session is resumed. */
+  schedule_create: {
+    /** Reminder content to present when the target becomes due. */
+    prompt: string;
+    /** Positive safe-integer delay in seconds. */
+    after_seconds?: number;
+    /** Fixed-rate safe-integer interval in seconds, at least 300. */
+    every_seconds?: number;
+    /** Absolute target as strict offset RFC 3339 or local date/time with an explicit IANA zone. */
+    at?: string | {
+      date: string;
+      time: string;
+      time_zone: string;
+    };
+  } & Record<string, JsonValue>;
+  /** Delete one active reminder in the current session by the exact id returned by schedule_create or schedule_list. Unknown or already-finished ids return deleted false. */
+  schedule_delete: {
+    /** Exact session-local schedule id. */
+    id: string;
+  } & Record<string, JsonValue>;
+  /** List every active reminder in the current session in creation order, including its exact id, UTC target, scheduled or overdue state, and session-local delivery mode. */
+  schedule_list: Record<string, JsonValue>;
   /** Send a message to a direct continuable child by its agent id. If you are a resident continuable child, you may also target your direct parent. If the target is still working, the message steers its nearest step; if it is idle, the message starts a turn. This call returns no answer from the agent — only confirmation that the message was delivered. A failure means the message was NOT delivered. */
   send_message: {
     /** The agent id of your direct continuable child, or your direct parent when you are a resident continuable child. */
@@ -427,6 +449,158 @@ interface ToolOutputMap {
         height: number;
       };
     };
+  };
+  schedule_create: {
+    id: string;
+    prompt: string;
+    scheduledAt: string;
+    state: "scheduled" | "overdue";
+    deliveryMode: "session-local";
+    kind: "after";
+    afterSeconds: number;
+  } | {
+    id: string;
+    prompt: string;
+    scheduledAt: string;
+    state: "scheduled" | "overdue";
+    deliveryMode: "session-local";
+    kind: "at";
+  } | {
+    id: string;
+    prompt: string;
+    scheduledAt: string;
+    state: "scheduled" | "overdue";
+    deliveryMode: "session-local";
+    kind: "every";
+    everySeconds: number;
+  } | {
+    code: "invalid_prompt";
+    message: string;
+  } | {
+    code: "invalid_selector";
+    message: string;
+  } | {
+    code: "invalid_rule";
+    message: string;
+  } | {
+    code: "invalid_time_zone";
+    message: string;
+  } | {
+    code: "not_future";
+    message: string;
+  } | {
+    code: "time_out_of_range";
+    message: string;
+  } | {
+    code: "frequency_too_high";
+    message: string;
+  } | {
+    code: "corrupt_schedule_log";
+    message: string;
+  } | {
+    code: "internal_error";
+    message: string;
+  } | {
+    code: "persistence_uncertain";
+    message: string;
+    operation: "create" | "list" | "delete";
+    id?: string;
+  };
+  schedule_delete: {
+    id: string;
+    deleted: true;
+  } | {
+    id: string;
+    deleted: false;
+    code: "schedule_not_found";
+  } | {
+    code: "invalid_prompt";
+    message: string;
+  } | {
+    code: "invalid_selector";
+    message: string;
+  } | {
+    code: "invalid_rule";
+    message: string;
+  } | {
+    code: "invalid_time_zone";
+    message: string;
+  } | {
+    code: "not_future";
+    message: string;
+  } | {
+    code: "time_out_of_range";
+    message: string;
+  } | {
+    code: "frequency_too_high";
+    message: string;
+  } | {
+    code: "corrupt_schedule_log";
+    message: string;
+  } | {
+    code: "internal_error";
+    message: string;
+  } | {
+    code: "persistence_uncertain";
+    message: string;
+    operation: "create" | "list" | "delete";
+    id?: string;
+  };
+  schedule_list: ({
+    id: string;
+    prompt: string;
+    scheduledAt: string;
+    state: "scheduled" | "overdue";
+    deliveryMode: "session-local";
+    kind: "after";
+    afterSeconds: number;
+  } | {
+    id: string;
+    prompt: string;
+    scheduledAt: string;
+    state: "scheduled" | "overdue";
+    deliveryMode: "session-local";
+    kind: "at";
+  } | {
+    id: string;
+    prompt: string;
+    scheduledAt: string;
+    state: "scheduled" | "overdue";
+    deliveryMode: "session-local";
+    kind: "every";
+    everySeconds: number;
+  })[] | {
+    code: "invalid_prompt";
+    message: string;
+  } | {
+    code: "invalid_selector";
+    message: string;
+  } | {
+    code: "invalid_rule";
+    message: string;
+  } | {
+    code: "invalid_time_zone";
+    message: string;
+  } | {
+    code: "not_future";
+    message: string;
+  } | {
+    code: "time_out_of_range";
+    message: string;
+  } | {
+    code: "frequency_too_high";
+    message: string;
+  } | {
+    code: "corrupt_schedule_log";
+    message: string;
+  } | {
+    code: "internal_error";
+    message: string;
+  } | {
+    code: "persistence_uncertain";
+    message: string;
+    operation: "create" | "list" | "delete";
+    id?: string;
   };
   send_message: {
     messageId: string;
