@@ -1,11 +1,13 @@
 /**
- * Live-driver turn accounting: a run whose turn did not end `completed`
- * fails the driver with the runtime's own failure message, so an errored
- * turn can never masquerade as a check failure against a pristine workspace.
+ * Live-driver accounting: turn-end reasons and the gateway-credential
+ * preflight. A run whose turn did not end `completed` fails the driver with
+ * the runtime's own failure message, so an errored turn can never masquerade
+ * as a check failure against a pristine workspace; a run with no resolvable
+ * credential fails before any child spawns.
  */
 
 import { describe, expect, it } from 'vitest'
-import { liveTurnFailure } from '../src/driver-live.ts'
+import { liveCredentialFailure, liveTurnFailure } from '../src/driver-live.ts'
 
 interface EventSpec {
   readonly type: string
@@ -76,5 +78,25 @@ describe('liveTurnFailure', () => {
       .toBe('live turn ended with reason "unknown"')
     expect(liveTurnFailure([{ type: 'turn/end', data: { reason: { kind: 42 } } }]))
       .toBe('live turn ended with reason "unknown"')
+  })
+})
+
+describe('liveCredentialFailure', () => {
+  it('accepts a non-blank XLAUNCH_API_KEY', () => {
+    expect(liveCredentialFailure({ XLAUNCH_API_KEY: 'sk-test' })).toBeUndefined()
+    expect(liveCredentialFailure({ XLAUNCH_API_KEY: '  sk-test  ' })).toBeUndefined()
+  })
+
+  it('accepts a repointed gateway or a provisioned home without a key', () => {
+    expect(liveCredentialFailure({ XLAUNCH_GATEWAY_URL: 'http://127.0.0.1:8931/v1' })).toBeUndefined()
+    expect(liveCredentialFailure({}, { xlaunchHome: '/operator/home' })).toBeUndefined()
+  })
+
+  it('refuses the unresolvable combination with an actionable message', () => {
+    const failure = liveCredentialFailure({})
+    expect(failure).toContain('no resolvable gateway credential')
+    expect(failure).toContain('XLAUNCH_API_KEY')
+    expect(failure).toContain('XLAUNCH_GATEWAY_URL')
+    expect(liveCredentialFailure({ XLAUNCH_API_KEY: '   ' })).toEqual(failure)
   })
 })

@@ -32,6 +32,46 @@ export const LIVE_DRIVER_PROVIDER = 'xlaunch'
 /** Default per-request bound for a live turn (a whole task, tools included). */
 export const DEFAULT_LIVE_REQUEST_TIMEOUT_MS = 900_000
 
+/**
+ * The gateway route's credential reference the shipped base profile registers
+ * (`apiKeyEnv`, `packages/bundle/base/cordis.patch.yml`); the driver's
+ * preflight resolves the same reference the child will.
+ */
+export const LIVE_GATEWAY_KEY_ENV = 'XLAUNCH_API_KEY'
+
+/**
+ * Environment override that repoints the gateway route away from the
+ * production endpoint (for example at `pnpm run mock:llm`); set, it means the
+ * targeted endpoint owns authentication, not this driver.
+ */
+export const LIVE_GATEWAY_URL_ENV = 'XLAUNCH_GATEWAY_URL'
+
+/**
+ * Why no live run can carry a gateway credential, or `undefined` when one
+ * resolves. The child resolves the route's key reference environment first,
+ * then the `$XLAUNCH_HOME` credential store, then `.env` fallbacks — but this
+ * driver boots a fresh temp home, so store and home `.env` are empty by
+ * construction and only the environment can carry the key. Unresolved, the
+ * gateway still sends the request — with no `authorization` header — and the
+ * remote endpoint answers a misleading `401 Invalid API key` after a child
+ * spawn and a model call. The driver refuses up front instead.
+ * @param env - the environment the child will inherit.
+ * @param options - the driver options the preflight consults: an explicit
+ * `xlaunchHome` is operator-provisioned, so its store may hold the key.
+ * @returns the driver failure message, or `undefined` when a credential resolves.
+ */
+export function liveCredentialFailure(
+  env: NodeJS.ProcessEnv,
+  options: { readonly xlaunchHome?: string } = {},
+): string | undefined {
+  if ((env[LIVE_GATEWAY_KEY_ENV] ?? '').trim() !== '') return undefined
+  if (options.xlaunchHome !== undefined) return undefined
+  if ((env[LIVE_GATEWAY_URL_ENV] ?? '').trim() !== '') return undefined
+  return `no resolvable gateway credential: ${LIVE_GATEWAY_KEY_ENV} is unset and this driver's fresh temp XLAUNCH_HOME`
+    + ` holds no credential store or .env; set ${LIVE_GATEWAY_KEY_ENV}, or point ${LIVE_GATEWAY_URL_ENV}`
+    + ' at a local gateway (pnpm run mock:llm), or pass a provisioned xlaunchHome'
+}
+
 /** Options for one live driver. */
 export interface LiveDriverOptions {
   /** Model id pinned for every session; resolved per category from the evidence catalog (`catalog.ts`). */
@@ -111,7 +151,9 @@ export class LiveDriver implements Driver {
 
   /**
    * Run the task prompt in a fresh session whose cwd is the workspace, then
-   * report the observed step usage. A run that exceeds
+   * report the observed step usage. A run with no resolvable gateway
+   * credential fails up front (`ok: false`), before any child spawns. A run
+   * that exceeds
    * `constraints.maxSteps`, or whose turn ended for any reason other than
    * `completed` (failed model call, cancellation, blocked tools), fails the
    * driver (`ok: false`) — the checks are not consulted for a run that never
@@ -121,6 +163,10 @@ export class LiveDriver implements Driver {
    * @returns the run outcome and final assistant text.
    */
   async run(task: TaskManifest, workspace: string): Promise<DriverRun> {
+    const credentialFailure = liveCredentialFailure(this.#options.env ?? process.env, this.#options)
+    if (credentialFailure !== undefined) {
+      return { ok: false, error: credentialFailure, stepsUsed: 0 }
+    }
     const home = this.#options.xlaunchHome ?? await mkdtemp(join(tmpdir(), 'xlaunch-evals-home-'))
     const ownsHome = this.#options.xlaunchHome === undefined
     try {
