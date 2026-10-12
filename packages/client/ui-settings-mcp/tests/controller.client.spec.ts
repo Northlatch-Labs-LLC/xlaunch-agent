@@ -189,6 +189,18 @@ describe('McpServersSettingsController', () => {
     controller.dispose()
   })
 
+  it('reports a refused add when the name is already in the user layer', async () => {
+    // The original duplicate-name scenario: the section stores "a", the form
+    // adds another "a", and the Host refuses the write that would list it
+    // twice (the host-side pin is mcp-servers.spec.ts's duplicate refusal).
+    const existing: McpServersSettings = { servers: [{ enabled: true, connection: stdio('a') }] }
+    const { scope } = fakeScope({ user: existing, value: existing, outcome: { kind: 'refused', message: 'lists "a" twice; a server name is a tool namespace and must be unique' } })
+    const controller = controllerOver(scope, { value: { kind: 'ready', servers: [] } })
+    expect(await controller.add(stdio('a'))).toBe(false)
+    expect(controller.state.getSnapshot().writeProblem).toEqual({ kind: 'refused', action: 'add', name: 'a' })
+    controller.dispose()
+  })
+
   it('reports a refused remove and a refused toggle by name and action', async () => {
     const existing: McpServersSettings = { servers: [{ enabled: true, connection: stdio('a') }] }
     const refused = { kind: 'refused', message: 'not serviceable' } as const
