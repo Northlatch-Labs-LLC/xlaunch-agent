@@ -56,27 +56,37 @@ describe('redactSecrets', () => {
     ])
   })
 
-  it('never mutates the input and preserves keys outside the schema', () => {
+  it('never mutates the input and withholds keys outside the schema', () => {
     const input = Object.freeze({
       apiKey: 'frozen',
       extra: Object.freeze({ keep: true }),
     })
     const { value } = redactSecrets(Adapter as z<never>, input)
     expect(input.apiKey).toBe('frozen')
-    expect(value).toEqual({ extra: { keep: true }, nested: undefined } as never)
-    expect((value as { extra: unknown }).extra).toEqual({ keep: true })
+    // Fail closed: `extra` is not a declared property, so it is omitted from
+    // the view entirely — and stays intact on the untouched input.
+    expect(value).toEqual({})
+    expect(Object.hasOwn(value as object, 'extra')).toBe(false)
+    expect(input.extra).toEqual({ keep: true })
   })
 
-  it('passes malformed container values through untouched', () => {
+  it('withholds a container value that is not the shape its position declares', () => {
     const { value, secrets } = redactSecrets(Adapter as z<never>, {
       providers: 'not-a-dict',
       fallbacks: 'not-an-array',
     })
-    expect(value).toEqual({ providers: 'not-a-dict', fallbacks: 'not-an-array' })
+    // Neither mis-shape can be judged field by field, so both are withheld
+    // whole; each container declares a secret, so its write-only slot is kept.
+    expect(value).toEqual({})
     expect(secrets).toEqual([
       { path: ['apiKey'], set: false },
+      { path: ['providers'], set: true },
+      { path: ['fallbacks'], set: true },
       { path: ['nested', 'token'], set: false },
     ])
+    const plain = redactSecrets(z.object({ tags: z.dict(z.string()) }) as z<never>, { tags: 5 })
+    // A container that declares no secret is withheld silently.
+    expect(plain).toEqual({ value: {}, secrets: [] })
   })
 
   it('treats a secret-role container as one opaque secret leaf', () => {
@@ -153,8 +163,9 @@ describe('redactSecrets', () => {
     const { value, secrets } = redactSecrets(Shape as z<never>, { variant: { kind: 'count', n: 3, flag: true, tags: 'nope', pairs: 5 } })
     // The required-pattern member lacks its field and the container member
     // holds no array and no record where it declares them; the numeric member
-    // is the only candidate, and nothing in it is secret.
-    expect(value).toEqual({ variant: { kind: 'count', n: 3, flag: true, tags: 'nope', pairs: 5 } })
+    // is the only candidate. Its walk rebuilds the value from its declared
+    // keys alone, so the out-of-grammar `tags`/`pairs` scalars are withheld.
+    expect(value).toEqual({ variant: { kind: 'count', n: 3, flag: true } })
     expect(secrets).toEqual([])
   })
 
@@ -248,10 +259,14 @@ describe('redactSecrets', () => {
     ])
   })
 
-  it('tolerates structural nodes missing their relation maps', () => {
-    expect(redactSecrets({ type: 'dict' } as never, { k: 'v' })).toEqual({ value: { k: 'v' }, secrets: [] })
-    expect(redactSecrets({ type: 'object' } as never, { k: 'v' })).toEqual({ value: { k: 'v' }, secrets: [] })
-    expect(redactSecrets({ type: 'array' } as never, ['v'])).toEqual({ value: ['v'], secrets: [] })
+  it('withholds the entries of structural nodes missing their relation maps', () => {
+    // Fail closed: an inner-less dict or array declares nothing about its
+    // entries, so no entry value crosses the wire; a dict-less object keeps
+    // none of its keys.
+    expect(redactSecrets({ type: 'dict' } as never, { k: 'v' })).toEqual({ value: {}, secrets: [] })
+    expect(redactSecrets({ type: 'object' } as never, { k: 'v' })).toEqual({ value: {}, secrets: [] })
+    expect(redactSecrets({ type: 'array' } as never, ['v'])).toEqual({ value: [undefined], secrets: [] })
+    expect(redactSecrets({ type: 'dict' } as never, undefined)).toEqual({ value: undefined, secrets: [] })
   })
 })
 

@@ -212,4 +212,87 @@ describe('section writes over a real redacted wire view', () => {
     expect(stored().servers).toEqual([])
     expect(JSON.stringify(view())).not.toContain('sekrit')
   })
+
+  it('boot probe: an undeclared secret key is withheld from the redacted view while stored secrets survive writes', async () => {
+    // The verified-high blind spot, probed through the real engine at boot:
+    // entry `a` is OUT of grammar — an stdio connection carrying `headers`,
+    // which the stdio branch of the connection schema does not declare — and
+    // its `headers.Authorization` is a secret-bearing key no schema position
+    // declares. Entry `b` is in grammar: its `headers.Authorization` IS a
+    // declared `role('secret')` position. The boot redacted view must
+    // withhold BOTH (fail closed), keep the declared metadata visible, and
+    // neither may cost the stored values on any write path.
+    const doc: Record<string, unknown> = {
+      [MCP_SERVERS_SETTINGS_NAMESPACE]: {
+        servers: [
+          {
+            enabled: true,
+            connection: {
+              transport: 'stdio',
+              serverName: 'a',
+              command: 'run-a',
+              env: { GH_TOKEN: 'sekrit' },
+              // Out of grammar: `headers` exists only on the streamable-http branch.
+              headers: { Authorization: 'Bearer rogue' },
+            },
+          },
+          { enabled: false, connection: { transport: 'streamable-http', serverName: 'b', url: 'http://localhost:3000/mcp', headers: { Authorization: 'Bearer tok' } } },
+        ],
+      },
+    }
+    const { stored, view, write } = await seeded(doc)
+
+    // The boot view, before any write: produced by the real describe() with
+    // the wire's JSON round-trip.
+    const booted = view()
+    const connectionsOf = (layer: unknown) =>
+      ((layer as { servers?: Array<{ connection: Record<string, unknown> }> }).servers ?? []).map(entry => entry.connection)
+
+    // 1. Withheld out of grammar: the undeclared `headers` key is absent from
+    //    every redacted layer of the stdio entry — not merely emptied. (On
+    //    the http entry `headers` IS declared and shows as an empty dict.)
+    for (const layer of [booted.value, booted.user, booted.base]) {
+      if (layer === undefined) continue
+      for (const connection of connectionsOf(layer)) {
+        if (connection.transport !== 'stdio') continue
+        expect(Object.hasOwn(connection, 'headers'), JSON.stringify(connection)).toBe(false)
+      }
+    }
+    expect(Object.hasOwn(connectionsOf(booted.value)[0]!, 'headers')).toBe(false)
+    expect(connectionsOf(booted.value)[1]!.headers).toEqual({})
+    // Fail closed is not blank: declared stdio metadata stays visible.
+    expect(connectionsOf(booted.value)[0]).toMatchObject({ transport: 'stdio', serverName: 'a', command: 'run-a' })
+
+    // 2. Withheld in grammar: the declared secrets never reach the view either.
+    expect(JSON.stringify(booted)).not.toContain('sekrit')
+    expect(JSON.stringify(booted)).not.toContain('Bearer tok')
+    expect(JSON.stringify(booted)).not.toContain('Bearer rogue')
+    // The sidecar enumerates exactly the DECLARED positions — the stdio
+    // branch's env slot and the http branch's headers slot — and nothing for
+    // the undeclared key, which is not a slot the grammar knows.
+    expect(booted.secrets).toEqual([
+      { path: ['servers', '0', 'connection', 'env', 'GH_TOKEN'], set: true },
+      { path: ['servers', '1', 'connection', 'headers', 'Authorization'], set: true },
+    ])
+
+    // 3. Preserved: a real write born from this view (the page's toggle) must
+    //    leave every stored value — declared AND out-of-grammar — in place,
+    //    and the post-write view must withhold all of them again.
+    const index = resolvedServers(booted).findIndex(entry => entry.connection.serverName === 'a')
+    expect(await write([toggleOp(index, false)])).toBe('committed')
+    const kept = storedEntry(stored(), 'a')
+    expect(kept).toMatchObject({
+      enabled: false,
+      connection: {
+        env: { GH_TOKEN: 'sekrit' },
+        headers: { Authorization: 'Bearer rogue' },
+      },
+    })
+    expect(storedEntry(stored(), 'b')).toMatchObject({ connection: { headers: { Authorization: 'Bearer tok' } } })
+    const after = view()
+    expect(JSON.stringify(after)).not.toContain('sekrit')
+    expect(JSON.stringify(after)).not.toContain('Bearer tok')
+    expect(JSON.stringify(after)).not.toContain('Bearer rogue')
+    expect(Object.hasOwn(connectionsOf(after.value)[0]!, 'headers')).toBe(false)
+  })
 })

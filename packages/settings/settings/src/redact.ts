@@ -4,6 +4,13 @@
  * each schema-declared secret position and whether it currently holds a value,
  * so a configuration surface can render a write-only input without ever
  * receiving the secret itself.
+ *
+ * Redaction fails closed: a redacted view shows only what the schema declares.
+ * Every object key the schema does not declare at its position — a key from an
+ * out-of-grammar section, or left by an older grammar revision — is omitted
+ * from the view entirely, never carried across the wire unjudged. The stored
+ * document is never touched, so declared secret values survive every write
+ * path regardless of what the view withheld.
  * @module @xlaunch/settings/redact
  */
 
@@ -130,54 +137,102 @@ function unionBranchOf(node: SchemaNode, value: unknown): SchemaNode | undefined
   return admitting.length === 1 ? admitting[0] : undefined
 }
 
+/**
+ * Store a JSON key as the rebuilt object's own data property. Plain assignment
+ * treats the valid JSON key `__proto__` as the prototype setter: the key would
+ * vanish from the redacted view and change the object's prototype instead.
+ */
+function setOwn(target: Record<string, unknown>, key: string, value: unknown): void {
+  Object.defineProperty(target, key, { value, writable: true, enumerable: true, configurable: true })
+}
+
+/**
+ * Withhold a value the walker cannot judge field by field: the position's
+ * shape is unknown (no declared relation, an ambiguous union, a value that is
+ * not the container the schema declares), so nothing of it crosses the wire.
+ * When a secret is declared anywhere beneath the position, the whole value is
+ * also recorded as one secret slot so a form keeps its write-only input.
+ * @returns `undefined` — the withheld value never reaches the redacted view.
+ */
+function withholdWhole(node: SchemaNode, value: unknown, path: string[], secrets: RedactedSecret[]): undefined {
+  if (declaresSecret(node)) secrets.push({ path, set: value !== undefined })
+  return undefined
+}
+
 function walk(node: SchemaNode | undefined, value: unknown, path: string[], secrets: RedactedSecret[]): unknown {
-  if (node === undefined) return value
+  if (node === undefined) {
+    // Fail closed: without a declared relation nothing at this position can be
+    // judged, so no value of it crosses the wire (absent stays absent).
+    return undefined
+  }
   if (node.meta?.role === 'secret') {
     secrets.push({ path, set: value !== undefined })
     return undefined
   }
   switch (node.type) {
     case 'object': {
-      const properties = node.dict ?? {}
-      const source = isRecord(value) ? value : undefined
-      const rebuilt: Record<string, unknown> = {}
-      if (source !== undefined) {
-        for (const [key, entry] of Object.entries(source)) {
-          if (key in properties) continue
-          rebuilt[key] = entry
+      if (value === undefined) {
+        // Absent: no container is invented, but the declared property walk
+        // still runs so an unset secret slot is enumerated for the form.
+        for (const [key, child] of Object.entries(node.dict ?? {})) {
+          walk(child, undefined, [...path, key], secrets)
         }
+        return undefined
       }
-      for (const [key, child] of Object.entries(properties)) {
-        const stripped = walk(child, source?.[key], [...path, key], secrets)
-        if (stripped !== undefined) rebuilt[key] = stripped
+      if (!isRecord(value)) {
+        withholdWhole(node, value, path, secrets)
+        return undefined
       }
-      return source === undefined && Object.keys(rebuilt).length === 0 ? value : rebuilt
+      const rebuilt: Record<string, unknown> = {}
+      // Fail closed: only declared properties are rebuilt. A key the schema
+      // does not declare at this position — an out-of-grammar section (e.g.
+      // `headers` on an stdio server), a stale key from an older grammar — is
+      // omitted from the view entirely rather than carried across the wire
+      // unjudged. The input record is never touched.
+      for (const [key, child] of Object.entries(node.dict ?? {})) {
+        const stripped = walk(child, value[key], [...path, key], secrets)
+        if (stripped !== undefined) setOwn(rebuilt, key, stripped)
+      }
+      return rebuilt
     }
     case 'dict': {
-      if (!isRecord(value)) return value
+      if (value === undefined) return undefined
+      // A non-record where the schema declares a dict — an array or scalar a
+      // hand-edited document left behind — has no entries the inner schema
+      // declared, so the whole value is withheld.
+      if (!isRecord(value)) {
+        withholdWhole(node, value, path, secrets)
+        return undefined
+      }
       const rebuilt: Record<string, unknown> = {}
       for (const [key, entry] of Object.entries(value)) {
         const stripped = walk(node.inner, entry, [...path, key], secrets)
-        if (stripped !== undefined) rebuilt[key] = stripped
+        if (stripped !== undefined) setOwn(rebuilt, key, stripped)
       }
       return rebuilt
     }
     case 'array': {
-      if (!Array.isArray(value)) return value
+      if (value === undefined) return undefined
+      // A non-list where the schema declares an array is withheld whole; the
+      // elements no schema declared must not ride the wire.
+      if (!Array.isArray(value)) {
+        withholdWhole(node, value, path, secrets)
+        return undefined
+      }
       return value.map((entry, index) => walk(node.inner, entry, [...path, String(index)], secrets))
     }
     case 'union': {
       // The redactor never runs a resolver, so it cannot ask a union which
       // branch a value took. When the structure leaves exactly one candidate,
-      // the branch is known and the walk descends into it; anything ambiguous
-      // falls through to the whole-value rule below.
-      if (declaresSecret(node)) {
-        const branch = unionBranchOf(node, value)
-        if (branch !== undefined) return walk(branch, value, path, secrets)
-        secrets.push({ path, set: value !== undefined })
-        return undefined
-      }
-      return value
+      // the branch is known and the walk descends into it — rebuilding the
+      // value from that branch's declared keys alone. Anything ambiguous, or
+      // no member at all, admits nothing the schema declared about this
+      // value's shape: the whole value is withheld, and recorded as one
+      // secret position when a secret sits beneath.
+      const branch = unionBranchOf(node, value)
+      if (branch !== undefined) return walk(branch, value, path, secrets)
+      withholdWhole(node, value, path, secrets)
+      return undefined
     }
     default:
       // An intersection, tuple, or transform does not say which shape a value
@@ -194,17 +249,23 @@ function walk(node: SchemaNode | undefined, value: unknown, path: string[], secr
 }
 
 /**
- * Remove every `role('secret')` field a schema declares from a value. The
- * walker follows `object`, `dict`, and `array` containers, and removes a secret
- * declared on a field reachable through them. A union descends into the one
- * member whose structure admits the value — judged on the schema alone, never
- * by running a resolver — so a secret beneath a discriminated union is removed
- * field by field. When no member, or several, admit the value; when the
- * matching member is itself a transform; or when a secret sits beneath an
- * intersection, tuple, or transform, the whole value is withheld and recorded
- * as one secret position, because the walker cannot tell which shape the value
- * took; model a secret on a plain field to keep its siblings visible. The
- * input is never mutated.
+ * Remove every `role('secret')` field a schema declares from a value, and omit
+ * every key the schema does not declare. The walker follows `object`, `dict`,
+ * and `array` containers; an object is rebuilt from its declared properties
+ * alone, so an undeclared key — an out-of-grammar section, a stale key from an
+ * older grammar revision — never reaches the redacted view. A value that is
+ * not the container its position declares, a dict or array whose relation
+ * names no element shape, and a union that no member (or several) admits
+ * structurally are withheld whole, because the walker cannot tell which
+ * declared shape their contents took. A union descends into the one member
+ * whose structure admits the value — judged on the schema alone, never by
+ * running a resolver — so a secret beneath a discriminated union is removed
+ * field by field. When a secret sits beneath an intersection, tuple, or
+ * transform, the whole value is withheld and recorded as one secret position,
+ * because the walker cannot tell which shape the value took; model a secret on
+ * a plain field to keep its siblings visible. The input is never mutated and
+ * the withheld keys stay in it: redaction is a read-side view, so stored
+ * declared values survive every write path.
  * @param schema - live schemastery schema describing the value.
  * @param value - the value to strip; `undefined` yields an empty record with
  *   object-property secret slots still enumerated.
