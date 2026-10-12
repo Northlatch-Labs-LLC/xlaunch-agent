@@ -1,0 +1,126 @@
+/**
+ * The live driver: drives one eval task through one real headless agent
+ * session via `@xlaunch/sdk-client`'s `Xlaunch` run API — a runtime
+ * subprocess booted from the `sdk` profile, the model pinned through the SDK
+ * initialize handshake, and the workspace mounted as the session cwd.
+ *
+ * Credentials are never handled here: the child harness resolves them the way
+ * every harness launch does (the gateway route's `apiKeyEnv` reference through
+ * the credentials service, environment first), so the driver only controls
+ * which environment the child inherits.
+ *
+ * @module @xlaunch/evals/driver-live
+ */
+
+import { mkdtemp, rm } from 'node:fs/promises'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { Xlaunch } from '@xlaunch/sdk-client'
+import type { Driver, DriverRun, TaskManifest } from './types.ts'
+
+/**
+ * Profile the live driver boots. `sdk` layers the SDK JSON-RPC application
+ * over `xlaunch-base`, which mounts the editor, the persistent shell, and —
+ * unlike the standalone `sdk-minimal` composition — the `credentials-local`
+ * provider the gateway route's `XLAUNCH_API_KEY` reference resolves through.
+ */
+export const LIVE_DRIVER_PROFILE = 'sdk'
+
+/** Provider route SDK-created agents use; the shipped profile registers exactly this id. */
+export const LIVE_DRIVER_PROVIDER = 'xlaunch'
+
+/** Default per-request bound for a live turn (a whole task, tools included). */
+export const DEFAULT_LIVE_REQUEST_TIMEOUT_MS = 900_000
+
+/** Options for one live driver. */
+export interface LiveDriverOptions {
+  /** Model id pinned for every session; resolved per category from the evidence catalog (`catalog.ts`). */
+  readonly model: string
+  /** Provider route; defaults to {@link LIVE_DRIVER_PROVIDER}. */
+  readonly provider?: string
+  /** Profile the runtime boots; defaults to {@link LIVE_DRIVER_PROFILE}. */
+  readonly profile?: string
+  /**
+   * Complete child environment; omitted inherits this process's environment
+   * at spawn, which is how credentials resolve the same way the harness does
+   * (`XLAUNCH_API_KEY` override, then the credential store, then `.env`).
+   */
+  readonly env?: NodeJS.ProcessEnv
+  /** Harness home for the child; omitted gets a fresh temp home per run so profile initialization stays hermetic. */
+  readonly xlaunchHome?: string
+  /** Bound on the initialize handshake (ms); the SDK default is 10_000. */
+  readonly initializeTimeoutMs?: number
+  /** Per-request bound for the whole task turn (ms); defaults to {@link DEFAULT_LIVE_REQUEST_TIMEOUT_MS}. */
+  readonly requestTimeoutMs?: number
+}
+
+/** Read the highest step number the run's `step/start` events reported. */
+function maxStep(events: readonly { type: string; data: unknown }[]): number {
+  let highest = 0
+  for (const event of events) {
+    if (event.type !== 'step/start') continue
+    const step = (event.data as { step?: unknown } | null)?.step
+    if (typeof step === 'number' && Number.isSafeInteger(step) && step > highest) highest = step
+  }
+  return highest
+}
+
+/** Live driver running each task as one real agent session. */
+export class LiveDriver implements Driver {
+  readonly mode = 'live' as const
+
+  readonly #options: LiveDriverOptions
+
+  /**
+   * @param options - model route, profile, environment, and timeout options.
+   */
+  constructor(options: LiveDriverOptions) {
+    this.#options = options
+  }
+
+  /**
+   * Run the task prompt in a fresh session whose cwd is the workspace, then
+   * report the observed step usage. A run that exceeds
+   * `constraints.maxSteps` fails the driver (`ok: false`) — the checks are
+   * not consulted for an over-budget run.
+   * @param task - the task to drive.
+   * @param workspace - absolute workspace root already holding the fixtures.
+   * @returns the run outcome and final assistant text.
+   */
+  async run(task: TaskManifest, workspace: string): Promise<DriverRun> {
+    const home = this.#options.xlaunchHome ?? await mkdtemp(join(tmpdir(), 'xlaunch-evals-home-'))
+    const ownsHome = this.#options.xlaunchHome === undefined
+    try {
+      await using harness = new Xlaunch({
+        profile: this.#options.profile ?? LIVE_DRIVER_PROFILE,
+        cwd: workspace,
+        processCwd: workspace,
+        xlaunchHome: home,
+        provider: this.#options.provider ?? LIVE_DRIVER_PROVIDER,
+        model: this.#options.model,
+        requestTimeoutMs: this.#options.requestTimeoutMs ?? DEFAULT_LIVE_REQUEST_TIMEOUT_MS,
+        ...this.#options.env === undefined ? {} : { env: this.#options.env },
+        ...this.#options.initializeTimeoutMs === undefined ? {} : { initializeTimeoutMs: this.#options.initializeTimeoutMs },
+      })
+      const result = await harness.run(task.prompt)
+      const stepsUsed = maxStep(result.events)
+      if (stepsUsed > task.constraints.maxSteps) {
+        return {
+          ok: false,
+          error: `live run used ${String(stepsUsed)} steps but constraints.maxSteps is ${String(task.constraints.maxSteps)}`,
+          stepsUsed,
+          finalResponse: result.finalResponse,
+        }
+      }
+      return { ok: true, stepsUsed, finalResponse: result.finalResponse }
+    } catch (error: unknown) {
+      return {
+        ok: false,
+        error: error instanceof Error ? error.message : String(error),
+        stepsUsed: 0,
+      }
+    } finally {
+      if (ownsHome) await rm(home, { recursive: true, force: true })
+    }
+  }
+}

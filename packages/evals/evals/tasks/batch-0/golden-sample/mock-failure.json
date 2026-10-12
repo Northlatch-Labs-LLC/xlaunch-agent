@@ -1,0 +1,12 @@
+[
+  {
+    "type": "write_file",
+    "path": "greeting.js.bak",
+    "content": "module.exports = (name) => `Helo, ${name}!`\n"
+  },
+  {
+    "type": "write_file",
+    "path": "greeting.js",
+    "content": "module.exports = (name) => `Hello ${name}!`\n"
+  }
+]
