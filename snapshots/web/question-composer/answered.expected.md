@@ -6,9 +6,12 @@
   - button "Session log":
     - text: Session log
     - img
+  - button "Workbench":
+    - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Session"
 - button "System prompt":
   - img
   - img
@@ -38,9 +41,9 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current auto":
-  - text: auto
+- button "Select model, current Xlaunch Auto":
+  - text: Xlaunch Auto
   - img
 - button "3% of context used"
 - button "Send message" [disabled]
-- text: 1 turns · 2 steps LLM {{duration}} · Tool call {{duration}} TTFT avg {{duration}} · {{throughput}} tok/s Cache hit 95% Input 8.6K tok · Output 180 tok
+- text: 1 turns · 2 steps LLM {{duration}} · Tool call {{duration}} TTFT avg {{duration}} · {{throughput}} tok/s Cache hit 97% Input 4.2K tok · Output 158 tok

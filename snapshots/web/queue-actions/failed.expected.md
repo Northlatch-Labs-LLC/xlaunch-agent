@@ -6,7 +6,7 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current auto":
-  - text: auto
+- button "Select model, current xlaunch/auto":
+  - text: xlaunch/auto
   - img
 - button "Send message"

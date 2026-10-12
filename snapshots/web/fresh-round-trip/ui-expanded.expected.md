@@ -6,9 +6,12 @@
   - button "Session log":
     - text: Session log
     - img
+  - button "Workbench":
+    - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Session"
 - button "System prompt":
   - img
   - img
@@ -23,6 +26,10 @@
   - img
   - img
   - text: Context injection @xlaunch/system-prompt
+- button "Context injection time-context":
+  - img
+  - img
+  - text: Context injection time-context
 - button "Think The user wants me to run a simple bash command and reply with \"DONE\".":
   - img
   - img
@@ -54,8 +61,8 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current auto":
-  - text: auto
+- button "Select model, current Xlaunch Auto":
+  - text: Xlaunch Auto
   - img
 - button "6% of context used"
 - button "Send message" [disabled]

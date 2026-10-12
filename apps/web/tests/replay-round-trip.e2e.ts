@@ -168,8 +168,10 @@ describe('web e2e: fresh round trip through the real assembly', () => {
   it.skipIf(MODE === 'record')('matches the conversation aria golden with stable anchors', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-round-trip-aria'))
     // Anchor assertions survive a semantics-preserving component rewrite even
-    // while the whole-region golden churns.
-    await expect(page.getByRole('textbox').first().isVisible()).resolves.toBe(true)
+    // while the whole-region golden churns. The composer input is the stable
+    // anchor: a bare first-textbox query can land on a control that only some
+    // compositions render.
+    await expect(page.locator('[data-composer-input]').first().isVisible()).resolves.toBe(true)
     expect(await page.getByText('WEB_E2E_OK', { exact: false }).count()).toBeGreaterThanOrEqual(1)
     await page.getByRole('button', {
       name: 'Select model, current Xlaunch Auto',

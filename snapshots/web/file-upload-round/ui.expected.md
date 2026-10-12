@@ -6,9 +6,12 @@
   - button "Session log":
     - text: Session log
     - img
+  - button "Workbench":
+    - img
   - tablist:
     - tab "Chat" [selected]
     - tab "Trajectory"
+    - tab "Session"
 - button "System prompt":
   - img
   - img
@@ -44,8 +47,8 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current auto, reasoning effort high":
-  - text: auto high
+- button "Select model, current Xlaunch Auto Vision, reasoning effort high":
+  - text: Xlaunch Auto Vision high
   - img
 - button "1% of context used"
 - button "Send message" [disabled]
