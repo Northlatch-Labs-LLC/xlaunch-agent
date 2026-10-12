@@ -4,6 +4,28 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0-beta.1] - 2026-10-12
+
+### Added
+
+- Native Anthropic adapter (`@xlaunch/llm-anthropic`): SSE streaming, tool-use blocks, images, stop reasons, usage and refusal mapping — fixture-pinned wire contracts on the new shared adapter-transport seam.
+- Native Gemini adapter (`@xlaunch/llm-gemini`): `generateContent` with `alt=sse`, content parts mapped to tool calls and back, and `thoughtSignature` carried through the seam and replayed Part-level per Google's generateContent schema (conformance-verified against the discovery document).
+- Shared adapter transport in `@xlaunch/llm`: one SSE decoder, transport-failure classification, refusal construction and the `LlmError` taxonomy — every current and future wire adapter shares a single copy instead of forking its own.
+- The gateway serves `anthropic-messages` and `gemini` routes: a route's protocol now selects the wire, and the Models-page route union gains both protocols.
+- Tool-result media projects instead of dropping: the Anthropic `tool_result` carries images in its native content array; the Gemini `functionResponse` names the omission in its output text.
+
+### Changed
+
+- The gateway adapter delegates wire translation to the shared seam instead of carrying its own copy; its README documents the multi-protocol contract.
+- Reasoning-effort declarations on routes whose protocol cannot honor them are refused at load instead of silently ignored.
+
+### Fixed
+
+- Images nested inside tool results are no longer silently dropped while the model is told an image is present.
+- Node 26: the tool-subagent-control suite disposes test contexts before their session-lock file handles are GC-finalized, fixing `ERR_INVALID_STATE` under the full unit suite.
+- The config catalog is regenerated from the generator (it had drifted and was hand-edited), and the Cordis API catalog covers the `StreamChunk` thoughtSignature field.
+- Contended slow tests (the Oxlint fix-retry spawn and the 23-grammar lazy load) get realistic per-test budgets for full-suite fork contention.
+
 ## [Unreleased]
 
 ## [0.2.0-beta.2] - 2026-09-27
