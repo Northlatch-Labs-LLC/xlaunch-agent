@@ -637,7 +637,10 @@ export function defineCoverageCases(groups: CoverageGroup | readonly CoverageGro
       const handle = await ctx.agents.create({ sessionId: SessionId('s1'), meta: { cwd: sessionDir }, agentOptions: { provider: 'mock', model: 'mock' } })
       handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
       await waitForIdle(ctx, handle.agent)
-      expect(existsSync(marker)).toBe(true)
+      // `pwd > where` creates the marker before writing its bytes: wait for
+      // the CONTENT, not the existence, or a loaded-runner read can land
+      // between the two.
+      await waitFor(() => existsSync(marker) && readFileSync(marker, 'utf8').trim().length > 0)
       expect(readFileSync(marker, 'utf8').trim().endsWith(sessionDir.split('/').pop()!)).toBe(true)
       await handle.dispose()
     })

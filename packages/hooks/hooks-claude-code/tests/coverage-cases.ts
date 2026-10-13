@@ -684,8 +684,10 @@ export function defineCoverageCases(group: CoverageGroup): void {
       handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
       await waitForIdle(ctx, handle.agent)
 
-      expect(existsSync(marker)).toBe(true) // the marker landed in the SESSION dir
+      // The marker landed in the SESSION dir — wait for its content, not just
+      // its existence (`pwd > where` creates before it writes).
       const { readFileSync } = await import('node:fs')
+      await waitFor(() => existsSync(marker) && readFileSync(marker, 'utf8').trim().length > 0)
       const where = readFileSync(marker, 'utf8').trim()
       // `pwd` may resolve symlinks (/var → /private/var etc.), so compare basenames.
       expect(where.endsWith(sessionDir.split('/').pop()!)).toBe(true)
@@ -718,8 +720,10 @@ export function defineCoverageCases(group: CoverageGroup): void {
       expect(ctx.agents.get(childHandle.agent.id)).toBeUndefined()
       ctx.emit(subagentCarrier(ctx), 'subagent/end', { ...identity, stopReason: 'completed' })
 
-      await waitFor(() => existsSync(marker))
-      expect(existsSync(marker)).toBe(true) // the marker landed in the CHILD dir
+      // The marker landed in the CHILD dir — but `pwd > stopwhere` creates the
+      // file before writing its bytes, so wait for the CONTENT, not the
+      // existence, or a loaded-runner read can land between the two.
+      await waitFor(() => existsSync(marker) && readFileSync(marker, 'utf8').trim().length > 0)
       const where = readFileSync(marker, 'utf8').trim()
       const input = JSON.parse(readFileSync(payload, 'utf8')) as { cwd: string; session_id: string }
       // `pwd` may resolve symlinks (/var → /private/var etc.), so compare basenames.

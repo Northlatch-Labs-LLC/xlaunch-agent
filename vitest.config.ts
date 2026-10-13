@@ -159,8 +159,10 @@ export default defineConfig({
           // runtimes scale with runner load (the battery runs this suite
           // beside the lint and web gates), so the 5s in-process default is
           // not a budget they can meet reliably; the canary stays on the
-          // other pools.
+          // other pools. hookTimeout follows for the same reason: the
+          // afterAll teardowns rmSync accumulated fixture trees.
           testTimeout: 30_000,
+          hookTimeout: 30_000,
           setupFiles: ['./scripts/test-proxy-environment.ts', './scripts/test-invariants.ts'],
           include: testIncludes,
           exclude: [
