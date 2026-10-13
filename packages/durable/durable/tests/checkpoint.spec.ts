@@ -4,7 +4,7 @@
  * resume demo — no lost steps, no double side effects.
  * @module @xlaunch/durable/tests
  */
-import { mkdirSync, readdirSync, writeFileSync } from 'node:fs'
+import { mkdirSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { Checkpointer } from '../src/checkpoint.js'
@@ -98,10 +98,15 @@ describe('checkpointer', () => {
       ckpt.close()
       side.close()
 
-      // Exactly one side-effect marker per step: the child's executions and
-      // the parent's re-executions dedupe through the admission log.
-      const markers = readdirSync(sideDir).filter(f => f.startsWith('exec-'))
-      expect(markers.length).toBe(COUNT)
+      // Exactly one side effect per step, read from the admission journal —
+      // the journal is the decision record, so its key set is race-free
+      // (a kill between admit and the marker file still leaves the key
+      // admitted exactly once, and the parent's re-execution dedupes).
+      const executed = side.keys()
+      expect(executed.length).toBe(COUNT)
+      for (let i = 0; i < COUNT; i += 1) {
+        expect(executed.includes(`exec-${i}`)).toBe(true)
+      }
     }
     expect(replayed).toBeGreaterThan(0)
   }, 90_000)
