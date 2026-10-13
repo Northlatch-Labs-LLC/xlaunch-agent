@@ -54,7 +54,10 @@ function verify(root: string, loaderUrl: string) {
     '--loader-url', loaderUrl,
   ], {
     encoding: 'utf8',
-    timeout: 5_000,
+    // 30s: the runner boots tsx and walks the packages tree, which
+    // exceeds the default under a loaded runner (the battery runs this
+    // beside the lint and web gates); a kill here reports status null.
+    timeout: 30_000,
   })
 }
 

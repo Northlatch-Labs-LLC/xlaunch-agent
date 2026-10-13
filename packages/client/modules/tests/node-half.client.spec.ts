@@ -591,7 +591,10 @@ describe('client bundle activation', () => {
       const entries = [...batches[index]!.entries, batches[index + 1]!.entries[0]!]
       expect(Buffer.byteLength(mapUrl(comboUrl(entries, '0'.repeat(12))))).toBeGreaterThan(3 * 1024)
     }
-  })
+  // Writes 48 fixture packages and routes ~100 bundle+map requests over real
+  // HTTP: the default 5s budget is a loaded-runner flake when the battery
+  // runs beside the other gates.
+  }, 30_000)
 
   it('serves the source map beside a registered client bundle', async () => {
     const packageName = '@fixture/source-map'

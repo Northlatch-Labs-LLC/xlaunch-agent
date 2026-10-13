@@ -523,7 +523,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
         })
       }
       return realFetch(input, init)
-    }) as typeof fetch
+    })
   }
   let persistenceRoot: string
   try {
