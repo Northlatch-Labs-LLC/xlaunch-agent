@@ -63,6 +63,10 @@ Add one entry per server; nothing else is required. After the harness starts, th
 | `reconnect.maxDelayMs` | `30,000` | Backoff ceiling; also the uptime after which the attempt budget resets |
 | `reconnect.maxAttempts` | `10` | Consecutive failed attempts per outage before giving up |
 
+The `env` and `headers` map keys are visible, but their values carry the `secret` role: when this configuration is stored as a settings entry (the `mcp-servers` section), every redacted settings view strips the values and records their positions.
+
+The plugin itself mounts with the real values; redaction is a view contract, not a storage transform.
+
 The generated [configuration catalog](../../../docs/config-catalog.md#xlaunchmcp-client) is the exhaustive source for every accepted field.
 
 After startup, the server's tools appear as `mcp__<serverName>__<tool>` — try a prompt that uses one. If the initial connection fails, the harness still starts but no tools from that server appear, and an error is logged; set `failOnStartupError: true` to make a startup failure abort the harness instead.

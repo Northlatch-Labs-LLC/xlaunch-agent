@@ -131,7 +131,10 @@ A caller that holds only the redacted descriptor cannot safely rebuild a section
  * reads the redacted descriptor, which by construction never received the
  * `role('secret')` fields. Such a caller can name the field it means without
  * restating the section: a wholesale `replace` rebuilt from a redacted
- * document silently deletes every secret the wire never returned.
+ * document silently deletes every secret the wire never returned. A decimal
+ * segment names one element of an array value, so a list is edited per
+ * element by the same rule — an op that addresses one element never restates
+ * its siblings, and their secret fields survive by construction.
  */
 type SettingsPathOp =
   | { op: 'set'; path: readonly string[]; value: unknown }

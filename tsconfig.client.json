@@ -36,6 +36,9 @@
       "path": "./packages/api/capabilities-controller/tsconfig.client.json"
     },
     {
+      "path": "./packages/mcp/mcp-servers/tsconfig.client.json"
+    },
+    {
       "path": "./packages/api/gateway/tsconfig.client.json"
     },
     {
@@ -157,6 +160,9 @@
     },
     {
       "path": "./packages/client/ui-settings-plugin-inventory"
+    },
+    {
+      "path": "./packages/client/ui-settings-mcp"
     },
     {
       "path": "./packages/client/ui-settings-plugins"

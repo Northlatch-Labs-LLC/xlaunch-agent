@@ -6,9 +6,9 @@ Nothing ships enabled, so a deployment opts in. The main cost is the tokens thos
 
 ## Servers a person adds
 
-`ctx.mcpServersController` is the host owner of the `mcp-servers` settings section — the list of servers a person added in Settings — and keeps one mounted `@xlaunch/mcp-client` instance per entry in step with it. A composition row can still mount a server the deployment always wants; this service manages only the servers a person added, so the two can never fight over one instance.
+`ctx.mcpServersController` — mounted by the `@xlaunch/mcp-servers` row the base bundle carries — is the host owner of the `mcp-servers` settings section: the list of servers a person added in Settings (the Web MCP Servers page) or wrote into the settings document directly (`sdk`, `acp`). It keeps one mounted `@xlaunch/mcp-client` instance per enabled entry in step with that section. A composition row can still mount a server the deployment always wants; this service manages only the section, so the two can never fight over one instance.
 
-Reconciliation is by value: an entry whose configuration is unchanged keeps its connection, a changed one is remounted, a removed one is disposed, which unregisters its tools. The `mcp-servers/*` events report that reconciliation to the client.
+Reconciliation is by value: an entry whose connection and enable flag are unchanged keeps its connection, a changed or toggled one is remounted, a removed or disabled one is disposed, which unregisters its tools. The `mcp-servers/*` events report that reconciliation to the client.
 
 <!-- BEGIN GENERATED cordis-surface (gen-cordis-catalog.ts) — do not edit between markers -->
 
@@ -26,13 +26,14 @@ Host service backing the generated `ctx.remote.mcpServers` namespace.
 
 ```ts cordis-catalog
 /**
- * Report every configured server with its live connection state.
+ * Report every configured server with its live connection state, including
+ * the disabled ones a toggle must stay reachable through.
  * @returns the servers in their configured order.
  */
 @Remote // The promise is the RPC contract; the body itself is synchronous. status(): Promise<McpServersStatusValue>
 ```
 
-Source: [`packages/api/capabilities-controller/src/mcp-servers.ts`](../../packages/api/capabilities-controller/src/mcp-servers.ts)
+Source: [`packages/mcp/mcp-servers/src/mcp-servers.ts`](../../packages/mcp/mcp-servers/src/mcp-servers.ts)
 
 <a id="mcp-client-events"></a>
 
@@ -77,5 +78,5 @@ The set of managed MCP servers, or the state of one of them, changed. An unfilte
 'mcp-servers/change'(): void
 ```
 
-Source: [`packages/api/capabilities-controller/src/types.ts`](../../packages/api/capabilities-controller/src/types.ts)
+Source: [`packages/mcp/mcp-servers/src/types.ts`](../../packages/mcp/mcp-servers/src/types.ts)
 <!-- END GENERATED cordis-surface -->

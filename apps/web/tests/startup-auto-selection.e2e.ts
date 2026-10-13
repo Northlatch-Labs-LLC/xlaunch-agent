@@ -44,10 +44,14 @@ describe('web e2e: startup auto-selection', () => {
     const headline = page.locator('[data-testid="hero-headline"]')
     const fishHitbox = headline.locator('xpath=preceding-sibling::span[1]')
     const fish = fishHitbox.locator('svg')
+    // The brand drawing carries its own light-surface accent (the lockup's
+    // light-dark first value), not the headline's ink.
     expect(await fish.evaluate(node => getComputedStyle(node).color))
-      .toBe(await headline.evaluate(node => getComputedStyle(node).color))
+      .toBe('rgb(26, 125, 72)')
+    // The shipped hero brand is the live logo: the still artwork hands the
+    // slot to a continuously drawing canvas (no hover-gated CSS animation).
     await fishHitbox.hover()
-    expect(await fish.evaluate(node => getComputedStyle(node).animationName)).not.toBe('none')
+    await expect.poll(() => fishHitbox.locator('canvas').isVisible(), { timeout: 10_000 }).toBe(true)
     await page.evaluate(() => {
       const refs = {
         root: document.querySelector('div[data-phase="hero"]'),

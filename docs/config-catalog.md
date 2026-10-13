@@ -197,7 +197,7 @@ export interface CapabilitiesControllerConfig {
 }
 ```
 
-Source: [`packages/api/capabilities-controller/src/index.ts:47`](../packages/api/capabilities-controller/src/index.ts)
+Source: [`packages/api/capabilities-controller/src/index.ts:43`](../packages/api/capabilities-controller/src/index.ts)
 
 <a id="xlaunchapi-gateway"></a>
 
@@ -2795,6 +2795,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@xlaunch/client-ui-session` ([`packages/client/ui-session/src/index.ts`](../packages/client/ui-session/src/index.ts))
 - `@xlaunch/client-ui-settings` ([`packages/client/ui-settings/src/index.ts`](../packages/client/ui-settings/src/index.ts))
 - `@xlaunch/client-ui-settings-general` ([`packages/client/ui-settings-general/src/index.ts`](../packages/client/ui-settings-general/src/index.ts))
+- `@xlaunch/client-ui-settings-mcp` ([`packages/client/ui-settings-mcp/src/index.ts`](../packages/client/ui-settings-mcp/src/index.ts))
 - `@xlaunch/client-ui-settings-models` ([`packages/client/ui-settings-models/src/index.ts`](../packages/client/ui-settings-models/src/index.ts))
 - `@xlaunch/client-ui-settings-plugin-inventory` ([`packages/client/ui-settings-plugin-inventory/src/index.ts`](../packages/client/ui-settings-plugin-inventory/src/index.ts))
 - `@xlaunch/client-ui-settings-plugins` ([`packages/client/ui-settings-plugins/src/index.ts`](../packages/client/ui-settings-plugins/src/index.ts))
@@ -2821,6 +2822,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@xlaunch/host-plugin-inventory` — requires `loader` ([`packages/host/plugin-inventory/src/index.ts`](../packages/host/plugin-inventory/src/index.ts))
 - `@xlaunch/llm` ([`packages/llm/llm/src/index.ts`](../packages/llm/llm/src/index.ts))
 - `@xlaunch/lsp` ([`packages/lsp/lsp/src/index.ts`](../packages/lsp/lsp/src/index.ts))
+- `@xlaunch/mcp-servers` — requires `typert` · `tools` ([`packages/mcp/mcp-servers/src/index.ts`](../packages/mcp/mcp-servers/src/index.ts))
 - `@xlaunch/schedule` — requires `agents` · `sessions` · `tools` · `sessionPersistence` ([`packages/schedule/schedule/src/index.ts`](../packages/schedule/schedule/src/index.ts))
 - `@xlaunch/session` ([`packages/core/session/src/index.ts`](../packages/core/session/src/index.ts))
 - `@xlaunch/session-checkpoint-policy` — requires `llm` · `sessionPersistence` · `sessions` · `tools` ([`packages/session/session-checkpoint-policy/src/index.ts`](../packages/session/session-checkpoint-policy/src/index.ts))

@@ -1,5 +1,5 @@
 - button "New session"
-- text: 0.2.0-beta.2-8419b80-dirty
+- text: {{build}}
 - button "Collapse sidebar":
   - img
 - button "New session":
@@ -56,8 +56,8 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current xlaunch/auto":
-  - text: xlaunch/auto
+- button "Select model, current Xlaunch Auto":
+  - text: Xlaunch Auto
   - img
 - button "Send message" [disabled]
 - button "Workbench":

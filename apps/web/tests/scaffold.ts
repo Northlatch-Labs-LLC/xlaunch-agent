@@ -195,7 +195,10 @@ const REPLAY_PROVIDERS = [{
   models: [
     { id: 'auto', name: 'Xlaunch Auto', contextWindow: 128_000 },
     {
-      id: 'auto',
+      // Distinct id: the runtime catalog contract refuses a provider listing
+      // two models under one id (INVALID_CATALOG), and the vision variant's
+      // name is what scenarios and labels key on.
+      id: 'auto-vision',
       name: 'Xlaunch Auto Vision',
       contextWindow: 1_000_000,
       inputModalities: ['text', 'image'] as const,
@@ -359,6 +362,19 @@ export interface LaunchOptions {
    * disables the adapter.
    */
   gatewayMissingCredential?: boolean
+  /**
+   * Answer the host process's `GET <urlPrefix>/models` with a canned
+   * OpenAI-shaped listing of these ids for this scaffold lifetime. The Models
+   * page's discovery interrogates the route's real endpoint through the
+   * host's own `fetch`; scenarios name a non-routable example endpoint and
+   * stub exactly that host fetch, so no test traffic leaves the machine.
+   */
+  discoveryModels?: {
+    /** The endpoint prefix the stub answers (`/models` is appended). */
+    urlPrefix: string
+    /** Advertised model ids, in listing order. */
+    ids: readonly string[]
+  }
   /** Leave the current welcome notice pending; ordinary scenarios pre-acknowledge it before browser boot. */
   welcomeNoticePending?: boolean
   /**
@@ -484,6 +500,31 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     }
   }
   Object.assign(process.env, skillRootEnvironment)
+  // Discovery stub: the Models page's discovery interrogates the route's real
+  // endpoint through the host's own fetch, so a scenario names a non-routable
+  // example endpoint and this stub answers exactly that host fetch — no test
+  // traffic leaves the machine, and nothing else is intercepted.
+  const realFetch = globalThis.fetch
+  let discoveryStubInstalled = false
+  const restoreDiscoveryStub = (): void => {
+    if (!discoveryStubInstalled) return
+    discoveryStubInstalled = false
+    globalThis.fetch = realFetch
+  }
+  if (options.discoveryModels !== undefined) {
+    const { urlPrefix, ids } = options.discoveryModels
+    discoveryStubInstalled = true
+    globalThis.fetch = (async (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
+      const url = typeof input === 'string' ? input : input instanceof URL ? input.href : input.url
+      if (url.startsWith(urlPrefix) && url.endsWith('/models')) {
+        return new Response(JSON.stringify({ data: [...ids].map(id => ({ id })) }), {
+          status: 200,
+          headers: { 'content-type': 'application/json' },
+        })
+      }
+      return realFetch(input, init)
+    })
+  }
   let persistenceRoot: string
   try {
     persistenceRoot = await mkdtemp(join(tmpdir(), 'xlaunch-web-e2e-sessions-'))
@@ -792,6 +833,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
     const cleanupFailures = await cleanupScaffoldWorld(ctx, workspaceCwd, persistenceRoot)
     restoreCredentialEnvironment()
     restoreSkillRootEnvironment()
+    restoreDiscoveryStub()
     if (cleanupFailures.length > 0) {
       throw new AggregateError([error, ...cleanupFailures], 'web scaffold setup failed and cleanup was incomplete')
     }
@@ -866,6 +908,7 @@ export async function launchWebScaffold(options: LaunchOptions = {}): Promise<We
       } finally {
         restoreCredentialEnvironment()
         restoreSkillRootEnvironment()
+        restoreDiscoveryStub()
       }
       if (failures.length > 0) throw new AggregateError(failures, 'web scaffold teardown failed')
     },
@@ -960,6 +1003,10 @@ export function normalizeWebSessionVolatiles(log: string, workspaceCwd?: string)
     const record = mapJsonStringValues(JSON.parse(line), (value) => {
       let normalized = value
         .replace(/Anonymous user: [0-9a-f-]{36}(?=\.$)/gi, 'Anonymous user: {{anonymousUserId}}')
+        // The time-context runtime message samples the live wall clock on
+        // every replay; collapse its zoned stamp so goldens stay stable
+        // across days.
+        .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?[+-]\d{2}:\d{2}\[[^\]\\"]+\]/g, '{{timeContext}}')
       for (const cwd of cwdSpellings) normalized = replaceWebCwd(normalized, cwd)
       return normalized
     }) as { type?: unknown; data?: { endpoint?: unknown } }
@@ -1389,6 +1436,10 @@ function normalizeAria(snapshot: string, workspaceCwd: string, age: boolean): st
     // Seeded compaction prices realized file paths, whose length differs
     // between local worktrees and CI scratch directories.
     .replace(/(Compacted \d+ history items \(~)\d+( tokens\))/g, '$1{{tokens}}$2')
+    // The boot lockup's build banner carries the package version and the git
+    // state the client was built from; both move with every commit and dirty
+    // file, so the whole banner collapses to one token.
+    .replace(/\d+\.\d+\.\d+(?:-[0-9A-Za-z.-]+)?-[0-9a-f]{7,12}(?:-dirty)?/g, '{{build}}')
     // Session summaries and Message IconActions clocks cross calendar
     // boundaries; collapse every shape so goldens stay stable across them.
     .replace(/\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?Z/g, '{{timestamp}}')

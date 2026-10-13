@@ -32,7 +32,12 @@ afterEach(() => {
 
 async function setup(config: Config = {}, internals: LocalSandboxProvider['internals'] = {}) {
   const ctx = new Context()
-  await ctx.plugin(LocalSandboxProvider, config)
+  // 30s probe budget: these tests pin verdicts (probe parsing, rung
+  // selection), not the timeout, and the 5s provider default is a
+  // loaded-runner flake when the battery runs beside the other gates. The
+  // timeout semantics have their own dedicated cases below, which pass their
+  // own probeTimeoutMs directly.
+  await ctx.plugin(LocalSandboxProvider, { probeTimeoutMs: 30_000, ...config })
   const sandbox = ctx.sandbox as LocalSandboxProvider
   sandbox.internals = internals
   return { ctx, sandbox }

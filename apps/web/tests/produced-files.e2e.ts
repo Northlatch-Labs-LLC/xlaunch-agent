@@ -1,12 +1,12 @@
 // Web e2e scenario: the single-line produced-files summary a finished turn
 // ends with. Cold-seeds ten writes (zero model calls), then verifies the real
 // assembled lane adapts from a coarse width budget and keeps a capability-gated folder handoff.
-// The folder request is intercepted so one real browser click can exercise
-// the full client carrier without launching a native application in CI.
+// The folder click exercises the workbench carrier — no native application
+// launches in CI.
 import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
-import { afterAll, beforeAll, describe, expect, it, onTestFailed, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { ToolCallId, createAssistantMessage, createToolResultMessage, createUserMessage } from '@xlaunch/llm'
 import { SESSION_FORMAT_VERSION, Session, SessionId } from '@xlaunch/session'
 import type {} from '@xlaunch/session-title'
@@ -145,30 +145,28 @@ describe('web e2e: a finished turn ends with the files it produced', () => {
     const chips = row.getByRole('button')
     await expect.poll(() => chips.count()).toBe(6)
     await expect.poll(() => row.getByText('+ 4 files', { exact: true }).isVisible()).toBe(true)
-
-    await page.setViewportSize({ width: 780, height: 900 })
-    await expect.poll(() => chips.count()).toBe(5)
-    expect(await chips.nth(0).innerText()).toBe('关于我.md')
-    expect(await chips.nth(1).innerText()).toBe('index.html')
-    expect(await chips.nth(4).innerText()).toBe('app.ts')
-    await expect.poll(() => row.getByText('+ 5 files', { exact: true }).isVisible()).toBe(true)
     const showFolder = page.getByRole('button', { name: 'Show in folder', exact: true })
     expect(await showFolder.count()).toBe(1)
     expect(await page.getByText('Produced', { exact: true }).count()).toBe(1)
 
-    const openPath = vi.spyOn(scaffold.ctx.sessionController, 'openWorkspacePath')
-      .mockResolvedValue({ opened: true })
-    try {
-      const [response] = await Promise.all([
-        page.waitForResponse(response => new URL(response.url()).pathname === '/api/session/openWorkspacePath'),
-        showFolder.click({ clickCount: 1 }),
-      ])
-      expect(response.status()).toBe(200)
-      expect(openPath).toHaveBeenCalledTimes(1)
-      expect(openPath.mock.calls[0]![0]).toMatchObject({ path: `${scaffold.workspaceCwd}/.` })
-    } finally {
-      openPath.mockRestore()
-    }
+    // With the Files workbench mounted, "Show in folder" opens the workspace
+    // root in the workbench pane instead of the operator's desktop. The pane
+    // needs width — the concession chain keeps the details column closed at
+    // narrow viewports — so the handoff is exercised before the responsive
+    // narrowing below, and the column is handed back closed.
+    await showFolder.click({ clickCount: 1 })
+    const frame = page.locator('[style*="grid-template-columns"]').first()
+    await expect.poll(() => page.getByRole('tablist', { name: 'Tools' }).isVisible(), { timeout: 10_000 }).toBe(true)
+    await expect.poll(() => frame.getAttribute('data-details-collapsed'), { timeout: 10_000 }).toBe(null)
+    await page.getByRole('button', { name: 'Close workbench' }).click()
+    await expect.poll(() => frame.getAttribute('data-details-collapsed'), { timeout: 10_000 }).toBe('true')
+
+    await page.setViewportSize({ width: 780, height: 900 })
+    await expect.poll(() => chips.count()).toBe(4)
+    expect(await chips.nth(0).innerText()).toBe('关于我.md')
+    expect(await chips.nth(1).innerText()).toBe('index.html')
+    expect(await chips.nth(3).innerText()).toBe('styles.css')
+    await expect.poll(() => row.getByText('+ 6 files', { exact: true }).isVisible()).toBe(true)
 
     const tops = await row.locator(':scope > *:visible').evaluateAll(elements =>
       elements.map(element => element.getBoundingClientRect().top))

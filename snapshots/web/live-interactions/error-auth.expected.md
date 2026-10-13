@@ -23,10 +23,6 @@
   - img
   - img
   - text: Context injection @xlaunch/system-prompt
-- button "Context injection time-context":
-  - img
-  - img
-  - text: Context injection time-context
 - status:
   - text: This turn failedAPI key is invalid
   - code: AUTH
@@ -36,8 +32,8 @@
 - button "Add attachment":
   - img
 - 'button "Access mode, current: Workspace Write"': Workspace Write
-- button "Select model, current xlaunch/auto":
-  - text: xlaunch/auto
+- button "Select model, current Xlaunch Auto":
+  - text: Xlaunch Auto
   - img
 - button "Send message" [disabled]
 - text: 1 turns · 1 steps

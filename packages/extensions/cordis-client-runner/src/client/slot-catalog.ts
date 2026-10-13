@@ -1931,11 +1931,11 @@ export const CLIENT_SLOT_API: readonly ClientSlotEntry[] = [
     occupants: [
       'client-ui-agent-preset AgentPresetSection id \'agent-presets\'',
       'client-ui-settings-general GeneralSection id \'general\'',
+      'client-ui-settings-mcp McpServersSection id \'mcp-servers\'',
       'client-ui-settings-models ModelsSection id \'models\'',
       'client-ui-settings-plugins PluginsSettingsSection id \'plugins\'',
       'client-ui-settings-plugins BrowserUseSection id \'browser-use\'',
       'client-ui-start SkillsSection id \'skills\'',
-      'client-ui-start McpServersSection id \'mcp-servers\'',
       'client-ui-start CommandsSection id \'commands\'',
       'client-ui-start HooksSection id \'hooks\'',
       'client-ui-start MemorySection id \'memory\'',

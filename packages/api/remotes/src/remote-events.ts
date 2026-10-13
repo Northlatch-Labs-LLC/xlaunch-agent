@@ -8,6 +8,7 @@
 
 // Type-only: declares the capability change events forwarded below.
 import type {} from '@xlaunch/api-capabilities-controller/types'
+import type {} from '@xlaunch/mcp-servers/types'
 import type {} from '@xlaunch/api-session-controller/remote-events'
 // Type-only: declares the `skills/change` Host event forwarded below.
 import type {} from '@xlaunch/skill/types'

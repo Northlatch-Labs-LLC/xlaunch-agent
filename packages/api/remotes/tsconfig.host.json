@@ -67,6 +67,9 @@
     },
     {
       "path": "../capabilities-controller/tsconfig.host.json"
+    },
+    {
+      "path": "../../mcp/mcp-servers/tsconfig.host.json"
     }
   ]
 }

@@ -649,9 +649,6 @@ importers:
       '@xlaunch/hooks-claude-code':
         specifier: workspace:^
         version: link:../../hooks/hooks-claude-code
-      '@xlaunch/mcp-client':
-        specifier: workspace:^
-        version: link:../../mcp/mcp-client
       '@xlaunch/schemastery':
         specifier: link:../../../vendor/schemastery
         version: link:../../../vendor/schemastery
@@ -818,6 +815,9 @@ importers:
       '@xlaunch/llm':
         specifier: workspace:^
         version: link:../../llm/llm
+      '@xlaunch/mcp-servers':
+        specifier: workspace:^
+        version: link:../../mcp/mcp-servers
       '@xlaunch/message-feedback':
         specifier: workspace:^
         version: link:../../feedback/message-feedback
@@ -1223,6 +1223,9 @@ importers:
       '@xlaunch/llm-retry':
         specifier: workspace:^
         version: link:../../llm/llm-retry
+      '@xlaunch/mcp-servers':
+        specifier: workspace:^
+        version: link:../../mcp/mcp-servers
       '@xlaunch/permission-presets':
         specifier: workspace:^
         version: link:../../interaction/permission-presets
@@ -1613,6 +1616,9 @@ importers:
       '@xlaunch/client-ui-settings-general':
         specifier: workspace:^
         version: link:../../client/ui-settings-general
+      '@xlaunch/client-ui-settings-mcp':
+        specifier: workspace:^
+        version: link:../../client/ui-settings-mcp
       '@xlaunch/client-ui-settings-models':
         specifier: workspace:^
         version: link:../../client/ui-settings-models
@@ -3280,6 +3286,48 @@ importers:
         specifier: ^18.2.0
         version: 18.3.1
 
+  packages/client/ui-settings-mcp:
+    devDependencies:
+      '@testing-library/react':
+        specifier: ^16.1.0
+        version: 16.3.2(@testing-library/dom@10.4.1)(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      '@xlaunch/api-remotes':
+        specifier: workspace:^
+        version: link:../../api/remotes
+      '@xlaunch/client-locale':
+        specifier: workspace:^
+        version: link:../locale
+      '@xlaunch/client-test-runtime':
+        specifier: workspace:^
+        version: link:../../test-support/client-runtime
+      '@xlaunch/client-ui-primitives':
+        specifier: workspace:^
+        version: link:../ui-primitives
+      '@xlaunch/client-ui-renderer':
+        specifier: workspace:^
+        version: link:../ui-renderer
+      '@xlaunch/client-ui-settings':
+        specifier: workspace:^
+        version: link:../ui-settings
+      '@xlaunch/client-ui-slots':
+        specifier: workspace:^
+        version: link:../ui-slots
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@xlaunch/mcp-servers':
+        specifier: workspace:^
+        version: link:../../mcp/mcp-servers
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+
   packages/client/ui-settings-models:
     devDependencies:
       '@types/react':
@@ -3405,7 +3453,7 @@ importers:
         version: 18.3.1
 
   packages/client/ui-shadcn:
-    devDependencies:
+    dependencies:
       '@radix-ui/react-dialog':
         specifier: ^1.1.23
         version: 1.1.23(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
@@ -3415,6 +3463,22 @@ importers:
       '@radix-ui/react-tabs':
         specifier: ^1.1.13
         version: 1.1.21(@types/react-dom@18.3.7(@types/react@18.3.31))(@types/react@18.3.31)(react-dom@18.3.1(react@18.3.1))(react@18.3.1)
+      class-variance-authority:
+        specifier: ^0.7.1
+        version: 0.7.1
+      clsx:
+        specifier: ^2.1.1
+        version: 2.1.1
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+      react-dom:
+        specifier: ^18.2.0
+        version: 18.3.1(react@18.3.1)
+      tailwind-merge:
+        specifier: ^3.7.0
+        version: 3.7.0
+    devDependencies:
       '@tailwindcss/vite':
         specifier: ^4.3.3
         version: 4.3.3(vite@8.0.16(@types/node@26.1.2)(esbuild@0.28.1)(jiti@2.7.0)(tsx@4.22.4)(yaml@2.9.0))
@@ -3427,18 +3491,6 @@ importers:
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
-      class-variance-authority:
-        specifier: ^0.7.1
-        version: 0.7.1
-      clsx:
-        specifier: ^2.1.1
-        version: 2.1.1
-      react:
-        specifier: ^18.2.0
-        version: 18.3.1
-      tailwind-merge:
-        specifier: ^3.7.0
-        version: 3.7.0
       tailwindcss:
         specifier: ^4.3.3
         version: 4.3.3
@@ -3593,6 +3645,9 @@ importers:
       '@xlaunch/schedule':
         specifier: workspace:^
         version: link:../../schedule/schedule
+      '@xlaunch/session':
+        specifier: workspace:^
+        version: link:../../core/session
       '@xlaunch/session-stats':
         specifier: workspace:^
         version: link:../../session/session-stats
@@ -6344,6 +6399,31 @@ importers:
       '@xlaunch/timeout':
         specifier: workspace:^
         version: link:../../util/timeout
+      '@xlaunch/tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+
+  packages/mcp/mcp-servers:
+    dependencies:
+      '@xlaunch/mcp-client':
+        specifier: workspace:^
+        version: link:../mcp-client
+      '@xlaunch/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@xlaunch/typert-protocol':
+        specifier: workspace:^
+        version: link:../../typert/protocol
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
+    devDependencies:
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@xlaunch/settings':
+        specifier: workspace:^
+        version: link:../../settings/settings
       '@xlaunch/tools':
         specifier: workspace:^
         version: link:../../core/tools

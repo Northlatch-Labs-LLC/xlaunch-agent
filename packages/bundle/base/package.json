@@ -59,6 +59,7 @@
     "@xlaunch/llm": "workspace:^",
     "@xlaunch/llm-gateway": "workspace:^",
     "@xlaunch/llm-retry": "workspace:^",
+    "@xlaunch/mcp-servers": "workspace:^",
     "@xlaunch/permission-presets": "workspace:^",
     "@xlaunch/plan-mode": "workspace:^",
     "@xlaunch/pwsh-sandbox": "workspace:^",

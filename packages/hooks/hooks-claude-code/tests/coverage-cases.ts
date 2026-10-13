@@ -1,5 +1,5 @@
 import { createUserMessage } from '@xlaunch/llm'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it as vitestIt, vi, type TestFunction } from 'vitest'
 import { mkdtempSync, rmSync, writeFileSync, chmodSync, existsSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -18,6 +18,15 @@ import * as HooksClaude from '@xlaunch/hooks-claude-code'
 import { MockAdapter, textResponse, toolCallResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
 
 const testToolSignal = new AbortController().signal
+
+/** Every case in this matrix drives real hook subprocesses, and several of
+ * them chain full agent loops: the default 5s budget is a loaded-runner flake
+ * (the battery runs this beside the lint and web gates), so the matrix rides
+ * a subprocess-scale per-test budget. */
+const HOOK_PROC_TEST_TIMEOUT = 30_000
+const it = (name: string, fn: TestFunction, timeout?: number): void => {
+  vitestIt(name, fn, timeout ?? HOOK_PROC_TEST_TIMEOUT)
+}
 
 /** Targeted branch coverage for the CC bridge: option arms, warn paths, no-agent
  * fallbacks, contextFrom-empty, and the detached-listener catch handlers. */
@@ -55,7 +64,9 @@ function waitForIdle(_ctx: Context, agent: Agent): Promise<void> {
 function events(agent: Agent): readonly SessionEvent[] { return agent.session.snapshotEvents() }
 /** Poll until `predicate` holds or the deadline passes — robust to detached
  * emit-listener hooks firing on a `.then` (a fixed sleep flakes under load). */
-async function waitFor(predicate: () => boolean, timeout = 5000, interval = 10): Promise<void> {
+async function waitFor(predicate: () => boolean, timeout = 30_000, interval = 10): Promise<void> {
+  // 30s default: fs-watcher and subprocess event delivery lags under a loaded
+  // runner (the battery runs this file beside the lint and web gates).
   const deadline = Date.now() + timeout
   while (!predicate()) {
     if (Date.now() > deadline) throw new Error('waitFor: condition not met before deadline')
@@ -673,8 +684,10 @@ export function defineCoverageCases(group: CoverageGroup): void {
       handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
       await waitForIdle(ctx, handle.agent)
 
-      expect(existsSync(marker)).toBe(true) // the marker landed in the SESSION dir
+      // The marker landed in the SESSION dir — wait for its content, not just
+      // its existence (`pwd > where` creates before it writes).
       const { readFileSync } = await import('node:fs')
+      await waitFor(() => existsSync(marker) && readFileSync(marker, 'utf8').trim().length > 0)
       const where = readFileSync(marker, 'utf8').trim()
       // `pwd` may resolve symlinks (/var → /private/var etc.), so compare basenames.
       expect(where.endsWith(sessionDir.split('/').pop()!)).toBe(true)
@@ -707,8 +720,10 @@ export function defineCoverageCases(group: CoverageGroup): void {
       expect(ctx.agents.get(childHandle.agent.id)).toBeUndefined()
       ctx.emit(subagentCarrier(ctx), 'subagent/end', { ...identity, stopReason: 'completed' })
 
-      await waitFor(() => existsSync(marker))
-      expect(existsSync(marker)).toBe(true) // the marker landed in the CHILD dir
+      // The marker landed in the CHILD dir — but `pwd > stopwhere` creates the
+      // file before writing its bytes, so wait for the CONTENT, not the
+      // existence, or a loaded-runner read can land between the two.
+      await waitFor(() => existsSync(marker) && readFileSync(marker, 'utf8').trim().length > 0)
       const where = readFileSync(marker, 'utf8').trim()
       const input = JSON.parse(readFileSync(payload, 'utf8')) as { cwd: string; session_id: string }
       // `pwd` may resolve symlinks (/var → /private/var etc.), so compare basenames.

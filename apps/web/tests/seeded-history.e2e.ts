@@ -14,7 +14,7 @@ import { readFile, writeFile, mkdir } from 'node:fs/promises'
 import { fileURLToPath } from 'node:url'
 import type { Browser, Page } from 'playwright'
 import { chromium } from 'playwright'
-import { afterAll, beforeAll, describe, expect, it, onTestFailed, vi } from 'vitest'
+import { afterAll, beforeAll, describe, expect, it, onTestFailed } from 'vitest'
 import { createUserMessage } from '@xlaunch/llm'
 import type { ContentBlock, Message } from '@xlaunch/llm'
 import { deriveEventMessage, SessionId } from '@xlaunch/session'
@@ -38,7 +38,6 @@ const UI_EXPANDED_EXPECTED = fileURLToPath(
 // Command-row goldens over the same conversation after direct host commands.
 const COMMAND_ROW_EXPECTED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/command-row.expected.md', import.meta.url))
 const FEEDBACK_ROW_EXPECTED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/feedback-row.expected.md', import.meta.url))
-const FILE_OPEN_FAILURE_EXPECTED = fileURLToPath(new URL('../../../snapshots/web/seeded-history/file-open-failure.expected.md', import.meta.url))
 const MODE = webSnapshotMode()
 const SEED_ID = 'seeded-history-web-e2e'
 
@@ -187,6 +186,13 @@ describe('web e2e: seeded history renders through cold resume', () => {
   let page: Page
   let tripwire: ReturnType<typeof watchConsole>
   let seededThroughSeq = -1
+  /**
+   * Whether this checkout ships the /feedback command producer. The recorded
+   * goldens pin the command's full lifecycle, so without it the feedback
+   * scenario skips instead of driving a composer line that lands as a plain
+   * message (the same guard the dedicated feedback-command spec probes).
+   */
+  let feedbackShipped = false
 
   beforeAll(async () => {
     scaffold = await launchWebScaffold({})
@@ -214,6 +220,9 @@ describe('web e2e: seeded history renders through cold resume', () => {
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    const seededAgent = scaffold.ctx.agents.get(SessionId(SEED_ID))
+    feedbackShipped = seededAgent !== undefined
+      && scaffold.ctx.commands.list(seededAgent).some(command => command.name === 'feedback')
   }, 120_000)
 
   afterAll(async () => {
@@ -253,11 +262,12 @@ describe('web e2e: seeded history renders through cold resume', () => {
     // The seed carries a session/title event: the title unit is host-plane, so
     // it folds the detached log and serves the value with nothing composed.
     expect(typeof projections.values.title).toBe('string')
-    // `todos` is absent because its unit belongs to the agent preset and this
-    // directly seeded session never composed that preset. History computes
-    // the baseline through the standard projection registry without mounting
-    // an Agent composition as a read side effect.
-    expect(projections.values).not.toHaveProperty('todos')
+    // `todos` answers null: its unit registers host-plane (tool-todo is a
+    // shipped web-app bundle row) and this directly seeded session never wrote
+    // one — a registered unit with nothing folded answers null, not absence.
+    // History computes the baseline through the standard projection registry
+    // without mounting an Agent composition as a read side effect.
+    expect(projections.values.todos).toBeNull()
     // The session-stats unit is a shipped web-app bundle row: whole-log
     // turn/step counts ride the same tail block (the stats strip's source).
     const sessionStats = projections.values.sessionStats as { turns: number; steps: number } | undefined
@@ -396,7 +406,8 @@ describe('web e2e: seeded history renders through cold resume', () => {
     expect(style).toEqual({
       backgroundColor: 'rgb(249, 250, 251)',
       borderRadius: '8px',
-      color: 'rgb(129, 133, 140)',
+      // The design platform's faint ink (`--xl-static-ink-faint`).
+      color: 'rgb(110, 105, 95)',
       fontSize: '11px',
       lineHeight: '16px',
       padding: ['10px', '16px', '12px', '12px'],
@@ -407,56 +418,26 @@ describe('web e2e: seeded history renders through cold resume', () => {
     await expect.poll(() => disclosure.getAttribute('aria-expanded')).toBe('false')
   })
 
-  it.skipIf(MODE === 'record')('file-path tool rows rebuilt from the cold log stay details-inert', async () => {
+  it.skipIf(MODE === 'record')('file-path tool rows rebuilt from the cold log open the workbench beside the conversation', async () => {
     onTestFailed(() => saveFailureShot(page, 'web-e2e-seeded-toolrow'))
-    // Interaction over cold-resumed history: read summaries are host-open
-    // file links (not expand-in-place / not details). Runs after the golden
-    // capture; still zero model calls.
+    // Interaction over cold-resumed history: a read summary's file link opens
+    // the file in the workbench pane beside the conversation (the shipped
+    // bundle mounts the Files workbench; the desktop open is its explicit
+    // affordance inside the tool). Runs after the golden capture; still zero
+    // model calls.
     const fileLink = page.locator('[data-variant="read"] button').first()
     await expandOwningTurnProcess(page, fileLink)
     await fileLink.waitFor({ timeout: 10_000 })
     const frame = page.locator('[style*="grid-template-columns"]').first()
     expect(await frame.getAttribute('data-details-collapsed')).toBe('true')
-    const openPath = vi.spyOn(scaffold.ctx.sessionController, 'openWorkspacePath')
-      .mockResolvedValue({ opened: true })
-    try {
-      await fileLink.click()
-      await expect.poll(() => frame.getAttribute('data-details-collapsed'), { timeout: 5_000 }).toBe('true')
-    } finally {
-      openPath.mockRestore()
-    }
+    await fileLink.click()
+    // The workbench owns the details column: the pane opens onto the file.
+    await expect.poll(() => frame.getAttribute('data-details-collapsed'), { timeout: 5_000 }).toBe(null)
     // Path label survives from the recorded args (a.txt).
     await expect.poll(() => page.getByText('a.txt', { exact: false }).count(), { timeout: 5_000 }).toBeGreaterThan(0)
-  })
-
-  it.skipIf(MODE === 'record')('a Host open refusal keeps the reason and retries the same path', async () => {
-    onTestFailed(() => saveFailureShot(page, 'web-e2e-seeded-file-open-failure'))
-    const fileLink = page.locator('[data-variant="read"] button').first()
-    await fileLink.waitFor({ timeout: 10_000 })
-    const openPath = vi.spyOn(scaffold.ctx.sessionController, 'openWorkspacePath')
-      .mockRejectedValue(new Error('xdg-open is not available'))
-    try {
-      await fileLink.click()
-      const dialog = page.getByRole('dialog', { name: 'Couldn’t open file' })
-      await dialog.waitFor({ timeout: 5_000 })
-      const snapshot = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
-      await compareOrRefreshGolden(FILE_OPEN_FAILURE_EXPECTED, snapshot, MODE)
-      await expect.poll(() => dialog.innerText(), { timeout: 5_000 })
-        .toContain('path open failed: xdg-open is not available')
-      await page.getByRole('button', { name: 'Retry' }).click()
-      await expect.poll(() => openPath.mock.calls.length, { timeout: 5_000 }).toBe(2)
-      expect(openPath.mock.calls[0]![0]).toEqual(openPath.mock.calls[1]![0])
-      await page.getByRole('button', { name: 'Cancel' }).click()
-      await expect.poll(() => page.getByRole('dialog', { name: 'Couldn’t open file' }).count(), {
-        timeout: 5_000,
-      }).toBe(0)
-    } finally {
-      // Shared page: a leftover mask blocks later cases even when this one fails.
-      if (await page.getByRole('dialog', { name: 'Couldn’t open file' }).count() > 0) {
-        await page.keyboard.press('Escape')
-      }
-      openPath.mockRestore()
-    }
+    // Shared page: hand the column back closed, the way the row left it.
+    await page.getByRole('button', { name: 'Close workbench' }).click()
+    await expect.poll(() => frame.getAttribute('data-details-collapsed'), { timeout: 5_000 }).toBe('true')
   })
 
   it.skipIf(MODE === 'record')('expands the cold-resumed compact summary', async () => {
@@ -497,7 +478,8 @@ describe('web e2e: seeded history renders through cold resume', () => {
     await compareOrRefreshGolden(COMMAND_ROW_EXPECTED, snapshot, MODE)
   }, 60_000)
 
-  it.skipIf(MODE === 'record')('reports full feedback correlation ids in an expandable two-line row', async () => {
+  it.skipIf(MODE === 'record')('reports full feedback correlation ids in an expandable two-line row', async (ctx) => {
+    ctx.skip(!feedbackShipped, 'the /feedback command producer is not part of this checkout')
     onTestFailed(() => saveFailureShot(page, 'web-e2e-seeded-feedback-row'))
     const previousXlaunchHome = process.env.XLAUNCH_HOME
     process.env.XLAUNCH_HOME = scaffold.harnessHome
@@ -563,7 +545,7 @@ describe('web e2e: seeded history renders through cold resume', () => {
     expect(tripwire.pageErrors).toEqual([])
     expect(tripwire.warnings).toEqual([])
     await assertFixtureInventory(SNAPSHOT_DIR, [
-      'command-row.expected.md', 'feedback-row.expected.md', 'file-open-failure.expected.md',
+      'command-row.expected.md', 'feedback-row.expected.md',
       'session.v2.jsonl', 'ui.expected.md', 'ui-expanded.expected.md',
     ])
   })

@@ -186,7 +186,10 @@ describe('client build environment', () => {
     expect(repositoryGitDirty(fixtureRoot)).toBe(false)
     write(join(fixtureRoot, 'submodule/tracked.txt'), 'modified submodule\n')
     expect(repositoryGitDirty(fixtureRoot)).toBe(true)
-  })
+  // Real git subprocesses throughout — two repositories, several commits, and
+  // a submodule add chain — so the default 5s budget is tight when the battery
+  // runs this alongside the lint and web gates on one loaded runner.
+  }, 60_000)
 
   it('omits dirty metadata when repository metadata is unavailable', () => {
     const fixtureRoot = mkdtempSync(join(tmpdir(), 'xlaunch-client-build-no-git-'))

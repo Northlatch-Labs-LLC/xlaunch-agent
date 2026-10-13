@@ -27,7 +27,10 @@ async function bootHmr(dir: string, root: string[] = [], usePolling?: boolean): 
 }
 
 async function eventually(test: () => boolean, message: string): Promise<void> {
-  const deadline = Date.now() + 10_000
+  // fs-watcher event delivery lags under a loaded runner (the battery runs
+  // this suite beside the lint and web gates); 10s was observed to expire
+  // while the watcher was healthy but starved.
+  const deadline = Date.now() + 30_000
   while (!test()) {
     if (Date.now() >= deadline) throw new Error(message)
     await new Promise(resolve => setTimeout(resolve, 10))
@@ -39,7 +42,7 @@ describe('HMR exact config paths', () => {
     for (const root of hmrRoots.splice(0)) rmSync(root, { recursive: true, force: true })
   })
 
-  it('observes module changes when its watch base is a filesystem alias', { timeout: 30_000 }, async () => {
+  it('observes module changes when its watch base is a filesystem alias', async () => {
     const target = mkdtempSync(join(tmpdir(), 'xlaunch-hmr-module-canonical-'))
     const alias = `${target}-alias`
     const aliasFilename = join(alias, 'module.ts')
@@ -90,7 +93,7 @@ describe('HMR exact config paths', () => {
     }
   })
 
-  it('observes add, change, and unlink outside its module roots', { timeout: 20_000 }, async () => {
+  it('observes add, change, and unlink outside its module roots', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'xlaunch-hmr-config-'))
     hmrRoots.push(dir)
     const filename = join(dir, 'plugins.yml')
@@ -117,7 +120,7 @@ describe('HMR exact config paths', () => {
     }
   })
 
-  it('observes creation when the config parent did not exist at registration', { timeout: 20_000 }, async () => {
+  it('observes creation when the config parent did not exist at registration', async () => {
     const root = mkdtempSync(join(tmpdir(), 'xlaunch-hmr-config-'))
     hmrRoots.push(root)
     const dir = join(root, 'later')
@@ -136,7 +139,7 @@ describe('HMR exact config paths', () => {
     }
   })
 
-  it('serializes refreshes and waits for them during disposal', { timeout: 20_000 }, async () => {
+  it('serializes refreshes and waits for them during disposal', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'xlaunch-hmr-config-'))
     hmrRoots.push(dir)
     const filename = join(dir, 'plugins.yml')
@@ -178,7 +181,7 @@ describe('HMR exact config paths', () => {
     }
   })
 
-  it('normalizes refresh failures and broadcasts them without escaping the watcher', { timeout: 20_000 }, async () => {
+  it('normalizes refresh failures and broadcasts them without escaping the watcher', async () => {
     const dir = mkdtempSync(join(tmpdir(), 'xlaunch-hmr-config-'))
     hmrRoots.push(dir)
     const filename = join(dir, 'plugins.yml')

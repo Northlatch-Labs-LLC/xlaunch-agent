@@ -63,7 +63,10 @@ async function setup(fatalExit?: number): Promise<SandboxBashExecutor> {
   }
   await ctx.plugin(SandboxPolicyService, { mode: 'read-only', workspaceRoot: process.cwd() })
   await ctx.plugin(LocalSubprocessRuntime)
-  await ctx.plugin(SandboxBashExecutor, { cwd: process.cwd(), timeoutMs: 5_000 })
+  // 30s launcher budget: these tests pin verdict classification, not the
+  // timeout, and the 5s default is a loaded-runner flake when the battery
+  // runs beside the other gates (the runner is killed before it reports).
+  await ctx.plugin(SandboxBashExecutor, { cwd: process.cwd(), timeoutMs: 30_000 })
   return ctx.shell as SandboxBashExecutor
 }
 
@@ -77,7 +80,7 @@ async function setupConfiguredRunner(runner: string): Promise<SandboxBashExecuto
   })
   await ctx.plugin(SandboxPolicyService, { mode: 'read-only', workspaceRoot: process.cwd() })
   await ctx.plugin(LocalSubprocessRuntime)
-  await ctx.plugin(SandboxBashExecutor, { cwd: process.cwd(), timeoutMs: 5_000 })
+  await ctx.plugin(SandboxBashExecutor, { cwd: process.cwd(), timeoutMs: 30_000 })
   return ctx.shell as SandboxBashExecutor
 }
 
@@ -109,7 +112,7 @@ describe('partial Landlock runner-failure classification', () => {
     })
     const accounting = (bash as unknown as { processFacts: Map<unknown, unknown> }).processFacts
     expect(accounting.size).toBe(0)
-  })
+  }, 30_000)
 
   it.each(['bare-name', 'relative'] as const)(
     'classifies a %s runner whose shebang interpreter is missing',
@@ -142,6 +145,9 @@ describe('partial Landlock runner-failure classification', () => {
         runnerFailed: true,
       })
     },
+    // Real landlock-runner subprocess per case: the default 5s budget is a
+    // loaded-runner flake when the battery runs beside the other gates.
+    30_000,
   )
 
   it('keeps a real malformed executable ordinary across no-shebang spawn behavior', async () => {
@@ -193,7 +199,7 @@ describe('partial Landlock runner-failure classification', () => {
 
     const accounting = (bash as unknown as { processFacts: Map<unknown, unknown> }).processFacts
     expect(accounting.size).toBe(0)
-  })
+  }, 30_000)
 
   it.each([0, 1, 2, LAUNCHER_FAILURE_EXIT])(
     'keeps child exit %i ordinary when the partial-enforcement notice is the only runner line',
@@ -212,7 +218,7 @@ describe('partial Landlock runner-failure classification', () => {
     expect(result.exitCode).toBe(exitCode)
     expect(result.stderr.text).toBe(`${NOTICE}\n`)
     expect(result.sandbox).toEqual({ mode: 'read-only', denied: false, enforcement: 'partial' })
-  })
+  }, 30_000)
 
   it.each([1, 2])('keeps a Landlock fatal line at exit %i as insufficient runner-failure evidence', async (exitCode) => {
     const bash = await setup(exitCode)
@@ -220,7 +226,7 @@ describe('partial Landlock runner-failure classification', () => {
     expect(result.exitCode).toBe(exitCode)
     expect(result.stderr.text).toBe(`${NOTICE}\n${FATAL}\n`)
     expect(result.sandbox).toEqual({ mode: 'read-only', denied: false, enforcement: 'partial' })
-  })
+  }, 30_000)
 
   it('reports the fatal line after the notice as SANDBOX_UNAVAILABLE detail', async () => {
     const bash = await setup(LAUNCHER_FAILURE_EXIT)
@@ -229,14 +235,14 @@ describe('partial Landlock runner-failure classification', () => {
     expect(error).toBeInstanceOf(Error)
     expect((error as Error).message).toContain(`Runner failure: ${FATAL}`)
     expect((error as Error).message).not.toContain(NOTICE)
-  })
+  }, 30_000)
 
   it('classifies a notice plus child Permission denied as a denial, not runner failure', async () => {
     const bash = await setup()
     const result = await bash.run(bash.resolve({ command: 'printf "%s\\n" "child: Permission denied" >&2; exit 1' }))
     expect(result.stderr.text).toBe(`${NOTICE}\nchild: Permission denied\n`)
     expect(result.sandbox).toEqual({ mode: 'read-only', denied: true, enforcement: 'partial' })
-  })
+  }, 30_000)
 
   it('applies the same evidence rule to notice-only background exits', async () => {
     const bash = await setup()
@@ -246,7 +252,7 @@ describe('partial Landlock runner-failure classification', () => {
       expect(task.sandbox).toEqual({ mode: 'read-only', denied: false, enforcement: 'partial' })
       expect(task.readOutput().delta).toContain(NOTICE)
     }
-  })
+  }, 30_000)
 
   it('classifies a background notice plus child Permission denied as denial', async () => {
     const bash = await setup()
@@ -254,7 +260,7 @@ describe('partial Landlock runner-failure classification', () => {
     await task.done
     expect(task.sandbox).toEqual({ mode: 'read-only', denied: true, enforcement: 'partial' })
     expect(task.readOutput().delta).toContain(NOTICE)
-  })
+  }, 30_000)
 
   it('makes a background fatal line outrank denial text after the notice', async () => {
     const bash = await setup(LAUNCHER_FAILURE_EXIT)
@@ -269,5 +275,5 @@ describe('partial Landlock runner-failure classification', () => {
     const output = task.readOutput().delta
     expect(output).toContain(NOTICE)
     expect(output).toContain(FATAL)
-  })
+  }, 30_000)
 })

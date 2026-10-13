@@ -11,24 +11,43 @@
       "types": "./lib/types/index.d.ts",
       "default": "./lib/index.js"
     },
-    "./client": {
-      "types": "./lib/types/client.d.ts",
-      "default": "./lib/client.js"
-    },
-    "./styles.css": "./src/styles.css"
+    "./styles.css": "./src/styles.css",
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
   },
-  "devDependencies": {
+  "license": "MIT",
+  "author": "Northlatch Labs LLC",
+  "dependencies": {
     "@radix-ui/react-dialog": "^1.1.23",
     "@radix-ui/react-switch": "^1.2.6",
     "@radix-ui/react-tabs": "^1.1.13",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "react": "^18.2.0",
+    "react-dom": "^18.2.0",
+    "tailwind-merge": "^3.7.0"
+  },
+  "devDependencies": {
     "@tailwindcss/vite": "^4.3.3",
     "@types/react": "~18.3.1",
     "@xlaunch/client-web": "workspace:^",
     "@xlaunch/cordis": "workspace:^",
-    "class-variance-authority": "^0.7.1",
-    "clsx": "^2.1.1",
-    "react": "^18.2.0",
-    "tailwind-merge": "^3.7.0",
     "tailwindcss": "^4.3.3"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts",
+    "src"
+  ],
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Northlatch-Labs-LLC/xlaunch-agent.git",
+    "directory": "packages/client/ui-shadcn"
   }
 }

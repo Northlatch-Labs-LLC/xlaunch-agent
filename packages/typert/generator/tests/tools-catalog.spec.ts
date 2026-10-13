@@ -17,7 +17,10 @@ afterEach(() => {
 })
 
 describe('model-driven xlaunch-tools generation', () => {
-  it('round-trips the complete service and event structure through the runtime registry', { timeout: 30_000 }, async () => {
+  // Full-workspace codegen: the analysis + render round-trip ran 53s under a
+  // loaded runner (the battery runs this beside the lint and web gates), so
+  // it carries its own codegen-scale budget above the pool's 30s.
+  it('round-trips the complete service and event structure through the runtime registry', { timeout: 120_000 }, async () => {
     const workspace = new WorkspaceAnalyzer({
       root: workspaceRoot,
       faces: ['host'],

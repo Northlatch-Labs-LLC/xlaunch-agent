@@ -185,14 +185,34 @@ function isPlainObject(value: unknown): value is Record<string, unknown> {
  * reads the redacted descriptor, which by construction never received the
  * `role('secret')` fields. Such a caller can name the field it means without
  * restating the section: a wholesale `replace` rebuilt from a redacted
- * document silently deletes every secret the wire never returned.
+ * document silently deletes every secret the wire never returned. A decimal
+ * segment names one element of an array value, so a list is edited per
+ * element by the same rule — an op that addresses one element never restates
+ * its siblings, and their secret fields survive by construction.
  */
 export type SettingsPathOp =
   | { op: 'set'; path: readonly string[]; value: unknown }
   | { op: 'unset'; path: readonly string[] }
 
-/** Apply one path op to a detached section, returning the next section. */
-function applyPathOp(section: Record<string, unknown>, op: SettingsPathOp): Record<string, unknown> {
+/** A decimal array-index path segment; canonical, so `01` is not an index. */
+const ARRAY_INDEX_SEGMENT = /^(0|[1-9][0-9]*)$/
+
+/**
+ * The container a `set` creates when it reaches through an absent or scalar
+ * value: a list when the next segment names an element, an object otherwise.
+ */
+function emptyContainerFor(segment: string | undefined): Record<string, unknown> | unknown[] {
+  return segment !== undefined && ARRAY_INDEX_SEGMENT.test(segment) ? [] : {}
+}
+
+/**
+ * Apply one path op to a detached value, returning the next value. Inputs are
+ * never mutated: every branch rebuilds the containers it passes through.
+ * Array indexing splices on `unset` (later elements shift down one), replaces
+ * in range on `set`, and appends at the end; anything else — a non-index
+ * segment into a list, or a `set` past its end — throws rather than guessing.
+ */
+function applyPathOp(section: unknown, op: SettingsPathOp): unknown {
   const [head, ...rest] = op.path
   // The empty path addresses the section itself.
   if (head === undefined) {
@@ -202,17 +222,51 @@ function applyPathOp(section: Record<string, unknown>, op: SettingsPathOp): Reco
     }
     return { ...op.value }
   }
+  if (Array.isArray(section)) {
+    // Array.isArray narrows `unknown` to `any[]`; the list is read as plain
+    // data so the rebuilds below spread a typed value.
+    const list: readonly unknown[] = section
+    if (!ARRAY_INDEX_SEGMENT.test(head)) {
+      throw new TypeError(`settings mutate: path segment "${head}" does not name an element of a list`)
+    }
+    const index = Number(head)
+    if (op.op === 'unset') {
+      // Past the end there is nothing to remove; within it the element is
+      // spliced out so the entries after it shift down one.
+      if (index >= list.length) return section
+      const kept = [...list]
+      kept.splice(index, 1)
+      return kept
+    }
+    if (index > list.length) {
+      throw new TypeError(`settings mutate: list index ${head} is past the end of a ${String(list.length)}-entry list`)
+    }
+    const next: unknown[] = [...list]
+    next[index] = rest.length === 0
+      ? op.value
+      : applyPathOp(list[index] ?? emptyContainerFor(rest[0]), { ...op, path: rest })
+    return next
+  }
+  if (!isPlainObject(section)) {
+    // A list element the path continues through while it holds a scalar is
+    // replaced by the container the NEXT segment needs, with that segment —
+    // and everything under it — re-applied inside; recursing past `head`
+    // here would drop one path level and commit the value at the scalar's
+    // own depth. An `unset` there is already satisfied.
+    if (op.op === 'unset') return section
+    return applyPathOp(emptyContainerFor(head), op)
+  }
   if (rest.length === 0) {
     if (op.op === 'set') return { ...section, [head]: op.value }
     const { [head]: _removed, ...kept } = section
     return kept
   }
   const child = section[head]
-  if (!isPlainObject(child)) {
+  if (!isPlainObject(child) && !Array.isArray(child)) {
     // Unsetting through an absent path is already satisfied; setting through
-    // one creates the intermediate objects it needs.
+    // one creates the intermediate containers it needs.
     if (op.op === 'unset') return section
-    return { ...section, [head]: applyPathOp({}, { ...op, path: rest }) }
+    return { ...section, [head]: applyPathOp(emptyContainerFor(rest[0]), { ...op, path: rest }) }
   }
   return { ...section, [head]: applyPathOp(child, { ...op, path: rest }) }
 }
@@ -680,7 +734,12 @@ export abstract class SettingsProvider extends Service {
         ? mergeLayers(current, snapshot) as Record<string, unknown>
         : mode === 'replace'
           ? snapshot
-          : (snapshot['ops'] as SettingsPathOp[]).reduce(applyPathOp, current)
+          // The section root stays an object through every op: the empty-path
+          // branches are the only ones that address it, and both build objects.
+          : (snapshot['ops'] as SettingsPathOp[]).reduce<unknown>(
+            (accumulator, op) => applyPathOp(accumulator, op),
+            current,
+          ) as Record<string, unknown>
       const next = deepFreeze(this.resolve(registration.schema, registration.base, section, registration.validate))
       await this.persist(ns, section)
       // The write reached storage either way; the cache must say so. Commit

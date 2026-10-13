@@ -179,7 +179,10 @@ describe('LspInstance query and abort', () => {
       + 'else if(m.method==="shutdown")process.stdout.write(fr({id:m.id,result:null}));'
       + 'else if(m.method==="exit")process.exit(0);'
       + '}});'
-    const instance = scriptInstance(script, { killGraceMs: 2_000 })
+    // A 10s grace: the contract under test is that a cancel-honoring server
+    // resolves the grace via the request, not the kill; the 2s grace expired
+    // under a loaded runner before the starved server child could answer.
+    const instance = scriptInstance(script, { killGraceMs: 10_000 })
     const controller = new AbortController()
     const pending = run(instance, 'goToDefinition', controller.signal)
     await new Promise<void>(resolve => setTimeout(resolve, 300))

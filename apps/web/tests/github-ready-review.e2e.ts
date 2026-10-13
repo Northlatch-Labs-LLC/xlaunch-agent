@@ -102,9 +102,12 @@ describe.skipIf(MODE === 'record')('web e2e: GitHub ready-for-review', () => {
     page = await browser.newPage({ viewport: { width: 1680, height: 1000 }, locale: 'en-US' })
     await page.addInitScript(() => { localStorage.setItem('xlaunch.locale', 'en') })
     tripwire = watchConsole(page)
-    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
+    // The default 30s navigation budget is tight when the battery runs this
+    // lane beside the lint and unit gates on one loaded runner: the first
+    // load carries the whole built client bundle.
+    await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load', timeout: 60_000 })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
-  }, 60_000)
+  }, 120_000)
 
   afterAll(async () => {
     await browser?.close()

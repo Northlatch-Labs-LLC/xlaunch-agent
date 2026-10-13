@@ -30,7 +30,9 @@ import type {} from '@xlaunch/api-remotes/types'
 // cordis `Events` entry (and with it the branded `SettingsNamespace`).
 import type {} from '@xlaunch/settings/types'
 import type { SettingsSchemaService } from './schema.ts'
-import type { SettingsScope, SettingsScopeSnapshot, SettingsScopeSpec } from './settings-contract.ts'
+import type {
+  SettingsScope, SettingsScopeSnapshot, SettingsScopeSpec, SettingsWriteOutcome,
+} from './settings-contract.ts'
 import { SettingsDescribeMirror, type SettingsDescribeFace } from './settings-mirror.ts'
 
 /**
@@ -41,7 +43,7 @@ import { SettingsDescribeMirror, type SettingsDescribeFace } from './settings-mi
  */
 export class SettingsScopeController<T> implements SettingsScope<T> {
   private readonly store: SnapshotStore<SettingsScopeSnapshot<T>>
-  private tail: Promise<void> = Promise.resolve()
+  private tail: Promise<unknown> = Promise.resolve()
   private writeGeneration = 0
   private disposed = false
   private readonly unsubscribe: (() => void) | undefined
@@ -101,9 +103,9 @@ export class SettingsScopeController<T> implements SettingsScope<T> {
    * revision, and recovery contract.
    * @param field - scalar field inside the namespace section.
    * @param value - JSON-shaped value selected by the user.
-   * @returns settlement after the write and any latest-write recovery read.
+   * @returns the write outcome after the write and any latest-write recovery read.
    */
-  set(field: string, value: unknown): Promise<void> {
+  set(field: string, value: unknown): Promise<SettingsWriteOutcome> {
     return this.mutate([{ op: 'set', path: [field], value: value as JsonValue }])
   }
 
@@ -111,9 +113,9 @@ export class SettingsScopeController<T> implements SettingsScope<T> {
    * Queue one field clear; see {@link SettingsScope.unset} for the ordering,
    * revision, and recovery contract.
    * @param field - scalar field inside the namespace section.
-   * @returns settlement after the clear and any latest-write recovery read.
+   * @returns the write outcome after the clear and any latest-write recovery read.
    */
-  unset(field: string): Promise<void> {
+  unset(field: string): Promise<SettingsWriteOutcome> {
     return this.mutate([{ op: 'unset', path: [field] }])
   }
 
@@ -121,25 +123,28 @@ export class SettingsScopeController<T> implements SettingsScope<T> {
    * Queue one atomic namespace mutation; see {@link SettingsScope.mutate}.
    * @param ops - ordered field operations copied when queued.
    * @param expectedRevision - optional fixed revision read by the domain editor.
-   * @returns settlement after the mutation and any latest-write recovery read.
+   * @returns the write outcome after the mutation and any latest-write recovery read.
    */
-  mutate(ops: readonly SettingsPathOpView[], expectedRevision?: number): Promise<void> {
+  mutate(ops: readonly SettingsPathOpView[], expectedRevision?: number): Promise<SettingsWriteOutcome> {
     const ownedOps = structuredClone(ops) as SettingsPathOpView[]
     const generation = ++this.writeGeneration
-    return this.enqueue(async () => {
+    return this.enqueue(async (): Promise<SettingsWriteOutcome> => {
       const revision = expectedRevision ?? this.pendingRevision ?? this.getSnapshot().revision
       const response = await this.ctx.remote.settings.mutate(this.spec.namespace, ownedOps, revision)
       if (!response.ok) {
         await this.recover(generation)
-        return
+        return response.error.code === 'settings/conflict'
+          ? { kind: 'conflict', message: response.error.message }
+          : { kind: 'refused', message: response.error.message }
       }
-      if (this.disposed) return
+      if (this.disposed) return { kind: 'unanswered', message: 'the session stopped before the write was answered' }
       if (generation === this.writeGeneration) {
         this.pendingRevision = undefined
         this.mirror.acceptView(response.value)
       } else {
         this.pendingRevision = response.value.revision
       }
+      return { kind: 'committed' }
     })
   }
 
@@ -162,12 +167,17 @@ export class SettingsScopeController<T> implements SettingsScope<T> {
     await this.tail
   }
 
-  private enqueue(operation: () => Promise<void>): Promise<void> {
-    if (this.persistence === 'memory' || this.disposed) return Promise.resolve()
-    const task = this.tail.then(async () => {
-      if (this.disposed) return
-      await operation()
-    })
+  private enqueue(operation: () => Promise<SettingsWriteOutcome>): Promise<SettingsWriteOutcome> {
+    const unanswered = (message: string): SettingsWriteOutcome => ({ kind: 'unanswered', message })
+    if (this.persistence === 'memory' || this.disposed) {
+      return Promise.resolve(unanswered(this.persistence === 'memory'
+        ? 'preferences stay process-local in this session; the write was not sent'
+        : 'the session stopped before the write was sent'))
+    }
+    const task = this.tail.then(() =>
+      this.disposed
+        ? Promise.resolve(unanswered('the session stopped before the write was sent'))
+        : operation())
     // The returned task carries its own settlement to the caller; the queue
     // tail is kept fulfilled so one failed subscriber cannot strand later operations.
     this.tail = task.catch(() => {})

@@ -84,6 +84,8 @@ describe('official browser-brand plugin', () => {
       .toContain('light-dark(rgb(10, 15, 12), rgb(228, 236, 232))')
     name.unmount()
 
+    // jsdom has no 2D context, so the mark renders its still artwork: the
+    // same geometry the canvas takes over.
     const mark = render(<OfficialBrandMark size={34} />)
     const svg = () => mark.container.querySelector('svg')
     expect(svg()?.getAttribute('width')).toBe('34')

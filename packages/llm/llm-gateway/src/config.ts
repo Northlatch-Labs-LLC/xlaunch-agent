@@ -29,6 +29,56 @@ export const GATEWAY_SETTINGS_NS = 'llm-gateway'
 export const PROVIDERS_KEY = 'providers'
 
 /**
+ * The providers the Models page offers before anything is configured: the
+ * route ids the Xlaunch Gateway service proxies. A catalog entry carries no
+ * endpoint of its own — adding one writes its profile under `providers`, and
+ * the route goes live resolving through the section's gateway defaults. The
+ * list is the page's dormant vocabulary, so it stays fixed here rather than
+ * moving with any deployment's settings document.
+ */
+export const SHIPPED_PROVIDER_CATALOG: readonly string[] = [
+  'amazon-bedrock',
+  'ant-ling',
+  'anthropic',
+  'azure-openai-responses',
+  'baseten',
+  'cerebras',
+  'cloudflare-ai-gateway',
+  'cloudflare-workers-ai',
+  'deepseek',
+  'fireworks',
+  'github-copilot',
+  'google',
+  'google-vertex',
+  'groq',
+  'huggingface',
+  'kimi-coding',
+  'minimax',
+  'minimax-cn',
+  'mistral',
+  'moonshotai',
+  'moonshotai-cn',
+  'nvidia',
+  'openai',
+  'openai-codex',
+  'opencode',
+  'opencode-go',
+  'openrouter',
+  'qwen-token-plan',
+  'qwen-token-plan-cn',
+  'qwen-token-plan-individual',
+  'together',
+  'vercel-ai-gateway',
+  'xai',
+  'xiaomi',
+  'xiaomi-token-plan-ams',
+  'xiaomi-token-plan-cn',
+  'xiaomi-token-plan-sgp',
+  'zai',
+  'zai-coding-cn',
+]
+
+/**
  * Wire protocols a route may name, in the order the page offers them. The
  * Anthropic Messages and Gemini protocols are translated by
  * `@xlaunch/llm-anthropic` and `@xlaunch/llm-gemini`; the adapter dispatches
@@ -91,8 +141,12 @@ export interface GatewayModelProfile {
 export interface GatewayRouteInput {
   /** Wire protocol this endpoint speaks. */
   api?: GatewayProtocol
-  /** Endpoint base address, ending at the version segment. */
-  baseURL: string
+  /**
+   * Endpoint base address, ending at the version segment. Absent or empty
+   * rides the section root's gateway address — a provider the Xlaunch Gateway
+   * proxies needs no endpoint of its own.
+   */
+  baseURL?: string
   /** Credential reference resolved per request; absent means send no Authorization. */
   apiKeyEnv?: string
   /** Route name shown in the Models page; the route id stands in when absent. */
@@ -184,7 +238,10 @@ const modelProfile: z<GatewayModelProfile, GatewayModelProfile> = z.object({
  */
 const routeProfile: z<GatewayRouteInput, ResolvedGatewayRoute> = z.object({
   api: z.union(PROTOCOLS).default(DEFAULT_PROTOCOL),
-  baseURL: z.string().required(),
+  // An absent address rides the section root's gateway address, which
+  // `routeTable` fills in after resolution — a schema default cannot read the
+  // sibling field it inherits from.
+  baseURL: z.string().default(''),
   apiKeyEnv: z.string().role('credential-ref'),
   displayName: z.string(),
   headers: z.dict(z.string()).default({}),
@@ -244,7 +301,7 @@ export function routeTable(config: ResolvedGatewayConfig): Map<string, ResolvedG
   table.set(GATEWAY_PROVIDER, gatewayRoute(config))
   for (const [route, profile] of Object.entries(config.providers)) {
     if (route === GATEWAY_PROVIDER || route.length === 0) continue
-    table.set(route, profile)
+    table.set(route, profile.baseURL.length === 0 ? { ...profile, baseURL: config.baseURL } : profile)
   }
   return table
 }

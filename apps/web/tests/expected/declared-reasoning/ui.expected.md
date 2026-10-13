@@ -2,6 +2,6 @@
   - menuitemradio "Default" [checked]:
     - text: Default
     - img
-  - menuitemradio "Off"
-  - menuitemradio "High"
-  - menuitemradio "Max"
+  - menuitemradio "off"
+  - menuitemradio "high"
+  - menuitemradio "max"

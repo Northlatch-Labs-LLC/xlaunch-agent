@@ -4,15 +4,42 @@
     - button "通用设置":
       - img
       - text: 通用设置
+    - button "外观":
+      - img
+      - text: 外观
     - button "模型":
       - img
       - text: 模型
+    - button "浏览器使用":
+      - img
+      - text: 浏览器使用
     - button "插件":
       - img
       - text: 插件
     - button "Agent 预设":
       - img
       - text: Agent 预设
+    - button "MCP 服务器":
+      - img
+      - text: MCP 服务器
+    - button "技能":
+      - img
+      - text: 技能
+    - button "命令":
+      - img
+      - text: 命令
+    - button "钩子":
+      - img
+      - text: 钩子
+    - button "记忆":
+      - img
+      - text: 记忆
+    - button "子代理":
+      - img
+      - text: 子代理
+    - button "用量统计":
+      - img
+      - text: 用量统计
   - button "打开配置文件"
   - button "关闭":
     - img
@@ -34,47 +61,32 @@
         - region "模型目录":
           - text: 模型目录 已自定义模型目录
           - button "恢复默认模型"
+          - button "获取可用模型"
           - textbox "模型 ID 1":
             - /placeholder: 模型 ID
             - text: fusion
           - textbox "显示名称 1":
             - /placeholder: 显示名称
             - text: Fusion
-          - button "容量 1":
-            - img
-          - button "删除模型 1":
-            - img
+          - button "容量 1"
+          - button "删除模型 1"
           - textbox "模型 ID 2":
             - /placeholder: 模型 ID
-            - text: auto
+            - text: private-preview
           - textbox "显示名称 2":
             - /placeholder: 显示名称
-            - text: Xlaunch Auto Vision
-          - button "容量 2":
-            - img
-          - button "删除模型 2":
-            - img
-          - textbox "模型 ID 3":
-            - /placeholder: 模型 ID
-            - text: private-preview
-          - textbox "显示名称 3":
-            - /placeholder: 显示名称
             - text: Private Preview
-          - button "容量 3" [expanded]:
-            - img
-          - button "删除模型 3":
-            - img
+          - button "容量 2" [expanded]
+          - button "删除模型 2"
           - text: 上下文窗口
-          - textbox "上下文窗口 3":
-            - /placeholder: 1M
-            - text: "131072"
-          - text: 最大输出 token 数
-          - textbox "最大输出 token 数 3":
+          - textbox "上下文窗口 2":
             - /placeholder: 256K
+            - text: "131072"
+          - text: 最大输出 token
+          - textbox "最大输出 token 2":
+            - /placeholder: 32K
             - text: 64K
-          - button "添加模型":
-            - img
-            - text: 添加模型
+          - button "添加模型"
       - button "取消"
       - button "保存"
   - button "添加提供方":

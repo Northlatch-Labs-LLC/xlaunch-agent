@@ -28,7 +28,13 @@ describe.skipIf(MODE === 'record')('web e2e: declared reasoning efforts reach th
   let tripwire: ReturnType<typeof watchConsole>
 
   beforeAll(async () => {
-    scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY })
+    // The gateway row stays mounted (credential masked): the profile this
+    // scenario declares lives in the gateway's settings namespace, and the
+    // composer's effort pane reads it from the mounted adapter — a composition
+    // with the row disabled never registers the namespace, so the declare
+    // below would fail loud. Zero streams either way: the masked key leaves
+    // the shipped route credential-less and this scenario makes no calls.
+    scaffold = await launchWebScaffold({ extraOverlayPath: OVERLAY, gatewayMissingCredential: true })
     // The whole reasoning offer is the profile: key = selectable level, value
     // = the wire spelling dispatch would send (`max: ultra` renames; the
     // valueless `off` means "supported, send nothing"). The route sets no
@@ -37,7 +43,7 @@ describe.skipIf(MODE === 'record')('web e2e: declared reasoning efforts reach th
       providers: {
         'acme-gateway': {
           displayName: 'Acme Gateway',
-          api: 'openai-completions',
+          api: 'openai-chat',
           baseURL: 'https://gateway.acme.example/v1',
           models: [{
             id: 'acme-think',
@@ -52,6 +58,9 @@ describe.skipIf(MODE === 'record')('web e2e: declared reasoning efforts reach th
     tripwire = watchConsole(page)
     await page.goto(scaffold.authenticatedUrl, { waitUntil: 'load' })
     await page.waitForSelector('[class*="frame"]', { timeout: 30_000 })
+    // No gateway setup card to defer: the declared provider already serves
+    // the overlaid default by the time the app boots, and the first-run
+    // gateway step only prompts when nothing else can serve requests.
     await connectFreshWorkspaceZh(page, scaffold.workspaceCwd)
   }, 120_000)
 
@@ -68,23 +77,25 @@ describe.skipIf(MODE === 'record')('web e2e: declared reasoning efforts reach th
     await page.getByRole('menuitem', { name: /推理等级/ }).click()
 
     // Declared levels, nothing else: the provider-default entry (the route
-    // configures no `reasoning`), then Off/High/Max — minimal, low, medium,
-    // and xhigh were not declared and must not be offered.
+    // configures no `reasoning`), then the declared ids — the picker labels a
+    // hand-declared effort by its id (the gateway resolves `{ id, name: id }`,
+    // gateway adapter), so they read lowercase verbatim. Minimal, low,
+    // medium, and xhigh were not declared and must not be offered.
     const levels = page.getByRole('menuitemradio')
     await expect.poll(async () => levels.allTextContents(), { timeout: 10_000 })
-      .toEqual(['Default', 'Off', 'High', 'Max'])
+      .toEqual(['Default', 'off', 'high', 'max'])
     const snapshot = await captureStableAria(page, '[role="menu"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(UI_EXPECTED, snapshot, MODE)
 
     // Picking a level is the same gesture that saves the default selection, so
     // the effort lands in the Agent default Settings section beside provider/model.
-    await page.getByRole('menuitemradio', { name: 'High' }).click()
+    await page.getByRole('menuitemradio', { name: 'high' }).click()
     await expect.poll(
       async () => readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8'),
       { timeout: 10_000 },
     ).toContain('reasoningEffort: high')
     await expect.poll(() => trigger.getAttribute('aria-label'), { timeout: 10_000 })
-      .toBe('选择模型，当前 Acme Think，推理等级 High')
+      .toBe('选择模型，当前 Acme Think，推理等级 high')
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)
 

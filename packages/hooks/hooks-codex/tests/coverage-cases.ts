@@ -1,5 +1,5 @@
 import { createUserMessage } from '@xlaunch/llm'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it as vitestIt, vi, type TestFunction } from 'vitest'
 import { mkdtempSync, rmSync, writeFileSync, chmodSync, existsSync, readFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
@@ -14,6 +14,14 @@ import { LocalBashExecutor } from '@xlaunch/bash-local'
 import LocalSubprocessRuntime from '@xlaunch/subprocess-local'
 import * as HooksCodex from '@xlaunch/hooks-codex'
 import { MockAdapter, textResponse, toolCallResponse } from '../../../core/agent-loop/tests/mock-adapter.ts'
+
+/** Every test in this file drives real hook subprocesses through the bridge,
+ * so the default 5s budget is a loaded-runner flake when the battery runs it
+ * beside the lint and web gates; the file rides a subprocess-scale budget. */
+const HOOK_PROC_TEST_TIMEOUT = 30_000
+const it = (name: string, fn: TestFunction, timeout?: number): void => {
+  vitestIt(name, fn, timeout ?? HOOK_PROC_TEST_TIMEOUT)
+}
 
 const testToolSignal = new AbortController().signal
 
@@ -45,7 +53,9 @@ function waitForIdle(_ctx: Context, agent: Agent): Promise<void> {
 function events(agent: Agent): readonly SessionEvent[] { return agent.session.snapshotEvents() }
 /** Poll until `predicate` holds or the deadline passes — robust to detached
  * emit-listener hooks firing on a `.then` (a fixed sleep flakes under load). */
-async function waitFor(predicate: () => boolean, timeout = 5000, interval = 10): Promise<void> {
+async function waitFor(predicate: () => boolean, timeout = 30_000, interval = 10): Promise<void> {
+  // 30s default: fs-watcher and subprocess event delivery lags under a loaded
+  // runner (the battery runs this file beside the lint and web gates).
   const deadline = Date.now() + timeout
   while (!predicate()) {
     if (Date.now() > deadline) throw new Error('waitFor: condition not met before deadline')
@@ -627,7 +637,10 @@ export function defineCoverageCases(groups: CoverageGroup | readonly CoverageGro
       const handle = await ctx.agents.create({ sessionId: SessionId('s1'), meta: { cwd: sessionDir }, agentOptions: { provider: 'mock', model: 'mock' } })
       handle.agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
       await waitForIdle(ctx, handle.agent)
-      expect(existsSync(marker)).toBe(true)
+      // `pwd > where` creates the marker before writing its bytes: wait for
+      // the CONTENT, not the existence, or a loaded-runner read can land
+      // between the two.
+      await waitFor(() => existsSync(marker) && readFileSync(marker, 'utf8').trim().length > 0)
       expect(readFileSync(marker, 'utf8').trim().endsWith(sessionDir.split('/').pop()!)).toBe(true)
       await handle.dispose()
     })

@@ -44,7 +44,7 @@ import type {
 } from '@xlaunch/llm'
 import { GatewayAdapter } from './adapter.ts'
 import type { GatewayAdapterDeps } from './adapter.ts'
-import { Config, GATEWAY_PROVIDER, GATEWAY_SETTINGS_NS, PROTOCOLS, PROVIDERS_KEY, routeTable } from './config.ts'
+import { Config, GATEWAY_PROVIDER, GATEWAY_SETTINGS_NS, PROTOCOLS, PROVIDERS_KEY, routeTable, SHIPPED_PROVIDER_CATALOG } from './config.ts'
 import type { ResolvedGatewayConfig, ResolvedGatewayRoute } from './config.ts'
 
 export { GatewayAdapter } from './adapter.ts'
@@ -231,9 +231,9 @@ export function apply(ctx: Context, config: ResolvedGatewayConfig): void {
   /**
    * The configurable-provider directory for one route set. The Gateway sits at
    * the section root, so its profile is the whole section and its settings path
-   * is empty; a declared route is addressed under `providers`, and is marked
-   * declared so the page can tell a route the operator added from one this
-   * adapter ships.
+   * is empty; a declared route is addressed under `providers` and is marked
+   * declared only when no catalog ships it, so the page can tell a route the
+   * operator invented from one this adapter knows.
    * @param table - the current route set.
    * @returns one directory entry per route, in registration order.
    */
@@ -245,10 +245,33 @@ export function apply(ctx: Context, config: ResolvedGatewayConfig): void {
         : profile.displayName,
       settingsNs: GATEWAY_SETTINGS_NS,
       settingsPath: route === GATEWAY_PROVIDER ? [] : [PROVIDERS_KEY, route],
-      declared: route !== GATEWAY_PROVIDER,
+      declared: route !== GATEWAY_PROVIDER && !SHIPPED_PROVIDER_CATALOG.includes(route),
     }))
 
-  const directory: DirectoryRegistrationHandle = ctx.llm.registerConfigurableProviders(directoryFor(initial))
+  /**
+   * The directory the Models page reads: every configured route, then the
+   * shipped catalog's not-yet-configured entries as dormant rows addressed at
+   * their future profile path. Adding a catalog entry writes that path, and
+   * the configured entry replaces the dormant one on the next replace.
+   * @param table - the current route set.
+   * @returns configured entries followed by the dormant catalog remainder.
+   */
+  const fullDirectory = (table: Map<string, ResolvedGatewayRoute>): LlmConfigurableProvider[] => {
+    const configured = directoryFor(table)
+    const known = new Set(configured.map(entry => entry.provider))
+    const dormant = SHIPPED_PROVIDER_CATALOG
+      .filter(provider => !known.has(provider))
+      .map(provider => ({
+        provider,
+        displayName: provider,
+        settingsNs: GATEWAY_SETTINGS_NS,
+        settingsPath: [PROVIDERS_KEY, provider],
+        declared: false,
+      }))
+    return [...configured, ...dormant]
+  }
+
+  const directory: DirectoryRegistrationHandle = ctx.llm.registerConfigurableProviders(fullDirectory(initial))
 
   // A draft the Models page is still editing has no route to name, so the page
   // sends the endpoint and a one-shot credential instead. A draft that names a
@@ -290,7 +313,7 @@ export function apply(ctx: Context, config: ResolvedGatewayConfig): void {
         // never registered.
         const table = routes()
         registration.replace([...table.keys()])
-        directory.replace(directoryFor(table))
+        directory.replace(fullDirectory(table))
       },
     })
   })

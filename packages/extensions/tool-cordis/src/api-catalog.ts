@@ -1198,7 +1198,7 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     methods: [
       {
         signature: '@Remote // The promise is the RPC contract; the body itself is synchronous. status(): Promise<McpServersStatusValue>',
-        description: 'Report every configured server with its live connection state.',
+        description: 'Report every configured server with its live connection state, including the disabled ones a toggle must stay reachable through.',
         parameters: [],
         returns: 'the servers in their configured order.',
       },

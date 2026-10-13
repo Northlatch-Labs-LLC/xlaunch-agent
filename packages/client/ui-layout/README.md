@@ -27,7 +27,7 @@ Mount this plugin at the root slot; it then renders the app frame around whateve
 
 ### Theme presentation
 
-The presenter consumes resolved theme snapshots and projects them onto the document: `html { color-scheme }` for native UA chrome, `body[data-ds-dark-theme]` from the active color scheme, the theme's alias tokens and `--xlaunch-content-font-size` as inline variables on body, and one owned `<meta name="theme-color">` whose content follows the computed body background. Disposing the presenter removes its metadata node with its other global writes.
+The presenter consumes resolved theme snapshots and projects them onto the document: `html { color-scheme }` for native UA chrome, `body[data-ds-dark-theme]` from the active color scheme, the theme's alias tokens and `--xlaunch-content-font-size` as inline variables on body, and one owned `<meta name="theme-color">` whose content follows the computed body background. Attaching replaces the document's static first-paint fallbacks — they answer the OS scheme, while the owned meta follows the computed palette — and disposing the presenter removes its metadata node with its other global writes and hands the slot back to those fallbacks.
 
 -----
 

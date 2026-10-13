@@ -72,15 +72,23 @@ const WIDTHS = [1680, 1100, 640]
 
 /** A sentence long enough that three of them cannot sit unwrapped in the 748px column. */
 const SENTENCE = 'This cell carries one full sentence so the unwrapped table is far wider than the message column.'
+/**
+ * The wide table's column count. Its natural width must exceed the transcript
+ * at the WIDEST sweep stop (the full frame minus the collapsed rail), or the
+ * table fits and the scroll relation goes vacuous there — the 12-column draft
+ * did once the details pane stopped pinning the transcript to the message
+ * column.
+ */
+const WIDE_COLUMNS = 32
 /** Unbroken path-like token (no scheme, so GFM does not autolink it and no anchor joins the tab order). */
 const LONG_TOKEN = 'workspace/xlaunch/packages/client/ui-primitives/src/markdown/render.tsx/'.repeat(3)
 const CJK_SENTENCE = '这个单元格包含一段较长的中文说明，用来验证长内容在窄列宽下按最小可读宽度换行而不是把列压缩到无法阅读。'
 
-/** The assistant markdown: one 3-column fill, one 12-column wide, one long-cell table. */
+/** The assistant markdown: one 3-column fill, one {@link WIDE_COLUMNS}-column wide, one long-cell table. */
 function tablesMarkdown(): string {
-  const wideHeader = [WIDE_MARKER, ...Array.from({ length: 11 }, (_, i) => `C${String(i + 2).padStart(2, '0')}`)]
+  const wideHeader = [WIDE_MARKER, ...Array.from({ length: WIDE_COLUMNS - 1 }, (_, i) => `C${String(i + 2).padStart(2, '0')}`)]
   const wideRow = (row: number): string[] =>
-    Array.from({ length: 12 }, (_, i) => `v${String(row)}${String(i + 1).padStart(2, '0')}`)
+    Array.from({ length: WIDE_COLUMNS }, (_, i) => `v${String(row)}${String(i + 1).padStart(2, '0')}`)
   return [
     'Three markdown tables exercise the wide-table layout rules.',
     '',
@@ -90,7 +98,7 @@ function tablesMarkdown(): string {
     `| Memory | ${SENTENCE} | ${SENTENCE} |`,
     '',
     `| ${wideHeader.join(' | ')} |`,
-    `|${' --- |'.repeat(12)}`,
+    `|${' --- |'.repeat(WIDE_COLUMNS)}`,
     `| ${wideRow(1).join(' | ')} |`,
     `| ${wideRow(2).join(' | ')} |`,
     '',
@@ -197,13 +205,17 @@ interface TableStop {
 }
 
 /**
- * Close the details pane so the transcript spans the viewport. Open, it pins
- * the transcript to exactly the message column and every breakout relation
- * would go vacuous.
+ * Ensure the details pane is closed so the transcript spans the viewport.
+ * Open, it pins the transcript to exactly the message column and every
+ * breakout relation would go vacuous. The shipped pane contract is
+ * closed-by-default (the client unit spec pins `data-details-collapsed` at
+ * mount, and only a transcript tool-row click opens the pane — this
+ * fixture's text-only transcript offers none), so the common path is
+ * already-closed; the JS click keeps the helper honest when some future
+ * state does open the pane.
  * @param target - the page whose pane to close.
  */
 async function closeDetailsPane(target: Page): Promise<void> {
-  await target.getByRole('button', { name: 'Close details', exact: true }).waitFor({ timeout: 10_000 })
   await target.evaluate(() => {
     document.querySelector<HTMLElement>('button[aria-label="Close details"]')?.click()
   })
@@ -275,10 +287,8 @@ describe('web e2e: markdown tables fill the column, wide ones break out and scro
     // identically on every platform, which is what keeps one committed
     // golden true for all lanes.
     await page.getByRole('button', { name: 'Collapse sidebar', exact: true }).click()
-    // JS click: after the transcript scrolled to its tail, the pane's close
-    // button can sit under the sticky header where a pointer click is
-    // intercepted; the pane itself is scaffolding, not the behavior under
-    // test, so actionability adds nothing here.
+    // The pane is scaffolding, not the behavior under test; ensure it is out
+    // of the layout equation (closed-by-default today) before the sweep.
     await closeDetailsPane(page)
   }, 180_000)
 

@@ -1,5 +1,6 @@
-/* MCP Servers add-form layout. Row, tag and button chrome come from the Skills
- * section sheet, so the two capability pages read as one family. */
+/* Shared capability-section form chrome (fields, areas, toggles, prompts): the
+ * MCP Servers page moved to its own package, and the remaining capability
+ * sections here keep this sheet as their family layout. */
 
 .form {
   display: flex;

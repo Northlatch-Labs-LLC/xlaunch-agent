@@ -2,7 +2,8 @@
  * Capability management Remotes: the Host side of the Settings pages that
  * manage what the harness can do. Each capability is its own service with its
  * own Remote namespace; this entry mounts them together so a composition adds
- * one row.
+ * one row. The user's MCP servers are not among them: their manager mounts as
+ * its own row (`@xlaunch/mcp-servers`) wherever the base bundle does.
  *
  * @module @xlaunch/api-capabilities-controller
  */
@@ -10,17 +11,12 @@
 import type { Context } from '@xlaunch/cordis'
 import z from '@xlaunch/schemastery'
 import { HooksController } from './hooks.ts'
-import { McpServersController } from './mcp-servers.ts'
 import { MemoryController } from './memory.ts'
 import { PortalSettingsService } from './portal.ts'
 import { SubagentProvidersController } from './subagent-providers.ts'
 import { UserCommandsController } from './user-commands.ts'
 
 export type * from './types.ts'
-export {
-  assertServiceableMcpServers, MCP_SERVERS_SETTINGS_NAMESPACE, McpServersController, McpServersSettingsSchema,
-} from './mcp-servers.ts'
-export type { McpServersSettings } from './mcp-servers.ts'
 export {
   assertServiceableHooks, HOOKS_SETTINGS_NAMESPACE, HooksController, HooksSettingsSchema,
 } from './hooks.ts'
@@ -60,7 +56,6 @@ export const Config: z<CapabilitiesControllerConfig> = z.object({
  * @param config - the composition's entry; only the portal address is read here.
  */
 export function apply(ctx: Context, config: CapabilitiesControllerConfig = {}): void {
-  ctx.plugin(McpServersController)
   ctx.plugin(UserCommandsController)
   ctx.plugin(HooksController)
   ctx.plugin(MemoryController)

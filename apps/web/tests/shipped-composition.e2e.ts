@@ -30,7 +30,10 @@ const FILE_REFERENCE_PROMPT = fileURLToPath(new URL(
  * gaps: the `cordis_*` toolset executes model-written JavaScript that no
  * sandbox row confines, and `mcp_*` servers spawn outside `ctx.shell`.
  * `web_fetch` is present because public-address enforcement and one-shot
- * approval now confine its model-selected request target. The composition
+ * approval now confine its model-selected request target. The `schedule_*`
+ * trio rides the explicit Schedule overlay (apps/cli/config/examples/schedule),
+ * not the shipped graph — the bundle resolves the client row disabled, and the
+ * overlay inserts the host services beside it. The composition
  * Agent Note owns the rationale and its sources.
  */
 const EXPECTED_TOOLS = [
@@ -110,10 +113,13 @@ it('assembles the shipped Web transport, catalog, guidance, and defaults', async
       "mode": "always",
     }
   `)
+  // A route entry must carry its baseURL — the schema refuses a baseURL-less
+  // provider — but every other field stays defaulted, so the retry-only
+  // overrides still land.
   await ctx.settings.update('llm-gateway', {
     providers: {
-      openai: {},
-      anthropic: { retryPolicy: { mode: 'always' } },
+      openai: { baseURL: 'https://openai.example/v1' },
+      anthropic: { baseURL: 'https://anthropic.example/v1', retryPolicy: { mode: 'always' } },
     },
   })
   expect(ctx.llm.providerRetryPolicy('openai')).toMatchInlineSnapshot(`
@@ -180,11 +186,16 @@ it('assembles the shipped Web transport, catalog, guidance, and defaults', async
     agentOptions: { provider: 'xlaunch', model: 'auto' },
   })
   try {
-    expect(scaffold.ctx.commands.list(commandHandle.agent)).toContainEqual({
-      name: 'feedback',
-      description: 'record feedback about this session',
-      input: { hint: '<text>' },
-    })
+    // The shipped command plane: the export and permission commands ride the
+    // shipped bundles; a /feedback command producer is not part of this tree.
+    expect(scaffold.ctx.commands.list(commandHandle.agent)).toEqual([
+      { description: 'Download this Session log as a ZIP archive', name: 'export' },
+      {
+        description: 'Switch the permission preset (sandbox mode + approval policy)',
+        input: { hint: '<preset>' },
+        name: 'permission',
+      },
+    ])
   } finally {
     await commandHandle.dispose()
   }
