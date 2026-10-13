@@ -5,51 +5,12 @@
  * acknowledged admission durable and nothing admitted twice.
  * @module @xlaunch/durable/tests
  */
-import { spawn } from 'node:child_process'
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, writeFileSync } from 'node:fs'
-import { tmpdir } from 'node:os'
-import { dirname, join } from 'node:path'
-import { fileURLToPath } from 'node:url'
+import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { BudgetLedger } from '../src/budget.js'
 import { ExactlyOnceLog } from '../src/exactly-once.js'
-
-const testsDir = dirname(fileURLToPath(import.meta.url))
-const worktreeRoot = join(testsDir, '..', '..', '..')
-
-function freshDir(prefix: string): string {
-  return mkdtempSync(join(tmpdir(), prefix))
-}
-
-function sleep(ms: number): Promise<void> {
-  return new Promise(resolve => setTimeout(resolve, ms))
-}
-
-/** Spawns the chaos child; listeners attach before any kill window. */
-function spawnChaosChild(dir: string, ackDir: string, count: number): { child: ReturnType<typeof spawn>; done: Promise<void> } {
-  const child = spawn(
-    process.execPath,
-    ['--import', 'tsx', join(testsDir, 'chaos-child.mts'), dir, ackDir, String(count)],
-    { cwd: worktreeRoot, stdio: 'ignore' },
-  )
-  const done = new Promise<void>((resolve, reject) => {
-    child.on('exit', () => resolve())
-    child.on('error', reject)
-  })
-  return { child, done }
-}
-
-/** Resolves once the child has durably acknowledged at least one admission. */
-async function waitFirstAck(ackDir: string, timeoutMs: number): Promise<boolean> {
-  const deadline = Date.now() + timeoutMs
-  while (Date.now() < deadline) {
-    if (readdirSync(ackDir).some(f => f !== 'done' && /^\d+$/.test(f))) {
-      return true
-    }
-    await sleep(20)
-  }
-  return false
-}
+import { freshDir, sleep, spawnChild, waitFirstAck } from './helpers.js'
 
 describe('exactly-once admission', () => {
   it('admits a key exactly once in-process', () => {
@@ -103,7 +64,7 @@ describe('exactly-once admission', () => {
       const dir = freshDir('durable-chaos-')
       const ackDir = join(dir, 'ack')
       mkdirSync(ackDir)
-      const { child, done } = spawnChaosChild(dir, ackDir, COUNT)
+      const { child, done } = spawnChild('chaos-child.mts', [dir, ackDir, String(COUNT)])
       const sawAck = await waitFirstAck(ackDir, 20_000)
       if (sawAck) {
         await sleep(30)
