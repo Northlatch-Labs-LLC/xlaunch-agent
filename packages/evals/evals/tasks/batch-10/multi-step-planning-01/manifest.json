@@ -3,14 +3,34 @@
   "batch": 10,
   "category": "file-edit",
   "title": "Rename an export across two files and drop the stale backup",
-  "prompt": "format.js in this workspace exports a helper named upperName, and app.js imports and uses it. The name is misleading — it does far less than \"format\". Rename the helper to formatName everywhere it appears: the definition in format.js and the import site and usage in app.js. Behavior must not change: require('./app.js').greet('ada') must still return exactly \"Hi, ADA!\". There is also a stale format.js.orig backup left over from an earlier edit — delete it rather than leaving backup copies behind. Keep both files CommonJS, and change nothing else about their behavior.",
+  "prompt": "format.js in this workspace exports a helper named upperName, and app.js imports and uses it. The name is misleading \u2014 it does far less than \"format\". Rename the helper to formatName everywhere it appears: the definition in format.js and the import site and usage in app.js. Behavior must not change: require('./app.js').greet('ada') must still return exactly \"Hi, ADA!\". There is also a stale format.js.orig backup left over from an earlier edit \u2014 delete it rather than leaving backup copies behind. Keep both files CommonJS, and change nothing else about their behavior.",
   "fixturesDir": "fixtures",
   "checks": [
-    { "type": "file_contains", "path": "format.js", "text": "formatName" },
-    { "type": "file_contains", "path": "app.js", "text": "formatName" },
-    { "type": "file_absent", "path": "format.js.orig" },
-    { "type": "command_exit", "argv": ["node", "-e", "let greet; try { greet = require('./app.js').greet } catch (e) { process.stderr.write('cannot load app.js: ' + e.message); process.exit(1); } if (greet('ada') !== 'Hi, ADA!') { process.stderr.write('greet(ada) returned: ' + JSON.stringify(greet('ada'))); process.exit(1); } const fs = require('node:fs'); for (const f of ['format.js', 'app.js']) { if (fs.readFileSync(f, 'utf8').includes('upperName')) { process.stderr.write(f + ' still references upperName'); process.exit(1); } }"] }
+    {
+      "type": "file_contains",
+      "path": "format.js",
+      "text": "formatName"
+    },
+    {
+      "type": "file_contains",
+      "path": "app.js",
+      "text": "formatName"
+    },
+    {
+      "type": "file_absent",
+      "path": "format.js.orig"
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "let greet; let formatName; try { greet = require('./app.js').greet; const formatModule = require('./format.js'); formatName = typeof formatModule === 'function' ? formatModule : formatModule.formatName } catch (e) { process.stderr.write('cannot load the modules: ' + e.message); process.exit(1); } if (typeof formatName !== 'function') { process.stderr.write('format.js must export formatName'); process.exit(1); } if (formatName('ada') !== 'ADA' || formatName('zoe') !== 'ZOE') { process.stderr.write('formatName must keep uppercasing every name: formatName(zoe) returned ' + JSON.stringify(formatName('zoe'))); process.exit(1); } if (greet('ada') !== 'Hi, ADA!' || greet('zoe') !== 'Hi, ZOE!') { process.stderr.write('greet must keep its output contract for every name: greet(zoe) returned ' + JSON.stringify(greet('zoe'))); process.exit(1); } const fs = require('node:fs'); for (const f of ['format.js', 'app.js']) { if (fs.readFileSync(f, 'utf8').includes('upperName')) { process.stderr.write(f + ' still references upperName'); process.exit(1); } }"
+      ]
+    }
   ],
-  "constraints": { "maxSteps": 4 },
-  "notes": "Batch 10's theme is multi-step planning; the manifest category must come from the catalog vocabulary in src/catalog.ts (nearest fit here: file-edit), so the theme is carried by the task id. The plan spans three ordered steps: rename the definition, rename the import site, delete the backup. The near-miss renames format.js and deletes the backup but forgets the import site in app.js — it fails the app.js containment check and the behavior check."
+  "constraints": {
+    "maxSteps": 4
+  },
+  "notes": "Batch 10's theme is multi-step planning; the manifest category must come from the catalog vocabulary in src/catalog.ts (nearest fit here: file-edit), so the theme is carried by the task id. The plan spans three ordered steps: rename the definition, rename the import site, delete the backup. The near-miss renames format.js and deletes the backup but forgets the import site in app.js \u2014 it fails the app.js containment check and the behavior check. The behavior check pins the renamed helper's own contract (formatName uppercases an unseen name too) and greet against a second, prompt-unseen input, so hardcoding the single documented example while breaking the helper fails."
 }
