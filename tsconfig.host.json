@@ -723,6 +723,9 @@
     },
     {
       "path": "./packages/evals/evals"
+    },
+    {
+      "path": "./packages/durable/durable"
     }
   ]
 }
