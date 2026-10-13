@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/tool-fs",
   "description": "Model-facing filesystem tools (read, write, edit) over the Xlaunch filesystem seam (ctx.fs)",
-  "version": "0.3.0-beta.1",
+  "version": "0.3.0-beta.2",
   "publishConfig": {
     "access": "public"
   },

@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/api-capabilities-controller",
   "description": "Capability management Remotes: the Host side of the Settings pages for hooks, memory, the portal, subagent providers, and user commands",
-  "version": "0.3.0-beta.1",
+  "version": "0.3.0-beta.2",
   "publishConfig": {
     "access": "public"
   },

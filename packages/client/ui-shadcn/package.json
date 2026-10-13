@@ -1,6 +1,6 @@
 {
   "name": "@xlaunch/client-ui-shadcn",
-  "version": "0.3.0-beta.1",
+  "version": "0.3.0-beta.2",
   "private": true,
   "description": "shadcn/ui components themed by the Xlaunch design tokens: Tailwind v4 scoped to this package, every component reading the shared --xl-* palette",
   "type": "module",

@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/client-ui-settings-mcp",
   "description": "MCP Servers settings page: the server list, its enable toggles, live connection state, and the add form",
-  "version": "0.3.0-beta.1",
+  "version": "0.3.0-beta.2",
   "publishConfig": {
     "access": "public"
   },

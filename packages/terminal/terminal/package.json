@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/terminal",
   "description": "Persistent PTY session seam for Xlaunch — owner-scoped ids, backend registry, interactive sends, reads, signals, and awaited cleanup",
-  "version": "0.3.0-beta.1",
+  "version": "0.3.0-beta.2",
   "publishConfig": {
     "access": "public"
   },

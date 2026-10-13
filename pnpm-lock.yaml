@@ -4945,6 +4945,8 @@ importers:
         specifier: workspace:^
         version: link:../../util/launch-environment
 
+  packages/durable/durable: {}
+
   packages/evals/evals:
     dependencies:
       '@xlaunch/home-paths':

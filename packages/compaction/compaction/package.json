@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/compaction",
   "description": "Abstract compaction service seam (ctx.compaction) for Xlaunch",
-  "version": "0.3.0-beta.1",
+  "version": "0.3.0-beta.2",
   "publishConfig": {
     "access": "public"
   },
