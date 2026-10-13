@@ -1,6 +1,6 @@
 ---
 description: "Task-dir eval harness: declarative checks, deterministic mock and live SDK drivers, canary verification, scorecards, and the regression alarm."
-kind: "package-library"
+kind: "package-reference"
 ---
 
 # @xlaunch/evals
@@ -22,6 +22,7 @@ kind: "package-library"
 - [Understand the implementation](#understand-the-implementation)
 - [Model Experience](#model-experience)
 - [Known Limitations and Deferred Work](#known-limitations-and-deferred-work)
+- [Dev Note](#dev-note)
 
 -----
 
@@ -155,3 +156,16 @@ Each live run opens a fresh session, so there is no cross-run prefix reuse; with
 - **Live runs need real credentials and are never hermetic** — the mock driver and the canary carry the hermetic guarantee; the live driver runs in the nightly only when the `ANTHROPIC_API_KEY` repository secret exists and stays operator-driven otherwise (optionally against `pnpm run mock:llm` via `XLAUNCH_GATEWAY_URL`).
 - **No in-tree external-benchmark adapters yet** — the task-dir format and `LoadedTask` are the adapter seam (see [Adapters](#adapters-pluggable-task-sources)); SWE-bench-Verified and terminal-bench mappings are documented but not built, and this package downloads no datasets.
 - **The check vocabulary is deliberately small** — `command_exit` runs only `node` and `git` heads; richer verification (pytest, language toolchains) waits for the adapter route's runner-whitelist extension rather than widening this package's hermetic bar.
+
+<a id="dev-note"></a>
+### Dev Note
+
+<details>
+<summary>Working context for maintainers — click to expand</summary>
+
+This Dev Note is working context for maintainers and is explicitly non-authoritative; shipped behavior lives in the sections above and the package code.
+
+- **`baselines/` is a data directory, not a package** — the committed scorecards live one level up in `packages/evals/baselines/` (the nightly workflow's alarm path) with no `package.json`, so the host build sweep (`tsdown.config.ts` `workspace`) explicitly excludes that path; without the exclusion tsdown sweeps the directory in, names it after the repo-root manifest, and fails on the missing `lib/types` entry.
+- **`live-baseline.json` is absent by design until the first live night** — the nightly workflow gates the live alarm on `hashFiles` and posts a baseline-promotion note instead, because CI never pushes; an operator commits the first live scorecard by hand.
+
+</details>
