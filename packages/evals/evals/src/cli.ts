@@ -196,11 +196,14 @@ function driverFor(task: LoadedTask, mode: 'mock' | 'live', mockScript: 'success
 /**
  * Run the selected tasks and write the scorecard plus the per-task results
  * JSONL next to it. With `--mock-script failure` (mock mode) every task is
- * driven by its near-miss script instead: the run itself executes cleanly and
- * scores, and task-level check failures are the expected result (exit 1).
+ * driven by its near-miss script instead: execution succeeds and most checks
+ * fail — that is the degraded run's point, and it feeds the regression alarm.
  * @param invocation - the parsed `run` invocation.
  * @param io - output streams.
- * @returns the process exit code: 0 when every task passed, 1 otherwise.
+ * @returns the process exit code, reflecting execution rather than the pass
+ * rate: 0 when every task executed to completion (check failures included —
+ * the scorecard owns those and `alarm` judges them), 1 when any task's driver
+ * failed to complete.
  */
 async function runRun(invocation: Extract<CliInvocation, { command: 'run' }>, io: CliIo): Promise<number> {
   const tasks = requireTasks(loadTasks(invocation.tasksRoot, invocation.selection, warnTo(io)), invocation.selection)
@@ -217,7 +220,7 @@ async function runRun(invocation: Extract<CliInvocation, { command: 'run' }>, io
   io.stdout(`scorecard: ${invocation.out}\nresults:   ${jsonlPath}\n`)
   io.stdout(renderScorecard(scorecard))
   io.stdout('\n')
-  return scorecard.failed === 0 ? 0 : 1
+  return results.every(result => result.executed) ? 0 : 1
 }
 
 /**

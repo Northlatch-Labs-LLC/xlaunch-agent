@@ -34,13 +34,13 @@ The commands run from source through the root scripts; `--tasks-root` defaults t
 pnpm run evals:canary                 # verify every task's checks discriminate (exit 0 required)
 pnpm run evals:canary -- --id golden-sample        # probe one task while siblings are half-written
 pnpm run evals:run                    # score the whole suite, mock mode (hermetic)
-pnpm run evals:run -- --mode mock --mock-script failure --out degraded.json  # score the near-miss scripts: every task should fail its checks (exit 1)
+pnpm run evals:run -- --mode mock --mock-script failure --out degraded.json  # score the near-miss scripts: most tasks fail their checks, execution still exits 0
 pnpm run evals:run -- --mode live --out live.json  # score through real sessions (needs credentials)
 pnpm run evals:alarm -- --baseline base.json --current now.json   # exit 1 on regression
 pnpm run evals:report -- scorecard.json
 ```
 
-`run` writes the scorecard named by `--out` (default `evals-scorecard.json`) plus a per-task results JSONL next to it (`evals-scorecard.results.jsonl`, one `{id, category, passed, error?}` per line). Exit codes: 0 pass, 1 evaluated failure (failed tasks, non-discriminating canary, regression), 2 usage or load error. A selection that matches zero tasks is a usage error, never a silent pass.
+`run` writes the scorecard named by `--out` (default `evals-scorecard.json`) plus a per-task results JSONL next to it (`evals-scorecard.results.jsonl`, one `{id, category, executed, passed, error?}` per line). Exit codes reflect execution, never the pass rate: 0 when every task executed to completion (failed checks included — the scorecard owns those and `alarm` judges them), 1 when a task's driver failed to complete, 2 usage or load error. The pass-rate signals live elsewhere: a non-discriminating verifier fails `canary`, and a pass-rate drop fails `alarm`. A selection that matches zero tasks is a usage error, never a silent pass.
 
 <a id="task-format"></a>
 ## Task format
@@ -81,7 +81,7 @@ Selection flags load only the selected tasks; an unusable sibling directory is a
 <a id="driver-modes"></a>
 ## Driver modes
 
-- **`mock`** (`src/driver-mock.ts`) replays a task's scripted action list deterministically and exists so CI is hermetic and so the verifier is proven both ways. `run --mode mock` replays the success script: the scorecard reflects whether the suite's own expectations hold today. `--mock-script failure` replays the near-miss scripts instead — the runner executes and scores exactly as in a normal run, and every task failing its checks is the expected, correctly-exited result (exit 1, an evaluated failure — never a usage error).
+- **`mock`** (`src/driver-mock.ts`) replays a task's scripted action list deterministically and exists so CI is hermetic and so the verifier is proven both ways. `run --mode mock` replays the success script: the scorecard reflects whether the suite's own expectations hold today. `--mock-script failure` replays the near-miss scripts instead — execution and check outcomes are separate axes, so a degraded run where most tasks fail their checks still executes cleanly and exits 0, leaving the pass-rate drop for `alarm` to judge against a baseline.
 - **`live`** (`src/driver-live.ts`) drives one real headless session via `@xlaunch/sdk-client`'s `Xlaunch` run API: the runtime subprocess boots the `sdk` profile (the SDK client's documented default) with the task workspace as session cwd, the model is pinned through the SDK initialize handshake from the evidence catalog, and steps are counted from the session's `step/start` events against `constraints.maxSteps`. A turn that ends for any reason other than `completed` — a failed model call, a cancellation, blocked tools — fails the driver (`ok: false`), so an infrastructure failure is reported as such and never as a check failure against a pristine workspace. Credentials are never handled by the driver: the child harness resolves them exactly as every harness launch does (the gateway route's `apiKeyEnv` reference through the `credentials-local` provider — `XLAUNCH_API_KEY` in the environment wins, then the credential store, then `.env`), so the driver only chooses which environment the child inherits. `XLAUNCH_GATEWAY_URL` may repoint the route (for example at `pnpm run mock:llm`); a fresh temp `XLAUNCH_HOME` per run keeps profile initialization hermetic. Because the fresh home holds no credential store or `.env`, the driver preflights the resolution before any child spawns: with `XLAUNCH_GATEWAY_URL` unset and `XLAUNCH_API_KEY` blank, the run fails immediately with that guidance instead of a mid-turn remote `401 Invalid API key` sent to the production gateway without an `authorization` header.
 
 <a id="the-evidence-catalog"></a>

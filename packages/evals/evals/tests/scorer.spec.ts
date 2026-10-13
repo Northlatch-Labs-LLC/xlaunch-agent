@@ -10,7 +10,7 @@ import type { TaskResult } from '../src/types.ts'
 const AT = '2026-10-12T00:00:00.000Z'
 
 function result(id: string, category: string, passed: boolean): TaskResult {
-  return { id, category, passed }
+  return { id, category, passed, executed: true }
 }
 
 describe('buildScorecard', () => {

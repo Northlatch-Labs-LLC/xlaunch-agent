@@ -148,6 +148,13 @@ export interface TaskResult {
   readonly id: string
   /** Task category. */
   readonly category: string
+  /**
+   * Whether the driver completed the run at all; false names an execution
+   * failure (budget overrun, transport loss). Execution success and check
+   * success are separate axes: a degraded run executes every task and still
+   * fails most of its checks.
+   */
+  readonly executed: boolean
   /** Whether every check passed. */
   readonly passed: boolean
   /** Failure reason (driver error or failing check summary); absent on success. */

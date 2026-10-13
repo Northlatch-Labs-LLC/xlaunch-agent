@@ -159,11 +159,11 @@ describe('CLI commands', () => {
     expect(card).toMatchObject({ passed: 1, failed: 0, total: 1, passRate: 1 })
     const rows = (await readFile(join(outDir, 'scorecard.results.jsonl'), 'utf8')).trim().split('\n')
     expect(rows).toHaveLength(1)
-    expect(JSON.parse(rows[0] ?? '{}')).toMatchObject({ id: 'golden-sample', category: 'file-edit', passed: true })
+    expect(JSON.parse(rows[0] ?? '{}')).toMatchObject({ id: 'golden-sample', category: 'file-edit', passed: true, executed: true })
     expect(stdout()).toContain('scorecard:')
   })
 
-  it('run --mode mock --mock-script failure scores the degraded suite cleanly and exits 1', async () => {
+  it('run --mode mock --mock-script failure scores the degraded suite and exits 0 on clean execution', async () => {
     const outDir = await tempDir('evals-degraded-')
     const out = join(outDir, 'degraded.json')
     const { io, stdout } = captureIo()
@@ -171,17 +171,43 @@ describe('CLI commands', () => {
       command: 'run', mode: 'mock', mockScript: 'failure', selection: { id: 'golden-sample' }, out, tasksRoot: DEFAULT_TASKS_ROOT,
     }, io)
     // Task-level check failures are the expected result of a degraded run:
-    // the runner itself executes and scores, and the exit is an evaluated
-    // failure (1), never a usage or load error (2).
-    expect(code).toBe(1)
+    // the runner executes and scores them all, so the exit reflects clean
+    // execution (0) — the pass rate lives in the scorecard, and the
+    // regression alarm is what judges it.
+    expect(code).toBe(0)
     const card = JSON.parse(await readFile(out, 'utf8')) as Scorecard
     expect(card.mode).toBe('mock')
     expect(card).toMatchObject({ passed: 0, failed: 1, total: 1, passRate: 0 })
     const rows = (await readFile(join(outDir, 'degraded.results.jsonl'), 'utf8')).trim().split('\n')
-    const row = JSON.parse(rows[0] ?? '{}') as { id?: string; passed?: boolean; error?: string }
-    expect(row).toMatchObject({ id: 'golden-sample', passed: false })
+    const row = JSON.parse(rows[0] ?? '{}') as { id?: string; passed?: boolean; executed?: boolean; error?: string }
+    expect(row).toMatchObject({ id: 'golden-sample', passed: false, executed: true })
     expect(row.error).toContain('file_absent greeting.js.bak')
     expect(stdout()).toContain('FAIL golden-sample')
+  })
+
+  it('run exits 1 only on an execution failure, not on failed checks', async () => {
+    const root = await tempDir('evals-execfail-')
+    const taskDir = join(root, 'batch-0', 'overruns-budget')
+    await mkdir(join(taskDir, 'fixtures'), { recursive: true })
+    await writeFile(join(taskDir, 'manifest.json'), JSON.stringify({
+      id: 'overruns-budget', batch: 0, category: 'file-edit', title: 'Overruns', prompt: 'Do it.',
+      fixturesDir: 'fixtures', checks: [{ type: 'file_exists', path: 'x.txt' }], constraints: { maxSteps: 1 },
+    }))
+    await writeFile(join(taskDir, 'mock-success.json'), JSON.stringify([
+      { type: 'write_file', path: 'x.txt', content: 'x' },
+      { type: 'write_file', path: 'y.txt', content: 'y' },
+    ]))
+    await writeFile(join(taskDir, 'mock-failure.json'), '[]')
+    const outDir = await tempDir('evals-execfail-out-')
+    const out = join(outDir, 'card.json')
+    const { io, stdout } = captureIo()
+    const code = await execute({
+      command: 'run', mode: 'mock', mockScript: 'success', selection: {}, out, tasksRoot: root,
+    }, io)
+    expect(code).toBe(1)
+    const rows = (await readFile(join(outDir, 'card.results.jsonl'), 'utf8')).trim().split('\n')
+    expect(JSON.parse(rows[0] ?? '{}')).toMatchObject({ id: 'overruns-budget', passed: false, executed: false })
+    expect(stdout()).toContain('maxSteps')
   })
 
   it('run refuses an empty selection with exit code 2', async () => {
@@ -197,12 +223,12 @@ describe('CLI commands', () => {
     const current = join(dir, 'current.json')
     const live = join(dir, 'live.json')
     await writeFile(baseline, JSON.stringify(buildScorecard([
-      { id: 'a', category: 'file-edit', passed: true },
-      { id: 'b', category: 'file-edit', passed: true },
+      { id: 'a', category: 'file-edit', passed: true, executed: true },
+      { id: 'b', category: 'file-edit', passed: true, executed: true },
     ], 'mock', 'all', '2026-10-12T00:00:00.000Z')))
     await writeFile(current, JSON.stringify(buildScorecard([
-      { id: 'a', category: 'file-edit', passed: true },
-      { id: 'b', category: 'file-edit', passed: false },
+      { id: 'a', category: 'file-edit', passed: true, executed: true },
+      { id: 'b', category: 'file-edit', passed: false, executed: true },
     ], 'mock', 'all', '2026-10-12T01:00:00.000Z')))
     await writeFile(live, JSON.stringify({ ...JSON.parse(await readFile(baseline, 'utf8')) as object, mode: 'live' }))
     const { io, stderr } = captureIo()
@@ -217,7 +243,7 @@ describe('CLI commands', () => {
     const dir = await tempDir('evals-report-')
     const path = join(dir, 'card.json')
     await writeFile(path, JSON.stringify(buildScorecard(
-      [{ id: 'golden-sample', category: 'file-edit', passed: true }], 'mock', 'all', '2026-10-12T00:00:00.000Z',
+      [{ id: 'golden-sample', category: 'file-edit', passed: true, executed: true }], 'mock', 'all', '2026-10-12T00:00:00.000Z',
     )))
     const { io, stdout } = captureIo()
     expect(await execute({ command: 'report', scorecardPath: path }, io)).toBe(0)

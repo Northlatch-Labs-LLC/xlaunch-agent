@@ -22,13 +22,13 @@ export async function runTask(task: LoadedTask, driver: Driver): Promise<TaskRes
   try {
     const run = await driver.run(task.manifest, workspace)
     if (!run.ok) {
-      return { id: task.manifest.id, category: task.manifest.category, passed: false, error: run.error ?? 'driver failed' }
+      return { id: task.manifest.id, category: task.manifest.category, passed: false, executed: false, error: run.error ?? 'driver failed' }
     }
     const results = evaluateChecks(workspace, task.manifest.checks)
     const error = summarizeFailures(results)
     return error === undefined
-      ? { id: task.manifest.id, category: task.manifest.category, passed: true }
-      : { id: task.manifest.id, category: task.manifest.category, passed: false, error }
+      ? { id: task.manifest.id, category: task.manifest.category, passed: true, executed: true }
+      : { id: task.manifest.id, category: task.manifest.category, passed: false, executed: true, error }
   } finally {
     await removeWorkspace(workspace)
   }
