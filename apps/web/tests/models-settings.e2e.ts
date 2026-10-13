@@ -293,8 +293,9 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     // The create card asked this route for a name and a protocol because
     // nothing can default them; the editor reaches the same two fields rather
     // than sending the user to settings.yaml for what only this route names.
-    // The adapter speaks one wire protocol today, so the control offers
-    // exactly that choice.
+    // The select offers the adapter schema's whole union (openai-chat,
+    // anthropic-messages, gemini) — the created-with value is the union's
+    // default, not the only choice.
     const protocol = dialog.getByLabel('API 协议')
     await protocol.waitFor({ timeout: 10_000 })
     expect(await protocol.inputValue()).toBe('openai-chat')
@@ -303,10 +304,11 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     const snapshot = await captureStableAria(page, '[role="dialog"]', scaffold.workspaceCwd)
     await compareOrRefreshGolden(DECLARED_EDIT_EXPECTED, snapshot, MODE)
 
+    await protocol.selectOption('anthropic-messages')
     await name.fill('Acme 网关')
     await dialog.getByRole('button', { name: '保存', exact: true }).click()
     await expect.poll(async () => dialog.getByLabel('API 协议').count(), { timeout: 10_000 }).toBe(0)
-    // The adapter re-resolved the route under the stored protocol and
+    // The adapter re-resolved the route under the switched protocol and
     // re-registered it under the new name: an unserviceable profile would have
     // been refused at the write instead, and a rename that did not
     // re-register would leave the old label on the row.
@@ -315,7 +317,7 @@ describe('web e2e: Models settings page configures a dormant provider', () => {
     // the target captured when the card opened still carries the old name.
     await dialog.getByText('已保存 Acme 网关 (acme-gateway)。', { exact: true }).waitFor({ timeout: 10_000 })
     const document = await readFile(join(scaffold.harnessHome, 'settings.yaml'), 'utf8')
-    expect(document).toContain('api: openai-chat')
+    expect(document).toContain('api: anthropic-messages')
     expect(document).toContain('displayName: Acme 网关')
     expect(tripwire.pageErrors).toEqual([])
   }, 60_000)

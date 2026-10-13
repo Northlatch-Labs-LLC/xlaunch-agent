@@ -249,10 +249,12 @@ function applyPathOp(section: unknown, op: SettingsPathOp): unknown {
   }
   if (!isPlainObject(section)) {
     // A list element the path continues through while it holds a scalar is
-    // replaced by the container the rest of the path needs; an `unset` there
-    // is already satisfied.
+    // replaced by the container the NEXT segment needs, with that segment —
+    // and everything under it — re-applied inside; recursing past `head`
+    // here would drop one path level and commit the value at the scalar's
+    // own depth. An `unset` there is already satisfied.
     if (op.op === 'unset') return section
-    return applyPathOp(emptyContainerFor(head), { ...op, path: rest })
+    return applyPathOp(emptyContainerFor(head), op)
   }
   if (rest.length === 0) {
     if (op.op === 'set') return { ...section, [head]: op.value }

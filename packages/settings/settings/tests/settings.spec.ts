@@ -997,6 +997,25 @@ describe('mutate (path-addressed writes)', () => {
       expect(ctx.settings.describe().find(d => d.ns === LISTED)!.user)
         .toEqual({ servers: [{ enabled: true, env: {} }] })
     })
+
+    it('replaces a scalar element the path continues through at its own depth', async () => {
+      // The typed list schema above refuses scalar elements at resolve, so
+      // this pins the walker itself over a schema-free element type: an
+      // object value must land one level BELOW the element — the scalar
+      // branch previously dropped the `env` segment and committed the value
+      // at the element's own depth — and a scalar value must not hit the
+      // section-root refusal.
+      const RAW_LIST = 'raw-list'
+      const ctx = new Context()
+      await ctx.plugin(BareProvider, { doc: { 'raw-list': { servers: ['stale-scalar'] } } })
+      ctx.settings.register(RAW_LIST, z.object({ servers: z.array(z.any()).default([]) }))
+      await ctx.settings.mutate(RAW_LIST, [{ op: 'set', path: ['servers', '0', 'env'], value: { TOKEN: 'sk-new' } }])
+      expect(ctx.settings.describe().find(d => d.ns === RAW_LIST)!.user)
+        .toEqual({ servers: [{ env: { TOKEN: 'sk-new' } }] })
+      await ctx.settings.mutate(RAW_LIST, [{ op: 'set', path: ['servers', '0', 'enabled'], value: false }])
+      expect(ctx.settings.describe().find(d => d.ns === RAW_LIST)!.user)
+        .toEqual({ servers: [{ env: { TOKEN: 'sk-new' }, enabled: false }] })
+    })
   })
 })
 
