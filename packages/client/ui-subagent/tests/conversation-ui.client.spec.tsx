@@ -296,11 +296,11 @@ describe('SubagentHeaderLineage', () => {
     const trigger = screen.getByRole('button', { name: /2 个子代理/ })
 
     fireEvent.mouseEnter(trigger.parentElement!)
-    await vi.advanceTimersByTimeAsync(149)
+    await act(async () => { await vi.advanceTimersByTimeAsync(149) })
     view.rerender(<SubagentHeaderLineage {...props(catalog({ entries: [] }))} />)
     expect(screen.queryByRole('button')).toBeNull()
 
-    await vi.advanceTimersByTimeAsync(1)
+    await act(async () => { await vi.advanceTimersByTimeAsync(1) })
     fireEvent.resize(window)
     expect(screen.queryByRole('tree')).toBeNull()
   })
@@ -433,7 +433,11 @@ describe('SubagentHeaderLineage', () => {
     expect(screen.getByText('约2年3个月')).toBeTruthy()
     expect(screen.getByText('约1年')).toBeTruthy()
 
-    await vi.advanceTimersByTimeAsync(1_000)
+    // act flushes the tick's scheduled re-render deterministically: the
+    // bare advance left it to a MessageChannel macrotask that lost the
+    // ordering race once under full-battery load (the row still showed the
+    // pre-tick duration at query time).
+    await act(async () => { await vi.advanceTimersByTimeAsync(1_000) })
     expect(screen.getByRole('treeitem', { name: /running.*4\.6K tok · 1分11秒/ })).toBeTruthy()
     expect(screen.getByRole('treeitem', { name: /finished.*123 tok · 1小时02分03秒/ })).toBeTruthy()
     expect(screen.getByRole('treeitem', { name: /interrupted.*123M tok · 6秒/ })).toBeTruthy()
