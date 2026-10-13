@@ -2,7 +2,7 @@ name: Evals nightly
 
 # Nightly eval cadence for @xlaunch/evals. The hermetic lane (canary, mock
 # suite, alarm against the committed mock baseline) always runs; the live lane
-# runs only when the ANTHROPIC_API_KEY repository secret exists, because a
+# runs only when the XLAUNCH_API_KEY repository secret exists, because a
 # live suite spends model quota through real sessions.
 on:
   schedule:
@@ -85,17 +85,17 @@ jobs:
     # The secrets context is not documented for job-level if, so the decision
     # runs as a step: the secret is mirrored into a step environment (never
     # printed) and only the boolean reaches the job outputs.
-    name: Live gate (ANTHROPIC_API_KEY present)
+    name: Live gate (XLAUNCH_API_KEY present)
     runs-on: ubuntu-latest
     outputs:
       has-key: ${{ steps.check.outputs.has-key }}
     steps:
-      - name: Check for the ANTHROPIC_API_KEY secret
+      - name: Check for the XLAUNCH_API_KEY secret
         id: check
         env:
-          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          XLAUNCH_API_KEY: ${{ secrets.XLAUNCH_API_KEY }}
         run: |
-          if [ -n "$ANTHROPIC_API_KEY" ]; then
+          if [ -n "$XLAUNCH_API_KEY" ]; then
             echo "has-key=true" >> "$GITHUB_OUTPUT"
           else
             echo "has-key=false" >> "$GITHUB_OUTPUT"
@@ -136,7 +136,7 @@ jobs:
       # override name. The value is never echoed.
       - name: Live eval run
         env:
-          XLAUNCH_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
+          XLAUNCH_API_KEY: ${{ secrets.XLAUNCH_API_KEY }}
         run: npx -y pnpm@11.7.0 run evals:run -- --mode live --out scores/live-nightly.json
 
       # always(): a failing evals:run (exit 1 on any failed task) must not
