@@ -1,3 +1,19 @@
+# 0.3.0-beta.2
+
+## Added
+
+- **Steering wheels**: MCP client mount with a managed `mcp-servers` plane and the MCP settings surface in the web workbench; settings views redact fail-closed — every key the schema does not declare is omitted from redacted views, while declared secrets stay preserved across all write paths.
+- **Eval system** (`@xlaunch/evals`): 51-task internal golden suite across ten categories with declarative, whitelist-only checks; mock/live drivers behind one seam with evidence-catalog model routing; `xlaunch-evals canary|run|alarm|report` CLI; committed mock baseline (51/51) and a regression alarm proven to fire on degraded scorecards and stay quiet on baselines; nightly workflow with a hermetic lane, a gateway-credential live lane (`XLAUNCH_API_KEY`), and a PR canary gate.
+
+## Fixed
+
+- The web e2e lane is green: schedule tools returned to their opt-in overlay, the declared-reasoning gateway mount, pane/label contracts, and same-class stale goldens refreshed with justification.
+- Live driver fails closed when a turn does not end completed; runner exits by execution success, not pass rate.
+
+## Durable (W4 core, behind a flag-free seam)
+
+- `@xlaunch/durable`: crash-safe append-only journal with torn-tail recovery, exactly-once admission, hard-ceiling budget ledger, and a step checkpointer — SIGKILL-chaos tested for zero lost work and zero duplicate side effects.
+
 # Changelog
 
 All notable changes to this project are documented in this file.
