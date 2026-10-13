@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "config/settings.json",
+    "content": "{\n  \"serviceName\": \"gateway\",\n  \"logLevel\": \"debug\",\n  \"port\": 8080\n}\n"
+  }
+]

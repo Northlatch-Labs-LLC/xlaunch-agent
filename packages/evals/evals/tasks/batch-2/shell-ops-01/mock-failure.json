@@ -1,0 +1,12 @@
+[
+  {
+    "type": "write_file",
+    "path": "event-count.txt.bak",
+    "content": "41\n"
+  },
+  {
+    "type": "write_file",
+    "path": "event-count.txt",
+    "content": "      42 deploy.log\n"
+  }
+]

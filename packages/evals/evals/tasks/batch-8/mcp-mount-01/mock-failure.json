@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": ".mcp.json",
+    "content": "{\n  \"mcpServers\": {\n    \"filesystem\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@modelcontextprotocol/server-filesystem\", \"/srv/www\"],\n      \"enabled\": true\n    },\n    \"postgres\": {\n      \"command\": \"npx\",\n      \"args\": [\"-y\", \"@modelcontextprotocol/server-postgres\", \"postgresql://localhost:5432/analytics\"],\n      \"enabled\": true\n    }\n  }\n}\n"
+  }
+]

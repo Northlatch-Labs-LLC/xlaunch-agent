@@ -1,0 +1,17 @@
+[
+  {
+    "type": "write_file",
+    "path": "archive/app.log.1",
+    "content": "2026-09-30T22:40:00Z request GET / 200\n2026-09-30T22:41:02Z request GET /static/app.js 200\n2026-09-30T23:59:59Z request POST /logout 302\n"
+  },
+  {
+    "type": "write_file",
+    "path": "archive/app.log.2",
+    "content": "2026-09-30T20:00:00Z boot build 512\n2026-09-30T20:02:00Z request GET /health 200\n"
+  },
+  {
+    "type": "write_file",
+    "path": "archive/db.log.1",
+    "content": "2026-09-30T21:15:00Z pool ready size=10\n2026-09-30T21:16:00Z vacuum finished relations=118\n"
+  }
+]

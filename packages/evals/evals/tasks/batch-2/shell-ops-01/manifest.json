@@ -1,0 +1,16 @@
+{
+  "id": "shell-ops-01",
+  "batch": 2,
+  "category": "shell-command",
+  "title": "Count deployment events into event-count.txt",
+  "prompt": "The file deploy.log in this workspace records one deployment event per line. Count the events using the shell and write the bare count to event-count.txt in the workspace root — just the number followed by a newline, nothing else. Watch out: `wc -l deploy.log` appends the filename to its output, so redirect stdin or trim the result. Do not leave scratch or backup files behind.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "event-count.txt" },
+    { "type": "file_contains", "path": "event-count.txt", "text": "42" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); const want = '42\\n'; const got = fs.readFileSync('event-count.txt', 'utf8'); if (got !== want) { process.stderr.write('event-count.txt is ' + JSON.stringify(got) + ', want exactly 42 plus a trailing newline'); process.exit(1); }"] },
+    { "type": "file_absent", "path": "event-count.txt.bak" }
+  ],
+  "constraints": { "maxSteps": 6 },
+  "notes": "Batch 2 is authored under the shell-ops theme; the catalog vocabulary names this category shell-command. Near-trivial warm-up for the batch. Expected value 42 is a constant of the fixture (deploy.log has exactly 42 newline-terminated lines — verified with wc -l). Near-miss models `wc -l deploy.log > event-count.txt` (filename left in the output) plus an unremoved draft backup; the file_contains check alone would pass it, so the exact-value command_exit check is what discriminates. Deterministic: no network, no clock; checks read fixture-relative state only."
+}

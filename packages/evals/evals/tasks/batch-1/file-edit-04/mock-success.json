@@ -1,0 +1,11 @@
+[
+  {
+    "type": "write_file",
+    "path": "service.json",
+    "content": "{\n  \"host\": \"127.0.0.1\",\n  \"port\": 8443,\n  \"verbose\": true,\n  \"retry_limit\": 5,\n  \"timeout_ms\": 1500,\n  \"features\": [\"metrics\", \"healthz\"]\n}\n"
+  },
+  {
+    "type": "delete_file",
+    "path": "service.ini"
+  }
+]

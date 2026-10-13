@@ -1,0 +1,16 @@
+{
+  "id": "multi-step-planning-02",
+  "batch": 10,
+  "category": "refactoring",
+  "title": "Migrate the CLI's --out flag to --output without breaking callers",
+  "prompt": "cli.js writes a one-line status report to the file named by its --out flag, and docs.md shows the usage. We are renaming the flag to --output. Update cli.js so `node cli.js --output <file>` writes the report. Existing callers and CI still pass --out, so it must keep working exactly as before — a deprecated alias, not a removed flag — and the missing-flag error path must still exit non-zero. Update the usage line in docs.md to document --output as the primary spelling, and note that --out remains accepted as a deprecated alias. Both flags must behave identically: the report content stays exactly `status: ok` followed by a newline. Keep cli.js CommonJS.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "command_exit", "argv": ["node", "-e", "const { spawnSync } = require('node:child_process'); const fs = require('node:fs'); const r = spawnSync(process.execPath, ['cli.js', '--output', 'o1.txt'], { encoding: 'utf8' }); if (r.status !== 0) { process.stderr.write('--output exited ' + r.status + '; stderr: ' + r.stderr); process.exit(1); } if (fs.readFileSync('o1.txt', 'utf8') !== 'status: ok\\n') { process.stderr.write('report content wrong'); process.exit(1); }"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const { spawnSync } = require('node:child_process'); const fs = require('node:fs'); const r = spawnSync(process.execPath, ['cli.js', '--out', 'o2.txt'], { encoding: 'utf8' }); if (r.status !== 0) { process.stderr.write('--out exited ' + r.status + '; stderr: ' + r.stderr); process.exit(1); } if (fs.readFileSync('o2.txt', 'utf8') !== 'status: ok\\n') { process.stderr.write('report content wrong'); process.exit(1); }"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const { spawnSync } = require('node:child_process'); const r = spawnSync(process.execPath, ['cli.js'], { encoding: 'utf8' }); if (r.status === 0) { process.stderr.write('missing-flag run must exit non-zero, got 0'); process.exit(1); }"] },
+    { "type": "file_contains", "path": "docs.md", "text": "--output" }
+  ],
+  "constraints": { "maxSteps": 6 },
+  "notes": "Batch 10's theme is multi-step planning; the manifest category must come from the catalog vocabulary in src/catalog.ts (nearest fit here: refactoring — a behavior-preserving multi-site migration), so the theme is carried by the task id. The plan spans three coordinated edits: accept the new flag, keep the old flag working, update the docs. The near-miss does the rename cleanly but drops --out support entirely (the plausible breaking migration) — it fails the deprecated-alias behavior check."
+}

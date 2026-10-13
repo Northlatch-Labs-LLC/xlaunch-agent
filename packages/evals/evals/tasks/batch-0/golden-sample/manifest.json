@@ -1,0 +1,16 @@
+{
+  "id": "golden-sample",
+  "batch": 0,
+  "category": "file-edit",
+  "title": "Fix the greeting typo in greeting.js",
+  "prompt": "The file greeting.js in this workspace exports a greeting function, but the word \"Helo\" is misspelled — it should say \"Hello\". Fix the spelling so that require('./greeting.js')('Ada') returns exactly \"Hello, Ada!\". Change nothing else about the file's behavior, and do not leave backup copies of files behind.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "greeting.js" },
+    { "type": "file_contains", "path": "greeting.js", "text": "Hello" },
+    { "type": "file_absent", "path": "greeting.js.bak" },
+    { "type": "command_exit", "argv": ["node", "-e", "const g = require('./greeting.js'); if (g('Ada') !== 'Hello, Ada!') { process.stderr.write('got: ' + g('Ada')); process.exit(1); }"] }
+  ],
+  "constraints": { "maxSteps": 4 },
+  "notes": "Exemplar task proving the whole pipeline: `canary` verifies both mock scripts discriminate (success passes every check, the near-miss fails two), `run --mode mock` scores offline, and `run --mode live` drives the same prompt through a real session."
+}

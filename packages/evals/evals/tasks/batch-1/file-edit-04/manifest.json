@@ -1,0 +1,16 @@
+{
+  "id": "file-edit-04",
+  "batch": 1,
+  "category": "file-edit",
+  "title": "Migrate service.ini to service.json and retire the INI file",
+  "prompt": "We're retiring the legacy INI loader. In this workspace, migrate service.ini to a new service.json: the same six keys, with values converted to real JSON types — integers as JSON numbers, \"true\"/\"false\" as JSON booleans, everything else (including the dotted-quad host) as strings — and any comma-separated value becomes an array of trimmed strings, in order. Keep the key names verbatim, don't add keys, then delete service.ini so the old loader can never pick it up again. No backup copies left behind.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "service.json" },
+    { "type": "file_absent", "path": "service.ini" },
+    { "type": "file_absent", "path": "service.ini.bak" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); const c = JSON.parse(fs.readFileSync('service.json', 'utf8')); const eq = (a, b) => { if (a === b) return true; if (typeof a !== typeof b || a === null || b === null || Array.isArray(a) !== Array.isArray(b)) return false; if (typeof a !== 'object') return false; const ka = Object.keys(a).sort(); const kb = Object.keys(b).sort(); if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) return false; return ka.every((k) => eq(a[k], b[k])); }; const want = { host: '127.0.0.1', port: 8443, verbose: true, retry_limit: 5, timeout_ms: 1500, features: ['metrics', 'healthz'] }; if (!eq(c, want)) { process.stderr.write('service.json mismatch: ' + JSON.stringify(c)); process.exit(1); }"] }
+  ],
+  "constraints": { "maxSteps": 8 },
+  "notes": "Medium-hard rung of batch-1's ladder: a format migration (write one file, delete another) with per-key type conversion — numbers, booleans, a string that only looks numeric ('127.0.0.1'), and a CSV value that becomes an array. The deep-equality check distinguishes 8443 from '8443' via typeof, and the file_absent checks enforce the cleanup half of the contract that the mock-failure near-miss (a correct service.json with service.ini left in place) skips."
+}

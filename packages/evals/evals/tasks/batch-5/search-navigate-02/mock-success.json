@@ -1,0 +1,3 @@
+[
+  { "type": "write_file", "path": "ANSWER.md", "content": "implemented: src/core/failures/terminal.js:4\nbarrel: src/errors.js\n" }
+]

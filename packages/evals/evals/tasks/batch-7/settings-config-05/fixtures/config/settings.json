@@ -1,0 +1,7 @@
+{
+  "gateway": {
+    "port": 8443
+  },
+  "logLevel": "info",
+  "devTools": true
+}

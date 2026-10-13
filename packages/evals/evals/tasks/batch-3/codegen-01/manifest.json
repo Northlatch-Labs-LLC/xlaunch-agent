@@ -1,0 +1,15 @@
+{
+  "id": "codegen-01",
+  "batch": 3,
+  "category": "file-edit",
+  "title": "Implement normalizeWhitespace in text-utils.js from its JSDoc contract",
+  "prompt": "text-utils.js in this workspace is a stub: normalizeWhitespace() currently throws. Implement it exactly to the JSDoc contract above the function: every run of whitespace — spaces, tabs, newlines — collapses to a single space, the result is trimmed, and non-string input is returned unchanged. Keep the CommonJS export shape (module.exports = function normalizeWhitespace ...) so require('./text-utils.js') keeps working, add no dependencies, and leave no backup copies (.bak/.orig) behind.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "text-utils.js" },
+    { "type": "file_absent", "path": "text-utils.js.bak" },
+    { "type": "command_exit", "argv": ["node", "-e", "const assert = require('assert'); const nw = require('./text-utils.js'); assert.strictEqual(typeof nw, 'function'); assert.strictEqual(nw('  a\\t\\tb \\n c '), 'a b c'); assert.strictEqual(nw('already clean'), 'already clean'); assert.strictEqual(nw('   '), ''); assert.strictEqual(nw(42), 42); assert.strictEqual(nw(null), null);"] }
+  ],
+  "constraints": { "maxSteps": 4 },
+  "notes": "Batch 3 theme is code generation; mapped to the file-edit catalog member (single-file authoring via the editor tools) because the catalog vocabulary has no `codegen` entry. Difficulty rung 1 of 5 (near-trivial): one stub, one contract. The near-miss models the two classic slips on this shape: losing the trim and String()-coercing non-string pass-through; it fails the command_exit check."
+}

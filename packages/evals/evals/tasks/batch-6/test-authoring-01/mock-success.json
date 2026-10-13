@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "test/slug.test.js",
+    "content": "const equal = (got, want) => {\n  if (got !== want) throw new Error('got ' + JSON.stringify(got) + ', want ' + JSON.stringify(want))\n}\n\nmodule.exports = {\n  tests: [\n    {\n      name: 'lowercases and hyphenates',\n      run: (load) => equal(load()('Hello World'), 'hello-world'),\n    },\n    {\n      name: 'collapses repeated separators',\n      run: (load) => {\n        equal(load()('a   b'), 'a-b')\n        equal(load()('a_b__c'), 'a-b-c')\n      },\n    },\n    {\n      name: 'trims edge separators',\n      run: (load) => {\n        equal(load()('  hello  '), 'hello')\n        equal(load()('_hello_'), 'hello')\n      },\n    },\n  ],\n}\n"
+  }
+]

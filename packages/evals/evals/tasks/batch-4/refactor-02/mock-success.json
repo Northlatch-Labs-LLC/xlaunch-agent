@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "invoice.js",
+    "content": "// Invoice pricing helpers. All cents rounding flows through roundMoney so\n// a rounding fix only ever lands in one place.\nfunction roundMoney(amount) {\n  return Math.round(amount * 100) / 100\n}\n\nfunction net(lineItems) {\n  return roundMoney(lineItems.reduce((acc, l) => acc + l.qty * l.unitPrice, 0))\n}\n\nfunction gross(lineItems) {\n  return roundMoney(lineItems.reduce((acc, l) => acc + l.qty * l.unitPrice, 0) * 1.2)\n}\n\nfunction halfOff(lineItems) {\n  return roundMoney(lineItems.reduce((acc, l) => acc + l.qty * l.unitPrice, 0) / 2)\n}\n\nfunction perUnit(unitPrice, qty) {\n  return roundMoney(unitPrice * qty)\n}\n\nmodule.exports = { net, gross, halfOff, perUnit }\n"
+  }
+]

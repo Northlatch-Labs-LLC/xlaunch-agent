@@ -16,7 +16,11 @@ function isBuildFaceClient(value: unknown): boolean {
 export default defineConfig(({ env }) => {
   const client = isBuildFaceClient(env?.XLAUNCH_BUILD_FACE)
   return {
-    workspace: ['vendor/*', 'packages/*/*', 'apps/cli'],
+    // packages/evals/baselines holds committed alarm baselines (scorecards),
+    // not a buildable package. Without this exclusion tsdown sweeps it into
+    // the workspace build, reads the repo-root package.json for its name, and
+    // fails on the missing lib/types entry as [@xlaunch/root].
+    workspace: ['vendor/*', 'packages/*/*', 'apps/cli', '!packages/evals/baselines'],
     entry: client ? '' : ['lib/types/{index,invariant,startup}.js'],
     outDir: 'lib',
     format: ['esm'],

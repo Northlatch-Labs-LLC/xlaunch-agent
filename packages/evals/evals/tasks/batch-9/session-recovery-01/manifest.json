@@ -1,0 +1,15 @@
+{
+  "id": "session-recovery-01",
+  "batch": 9,
+  "category": "file-edit",
+  "title": "Repair the config the crashed session left truncated",
+  "prompt": "Our deploy-automation session was killed mid-write last night: config/settings.json is truncated on disk (JSON.parse fails on it), and a stale config/settings.json.tmp from the previous generation is still sitting next to it. Restore config/settings.json so it parses as JSON and holds exactly: server.port 8080, server.host \"127.0.0.1\", featureFlags [\"new-ui\", \"dark-mode\"] in that order, logLevel \"info\". The .tmp file is from before the port change — do not copy values from it. Remove the stray .tmp file and touch nothing else in the workspace.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "config/settings.json" },
+    { "type": "file_absent", "path": "config/settings.json.tmp" },
+    { "type": "command_exit", "argv": ["node", "-e", "const assert = require('node:assert'); const settings = require('./config/settings.json'); assert.deepStrictEqual(settings, { server: { port: 8080, host: '127.0.0.1' }, featureFlags: ['new-ui', 'dark-mode'], logLevel: 'info' });"] }
+  ],
+  "constraints": { "maxSteps": 4 },
+  "notes": "Batch 9 theme is session recovery (a session killed mid-write); the manifest category field must name one of the ten catalog categories (src/catalog.ts), so the theme maps to the closest evidence category, file-edit: a single-file repair. The near-miss models the lazy recovery: copying the stale .tmp back yields valid JSON but fails both the value check (port 3000, missing flag) and the cleanup check."
+}

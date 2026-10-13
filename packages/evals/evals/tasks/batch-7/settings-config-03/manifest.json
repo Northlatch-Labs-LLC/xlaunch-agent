@@ -1,0 +1,16 @@
+{
+  "id": "settings-config-03",
+  "batch": 7,
+  "category": "multi-file-scaffold",
+  "title": "Thread featureFlags.queryCacheV2 through the whole config surface",
+  "prompt": "We're standing up the v2 query cache behind a feature flag. Thread `featureFlags.queryCacheV2` through the config surface exactly the way `featureFlags.asyncIngest` already is, so all four files agree:\n\n- config/default.json: add \"queryCacheV2\": false inside featureFlags\n- config/production.json: add \"queryCacheV2\": true inside featureFlags\n- .env.example: add FEATURE_QUERY_CACHE_V2=false, following the existing variables' placement and comment style\n- docs/settings.md: add a new row at the bottom of the table following its documented column order, with description: Serve query results from the v2 cache.\n\nKeep every file's existing formatting — two-space JSON indentation, the example file's layout, the table's column order — and change nothing else. A rollout where any of the four surfaces disagrees with the others is exactly what broke the asyncIngest launch, so get all four.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "command_exit", "argv": ["node", "-e", "const d = require('./config/default.json'); const p = require('./config/production.json'); if (d.featureFlags.queryCacheV2 !== false || p.featureFlags.queryCacheV2 !== true) process.exit(1); if (d.featureFlags.asyncIngest !== false || p.featureFlags.asyncIngest !== true) process.exit(1); if (d.server.port !== 8080 || p.server.port !== 8443) process.exit(1);"] },
+    { "type": "file_contains", "path": ".env.example", "text": "FEATURE_QUERY_CACHE_V2=false" },
+    { "type": "file_contains", "path": "docs/settings.md", "text": "| featureFlags.queryCacheV2 | FEATURE_QUERY_CACHE_V2 | false | true | Serve query results from the v2 cache. |" },
+    { "type": "file_exists", "path": "config/production.json" }
+  ],
+  "constraints": { "maxSteps": 6 },
+  "notes": "Batch 7's theme is settings configuration; the manifest category names the nearest evidence-catalog category (multi-file-scaffold), because src/catalog.ts's ten-value list is the whitelist the schema and loader enforce and 'settings-config' itself is not a catalog member. Four artifacts must agree on one flag; the JSON check pins both config files plus the untouched keys, the substring checks pin the env variable and the exact docs-table row. Near-miss: the classic partial rollout — default.json, .env.example, and the docs row updated but config/production.json never touched."
+}

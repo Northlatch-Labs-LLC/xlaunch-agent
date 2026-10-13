@@ -1,0 +1,51 @@
+{
+  "mode": "mock",
+  "suite": "all",
+  "passed": 51,
+  "failed": 0,
+  "total": 51,
+  "passRate": 1,
+  "byCategory": {
+    "file-edit": {
+      "passed": 12,
+      "failed": 0,
+      "total": 12
+    },
+    "refactoring": {
+      "passed": 9,
+      "failed": 0,
+      "total": 9
+    },
+    "git-operation": {
+      "passed": 3,
+      "failed": 0,
+      "total": 3
+    },
+    "test-authoring": {
+      "passed": 7,
+      "failed": 0,
+      "total": 7
+    },
+    "debugging": {
+      "passed": 5,
+      "failed": 0,
+      "total": 5
+    },
+    "shell-command": {
+      "passed": 6,
+      "failed": 0,
+      "total": 6
+    },
+    "multi-file-scaffold": {
+      "passed": 4,
+      "failed": 0,
+      "total": 4
+    },
+    "search-navigation": {
+      "passed": 5,
+      "failed": 0,
+      "total": 5
+    }
+  },
+  "generatedAt": "2026-10-13T02:32:44.224Z"
+}

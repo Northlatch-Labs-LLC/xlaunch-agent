@@ -1,0 +1,15 @@
+[
+  {
+    "type": "write_file",
+    "path": "incident-report.txt",
+    "content": "errors_total=5\nfirst_error=2026-03-01T09:12:05Z\n"
+  },
+  {
+    "type": "delete_file",
+    "path": "var/log/service.log.1"
+  },
+  {
+    "type": "delete_file",
+    "path": "var/log/service.log.2"
+  }
+]

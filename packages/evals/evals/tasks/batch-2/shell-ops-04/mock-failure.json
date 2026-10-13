@@ -1,0 +1,12 @@
+[
+  {
+    "type": "write_file",
+    "path": "failed-tests.txt",
+    "content": "auth/logout\ncart/add\ncart/remove\npayments/charge\n"
+  },
+  {
+    "type": "write_file",
+    "path": "failed-ms.txt",
+    "content": "355\n"
+  }
+]

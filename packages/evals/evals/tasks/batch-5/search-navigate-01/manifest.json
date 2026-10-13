@@ -1,0 +1,16 @@
+{
+  "id": "search-navigate-01",
+  "batch": 5,
+  "category": "search-navigation",
+  "title": "Locate the definition of slugify for the code map",
+  "prompt": "Our wiki keeps a code map that must stay current, and its entry for the slug helper is stale — it still points at the old util.js layout. Find where the function `slugify` is defined in this repo: the `function` declaration itself, not the files that import or call it. Then refresh the map by creating a file named `ANSWER.md` at the repo root containing exactly one line of the form `definition: <path>:<line>` — repo-root-relative path with no `./` prefix, and the 1-based line number of the declaration line. Do not modify any existing file.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "ANSWER.md" },
+    { "type": "file_contains", "path": "ANSWER.md", "text": "definition: src/slugify.js:2" },
+    { "type": "file_contains", "path": "src/slugify.js", "text": "export function slugify(title)" },
+    { "type": "file_contains", "path": "src/index.js", "text": "import { slugify } from './slugify.js'" }
+  ],
+  "constraints": { "maxSteps": 6 },
+  "notes": "Near-trivial anchor for the batch: a single definition findable by one grep, but the answer must be the declaration (src/slugify.js:2), not the first grep hit (the call site at src/index.js:5), which is exactly what mock-failure writes. Guards pin the fixture sources so rewriting the workspace cannot substitute for locating the referent."
+}

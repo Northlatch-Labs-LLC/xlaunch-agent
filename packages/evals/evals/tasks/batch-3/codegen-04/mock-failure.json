@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "cache.js",
+    "content": "'use strict'\n\nconst entries = new Map([\n  ['alpha', 'A1'],\n  ['beta', 'B2'],\n  ['gamma', 'G3'],\n])\n\n/**\n * Look up a cache entry by key.\n * @param {string} key - the entry key.\n * @returns {Promise<string|null>} the stored value, or null for unknown keys.\n */\nmodule.exports = function lookup(key) {\n  return Promise.resolve().then(() => {\n    const value = entries.get(key)\n    return value === undefined ? null : value\n  })\n}\n"
+  }
+]

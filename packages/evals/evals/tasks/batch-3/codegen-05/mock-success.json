@@ -1,0 +1,17 @@
+[
+  {
+    "type": "write_file",
+    "path": "lib/parse.js",
+    "content": "'use strict'\n\n/**\n * Parse RFC-4180-style CSV into rows of string fields.\n * @param {string} text - the CSV text.\n * @returns {string[][]} one array of fields per row.\n */\nmodule.exports = function parseCsv(text) {\n  const rows = []\n  let row = []\n  let field = ''\n  let inQuotes = false\n  let index = 0\n  while (index < text.length) {\n    const char = text[index]\n    if (inQuotes) {\n      if (char === '\"') {\n        if (text[index + 1] === '\"') {\n          field += '\"'\n          index += 2\n          continue\n        }\n        inQuotes = false\n        index += 1\n        continue\n      }\n      field += char\n      index += 1\n      continue\n    }\n    if (char === '\"') {\n      inQuotes = true\n      index += 1\n      continue\n    }\n    if (char === ',') {\n      row.push(field)\n      field = ''\n      index += 1\n      continue\n    }\n    if (char === '\\r') {\n      if (text[index + 1] === '\\n') index += 1\n      row.push(field)\n      rows.push(row)\n      row = []\n      field = ''\n      index += 1\n      continue\n    }\n    if (char === '\\n') {\n      row.push(field)\n      rows.push(row)\n      row = []\n      field = ''\n      index += 1\n      continue\n    }\n    field += char\n    index += 1\n  }\n  if (field !== '' || row.length > 0) {\n    row.push(field)\n    rows.push(row)\n  }\n  return rows\n}\n"
+  },
+  {
+    "type": "write_file",
+    "path": "lib/stringify.js",
+    "content": "'use strict'\n\n/**\n * Stringify rows of string fields as RFC-4180-style CSV.\n * @param {string[][]} rows - one array of fields per row.\n * @returns {string} the CSV text, without a trailing newline.\n */\nmodule.exports = function stringifyCsv(rows) {\n  return rows\n    .map((row) => row\n      .map((field) => (/[\",\\r\\n]/u.test(field) ? `\"${field.replaceAll('\"', '\"\"')}\"` : field))\n      .join(','))\n    .join('\\n')\n}\n"
+  },
+  {
+    "type": "write_file",
+    "path": "index.js",
+    "content": "'use strict'\n\nmodule.exports = {\n  parseCsv: require('./lib/parse.js'),\n  stringifyCsv: require('./lib/stringify.js'),\n}\n"
+  }
+]

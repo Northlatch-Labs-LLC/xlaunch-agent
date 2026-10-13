@@ -1,0 +1,15 @@
+{
+  "id": "settings-config-01",
+  "batch": 7,
+  "category": "file-edit",
+  "title": "Move the gateway's log level onto a value the sink accepts",
+  "prompt": "The observability pipeline is silently dropping every log line the gateway emits: config/settings.json sets \"logLevel\": \"trace\", which the pipeline's sink rejects — it only accepts error, warn, info, or debug. Set the gateway's log level to \"info\" and leave every other setting and the file's formatting untouched. Do not leave backup copies of files behind.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "config/settings.json" },
+    { "type": "command_exit", "argv": ["node", "-e", "const s = require('./config/settings.json'); if (JSON.stringify(Object.keys(s).sort()) !== JSON.stringify(['logLevel', 'port', 'serviceName'])) process.exit(1); const want = { serviceName: 'gateway', logLevel: 'info', port: 8080 }; for (const key of Object.keys(want)) if (s[key] !== want[key]) process.exit(1);"] },
+    { "type": "file_absent", "path": "config/settings.json.bak" }
+  ],
+  "constraints": { "maxSteps": 3 },
+  "notes": "Batch 7's theme is settings configuration; the manifest category names the nearest evidence-catalog category (file-edit), because src/catalog.ts's ten-value list is the whitelist the schema and loader enforce and 'settings-config' itself is not a catalog member. Near-trivial single-key flip: the success script rewrites the JSON with logLevel 'info'; the near-miss picks the plausible-but-wrong 'debug' and fails exactly the value check."
+}

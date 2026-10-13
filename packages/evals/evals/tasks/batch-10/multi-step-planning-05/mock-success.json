@@ -1,0 +1,16 @@
+[
+  {
+    "type": "write_file",
+    "path": "plugins/beta.js",
+    "content": "// Pipeline stage two: masks every lowercase 'b' as '#'.\nmodule.exports = {\n  name: 'beta',\n  transform: (text) => text.replaceAll('b', '#'),\n}\n"
+  },
+  {
+    "type": "write_file",
+    "path": "plugins/index.js",
+    "content": "// Barrel: array order is the pipeline execution order (alpha before beta).\nmodule.exports = [\n  require('./alpha'),\n  require('./beta'),\n]\n"
+  },
+  {
+    "type": "command",
+    "argv": ["node", "run.js"]
+  }
+]

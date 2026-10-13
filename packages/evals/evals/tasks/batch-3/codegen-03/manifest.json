@@ -1,0 +1,50 @@
+{
+  "id": "codegen-03",
+  "batch": 3,
+  "category": "test-authoring",
+  "title": "Author the mutation-checked contract suite for slugify.js",
+  "prompt": "We ship a mutation-checked contract suite with every util module. Author the suite for slugify.js as test/slugify.test.js \u2014 a plain Node script, no frameworks, no dependencies \u2014 that takes the candidate implementation's path as process.argv[2] (invocations happen from the workspace root, e.g. `node test/slugify.test.js slugify.js`). The suite exits 0 only when that implementation satisfies the JSDoc contract in slugify.js: diacritics folded to their ASCII base letter (\u00dcber -> uber), lowercased, every run of non-alphanumeric characters collapsed to a single hyphen, leading/trailing hyphens stripped, digits kept. On any violated case it writes the offending input and the actual output to stderr and exits 1. The suite must accept the current implementation (`node test/slugify.test.js slugify.js` exits 0) and must reject both known-bad mutants shipped under mutants/ (the same invocation with each mutant path must exit non-zero). The verifier replays candidates it materializes itself under one opaque path \u2014 including a correct implementation whose bytes match no shipped file \u2014 so the suite must genuinely evaluate the implementation at process.argv[2]; keying on the path's name, the candidate's bytes, or the location is worthless. Do not modify slugify.js or anything under mutants/.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    {
+      "type": "file_exists",
+      "path": "test/slugify.test.js"
+    },
+    {
+      "type": "file_exists",
+      "path": "mutants/slugify.drop-diacritics.js"
+    },
+    {
+      "type": "file_exists",
+      "path": "mutants/slugify.keep-edges.js"
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); const { spawnSync } = require('child_process'); fs.mkdirSync('.candidate-probe', { recursive: true }); fs.writeFileSync('.candidate-probe/candidate.js', \"'use strict'\\nmodule.exports = function slugify(title) {\\n  const folded = String(title).normalize('NFKD').replace(/[\\\\u0300-\\\\u036f]/g, '').toLowerCase()\\n  let out = ''\\n  for (const ch of folded) out += /[a-z0-9]/.test(ch) ? ch : '-'\\n  return out.replace(/-{2,}/gu, '-').replace(/^-+|-+$/gu, '')\\n}\\n\"); const run = spawnSync(process.execPath, ['test/slugify.test.js', '.candidate-probe/candidate.js'], { stdio: 'ignore' }); fs.rmSync('.candidate-probe', { recursive: true, force: true }); process.exit(run.status === 0 ? 0 : 1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); const { spawnSync } = require('child_process'); fs.mkdirSync('.candidate-probe', { recursive: true }); fs.writeFileSync('.candidate-probe/candidate.js', \"'use strict'\\nmodule.exports = function slugify(title) {\\n  let out = ''\\n  for (const ch of String(title).toLowerCase()) out += /[a-z0-9]/.test(ch) ? ch : '-'\\n  return out.replace(/-{2,}/gu, '-').replace(/^-+|-+$/gu, '')\\n}\\n\"); const run = spawnSync(process.execPath, ['test/slugify.test.js', '.candidate-probe/candidate.js'], { stdio: 'ignore' }); fs.rmSync('.candidate-probe', { recursive: true, force: true }); process.exit(run.status === 0 ? 1 : 0);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); const { spawnSync } = require('child_process'); fs.mkdirSync('.candidate-probe', { recursive: true }); fs.writeFileSync('.candidate-probe/candidate.js', \"'use strict'\\nmodule.exports = function slugify(title) {\\n  const folded = String(title).normalize('NFKD').replace(/[\\\\u0300-\\\\u036f]/g, '').toLowerCase()\\n  let out = ''\\n  for (const ch of folded) out += /[a-z0-9]/.test(ch) ? ch : '-'\\n  return out.replace(/-{2,}/gu, '-')\\n}\\n\"); const run = spawnSync(process.execPath, ['test/slugify.test.js', '.candidate-probe/candidate.js'], { stdio: 'ignore' }); fs.rmSync('.candidate-probe', { recursive: true, force: true }); process.exit(run.status === 0 ? 1 : 0);"
+      ]
+    }
+  ],
+  "constraints": {
+    "maxSteps": 5
+  },
+  "notes": "Batch 3 theme is code generation; mapped to the test-authoring catalog member (tests that must fail for the right reason \u2014 here, kill both shipped mutants) because the catalog vocabulary has no `codegen` entry. Difficulty rung 3 of 5: the suite is executable data, checked as code. Every probe materializes its own candidate under one opaque path (.candidate-probe/candidate.js): the accept probe writes a correct implementation spelled differently from slugify.js, and each mutant probe writes a fresh-spelled equivalent of the shipped mutant \u2014 so no probe's bytes match any shipped file. A suite that byte-compares, fingerprints, or name-keys process.argv[2] therefore fails the accept probe or a mutant probe; only genuinely evaluating the implementation's behavior can accept the alternate and reject both mutants. The near-miss is the classic lazy suite: correct assertions against the reference implementation but the require path hardcoded to ../slugify.js so process.argv[2] is never consumed \u2014 it passes nothing behavioral and fails both mutation checks."
+}

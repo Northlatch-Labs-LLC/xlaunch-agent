@@ -1,0 +1,3 @@
+[
+  { "type": "write_file", "path": "DEAD.md", "content": "dead-call: src/ingest/ingest.js:7\nflag: TELEMETRY_V2\n" }
+]

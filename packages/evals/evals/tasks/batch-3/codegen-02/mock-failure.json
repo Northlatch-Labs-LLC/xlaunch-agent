@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "ranges.js",
+    "content": "'use strict'\n\n/**\n * Parse a compact, ascending range list such as \"1-3,8\" into every number\n * it names, ends inclusive: \"1-3,8\" -> [1, 2, 3, 8]. A bare number names\n * itself (\"5\" -> [5]); a degenerate range \"2-2\" names [2]. Parts are\n * comma-separated; a range part is \"<start>-<end>\".\n * @param {string} spec - the compact range list.\n * @returns {number[]} every number named by the spec, in order.\n */\nmodule.exports = function parseRanges(spec) {\n  return spec.split(',').flatMap((part) => {\n    const [start, end] = part.split('-')\n    if (end === undefined) return [Number(start)]\n    return Array.from({ length: Number(end) - Number(start) }, (_, offset) => Number(start) + offset)\n  })\n}\n"
+  }
+]

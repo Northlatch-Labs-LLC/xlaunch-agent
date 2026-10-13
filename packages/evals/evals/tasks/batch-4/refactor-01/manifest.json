@@ -1,0 +1,17 @@
+{
+  "id": "refactor-01",
+  "batch": 4,
+  "category": "refactoring",
+  "title": "Rename the cart total helper t to calculateTotal",
+  "prompt": "In this workspace, cart.js exports two cart-total helpers, but the first is still named `t` from a forgotten sketch. Rename it to `calculateTotal` — the function declaration and its one call site inside withTax — and update the export list so the module exports calculateTotal instead of t. No behavior may change: calculateTotal(items) still sums price times quantity, and withTax(items, rate) still returns the tax-inclusive total rounded to cents. Remove every remaining occurrence of the old name from the file, comments included, and do not leave backup copies like cart.js.bak behind.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "cart.js" },
+    { "type": "file_absent", "path": "cart.js.bak" },
+    { "type": "file_contains", "path": "cart.js", "text": "calculateTotal" },
+    { "type": "command_exit", "argv": ["node", "-e", "const c = require('./cart.js'); if (typeof c.calculateTotal !== 'function') { process.stderr.write('calculateTotal export missing'); process.exit(1); } if (c.calculateTotal([{price:250,qty:2},{price:100,qty:1}]) !== 600) { process.stderr.write('calculateTotal sums wrong'); process.exit(1); } if (c.withTax([{price:100,qty:1}], 0.1) !== 110) { process.stderr.write('withTax broken: ' + String(c.withTax([{price:100,qty:1}], 0.1))); process.exit(1); } if (typeof c.t === 'function') { process.stderr.write('old export t still present'); process.exit(1); }"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const src = require('node:fs').readFileSync('cart.js', 'utf8'); if (/\\bt\\b/.test(src)) { process.stderr.write('the old name t still appears in cart.js, comments included'); process.exit(1); }"] }
+  ],
+  "constraints": { "maxSteps": 3 },
+  "notes": "Warm-up refactor: a single-file rename with one internal call site. The near-miss renames the declaration and export but misses the withTax call site, so the behavior check throws (ReferenceError: t is not defined) and the no-old-name scan fails too. Expected values (600, 110) measured from the fixture implementation, not hand-derived."
+}

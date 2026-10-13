@@ -1,0 +1,12 @@
+[
+  {
+    "type": "write_file",
+    "path": "cli.js",
+    "content": "// Writes a one-line status report to the file named by --output.\nconst fs = require('node:fs')\n\nconst args = process.argv.slice(2)\nlet outPath\nfor (let i = 0; i < args.length; i++) {\n  if (args[i] === '--output') {\n    outPath = args[i + 1]\n    i++\n  }\n}\n\nif (!outPath) {\n  process.stderr.write('missing --output <file>\\n')\n  process.exit(1)\n}\n\nfs.writeFileSync(outPath, 'status: ok\\n')\n"
+  },
+  {
+    "type": "write_file",
+    "path": "docs.md",
+    "content": "# status-cli\n\n## Usage\n\n    node cli.js --output <file>\n\nWrites `status: ok` into `<file>`. Exits non-zero when the flag is missing.\nThe old `--out` flag has been removed in favor of `--output`.\n"
+  }
+]

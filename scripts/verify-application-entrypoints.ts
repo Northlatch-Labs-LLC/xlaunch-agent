@@ -32,6 +32,8 @@ const MANIFEST_BIN_ALLOWLIST = new Map<string, ManifestBin>([
 const EXECUTABLE_SOURCE_ALLOWLIST = new Map<string, string>([
   ['apps/cli/src/bin.ts', 'supported xlaunch application launcher'],
   ['packages/context/time-context/tests/fixtures/driver.ts', 'test-only subprocess driver'],
+  ['packages/evals/evals/src/bin.ts', 'test-only eval harness CLI'],
+  ['packages/evals/evals/tasks/batch-8/mcp-mount-03/fixtures/scripts/validate-mcp.mjs', 'test-only eval task fixture'],
   ['packages/goal/goal/tests/fixtures/driver.ts', 'test-only subprocess driver'],
   ['packages/sdk/client/tests/fake-runtime.ts', 'test-only SDK runtime peer'],
   ['packages/shell/tool-pwsh/tests/fixtures/loader/driver.ts', 'test-only subprocess driver'],

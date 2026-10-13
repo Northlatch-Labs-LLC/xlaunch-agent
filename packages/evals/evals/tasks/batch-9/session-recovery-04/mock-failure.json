@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "src/cli.js",
+    "content": "// CLI rendering for profile rows. Still on the pre-rename API.\nconst { loadProfile } = require('./profile')\n\nfunction renderProfile(load, id) {\n  const profile = fetchProfile(load, id)\n  return `${profile.displayName} <${profile.roles.join(', ')}>`\n}\n\nmodule.exports = { renderProfile }\n"
+  }
+]

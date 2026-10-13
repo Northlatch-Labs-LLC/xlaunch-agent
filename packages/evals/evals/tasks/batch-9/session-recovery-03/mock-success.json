@@ -1,0 +1,6 @@
+[
+  {
+    "type": "command",
+    "argv": ["git", "apply", "recovery/0001-break-logger-cycle.patch"]
+  }
+]

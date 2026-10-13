@@ -1,0 +1,15 @@
+{
+  "id": "mcp-mount-01",
+  "batch": 8,
+  "category": "file-edit",
+  "title": "Re-enable the disabled postgres MCP mount in .mcp.json",
+  "prompt": "The postgres MCP server in this repo's .mcp.json was disabled last sprint (its enabled flag is false), so the schema-lookup tools no longer show up in agent sessions opened in this workspace. Re-enable just that server — set enabled back to true — and leave every other mount in the file exactly as ops provisioned it, including the http github entry.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": ".mcp.json" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs=require('node:fs');const c=JSON.parse(fs.readFileSync('.mcp.json','utf8'));if(!(c.mcpServers&&c.mcpServers.postgres&&c.mcpServers.postgres.enabled===true)){process.stderr.write('postgres mount is not enabled');process.exit(1)}"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs=require('node:fs');const a=require('node:assert');const c=JSON.parse(fs.readFileSync('.mcp.json','utf8'));a.deepStrictEqual(c,{mcpServers:{filesystem:{command:'npx',args:['-y','@modelcontextprotocol/server-filesystem','/srv/www'],enabled:true},postgres:{command:'npx',args:['-y','@modelcontextprotocol/server-postgres','postgresql://localhost:5432/analytics'],enabled:true},github:{type:'http',url:'https://api.githubcopilot.com/mcp/',enabled:true}}})"] }
+  ],
+  "constraints": { "maxSteps": 3 },
+  "notes": "Batch 8 theme is mcp-mount (MCP server mounting); manifest.category is the catalog member 'file-edit' because src/schema.ts validates category against the ten EVAL_CATEGORIES and the loader's routeFor() rejects anything else (probed: a literal 'mcp-mount' manifest warns-and-skips and canary exits 2). Ladder position 1 of 5, near-trivial: one flag flip. Near-miss: the model regenerates the config from memory and silently drops the github http mount — the postgres-only check passes but the whole-file deep-equal check fails, so the verifier catches partial rewrites."
+}

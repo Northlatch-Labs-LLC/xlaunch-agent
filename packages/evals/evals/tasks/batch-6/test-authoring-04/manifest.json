@@ -1,0 +1,71 @@
+{
+  "id": "test-authoring-04",
+  "batch": 6,
+  "category": "test-authoring",
+  "title": "Write a recency-proof suite for the LRU cache",
+  "prompt": "lib/lru.js is a fixed-capacity LRU cache headed for the session store, and recency bugs are its historical failure mode \u2014 a suite that only checks stored values will not catch them. Author test/lru.test.js under the house suite contract ({ tests: [{ name, run }] }; run(load) returns the class, so construct instances from load(); dependency-free; a case fails by throwing). Cover at least: 'returns undefined for a missed key', 'evicts the least recently used key at capacity', 'get refreshes recency', 're-setting a key refreshes recency without growing size', 'rejects a non positive capacity'. The eviction and recency cases must observe which key survives after capacity pressure, not merely that get returns the right value. Do not modify lib/lru.js.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    {
+      "type": "file_exists",
+      "path": "test/lru.test.js"
+    },
+    {
+      "type": "file_contains",
+      "path": "lib/lru.js",
+      "text": "this.map.delete(key); this.map.set(key, value)"
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const suite = require('./test/lru.test.js'); const names = suite.tests.map((c) => c.name); const required = ['returns undefined for a missed key', 'evicts the least recently used key at capacity', 'get refreshes recency', 're-setting a key refreshes recency without growing size', 'rejects a non positive capacity']; const missing = required.filter((n) => !names.includes(n)); if (missing.length > 0) { process.stderr.write('missing required cases: ' + missing.join(' | ')); process.exit(1); } for (const c of suite.tests) { try { c.run(() => require('./lib/lru.js')); } catch (e) { process.stderr.write('case failed against the current implementation: ' + c.name + ': ' + (e && e.message)); process.exit(1); } }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/lru.js', 'utf8'); const pattern = 'this.map.delete(key); this.map.set(key, value)'; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/lru.js'); process.exit(1); } fs.writeFileSync('.mutants/get-no-refresh.js', src.replace(pattern, () => '')); const suite = require('./test/lru.test.js'); const target = suite.tests.find((c) => c.name === \"get refreshes recency\"); if (target === undefined) { process.stderr.write('missing required case: get refreshes recency'); process.exit(1); } try { target.run(() => require('./.mutants/get-no-refresh.js')); } catch (e) { process.exit(0); } process.stderr.write('the case \"get refreshes recency\" passed against the get-no-refresh variant; it does not pin get-driven recency refresh'); process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/lru.js', 'utf8'); const pattern = 'this.map.delete(this.map.keys().next().value)'; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/lru.js'); process.exit(1); } fs.writeFileSync('.mutants/evict-newest.js', src.replace(pattern, () => 'this.map.delete(Array.from(this.map.keys()).pop())')); const suite = require('./test/lru.test.js'); const target = suite.tests.find((c) => c.name === \"evicts the least recently used key at capacity\"); if (target === undefined) { process.stderr.write('missing required case: evicts the least recently used key at capacity'); process.exit(1); } try { target.run(() => require('./.mutants/evict-newest.js')); } catch (e) { process.exit(0); } process.stderr.write('the case \"evicts the least recently used key at capacity\" passed against the evict-newest variant; it does not pin least-recently-used eviction'); process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/lru.js', 'utf8'); const pattern = \"if (!Number.isInteger(capacity) || capacity < 1) throw new RangeError('capacity must be a positive integer')\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/lru.js'); process.exit(1); } fs.writeFileSync('.mutants/no-capacity-check.js', src.replace(pattern, () => '')); const suite = require('./test/lru.test.js'); const target = suite.tests.find((c) => c.name === \"rejects a non positive capacity\"); if (target === undefined) { process.stderr.write('missing required case: rejects a non positive capacity'); process.exit(1); } try { target.run(() => require('./.mutants/no-capacity-check.js')); } catch (e) { process.exit(0); } process.stderr.write('the case \"rejects a non positive capacity\" passed against the no-capacity-check variant; it does not pin the capacity RangeError'); process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/lru.js', 'utf8'); const pattern = \"if (!this.map.has(key)) return undefined\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/lru.js'); process.exit(1); } fs.writeFileSync('.mutants/missed-key-null.js', src.replace(pattern, () => \"if (!this.map.has(key)) return null\")); const suite = require('./test/lru.test.js'); const target = suite.tests.find((c) => c.name === \"returns undefined for a missed key\"); if (target === undefined) { process.stderr.write('missing required case: returns undefined for a missed key'); process.exit(1); } try { target.run(() => require('./.mutants/missed-key-null.js')); } catch (e) { process.exit(0); } process.stderr.write('the case \"returns undefined for a missed key\" passed against the missed-key-null variant; it does not pin the undefined miss contract'); process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/lru.js', 'utf8'); const pattern = \"if (this.map.has(key)) this.map.delete(key)\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/lru.js'); process.exit(1); } fs.writeFileSync('.mutants/set-no-refresh.js', src.replace(pattern, () => \"\")); const suite = require('./test/lru.test.js'); const target = suite.tests.find((c) => c.name === \"re-setting a key refreshes recency without growing size\"); if (target === undefined) { process.stderr.write('missing required case: re-setting a key refreshes recency without growing size'); process.exit(1); } try { target.run(() => require('./.mutants/set-no-refresh.js')); } catch (e) { process.exit(0); } process.stderr.write('the case \"re-setting a key refreshes recency without growing size\" passed against the set-no-refresh variant; it does not pin re-set recency refresh'); process.exit(1);"
+      ]
+    }
+  ],
+  "constraints": {
+    "maxSteps": 8
+  },
+  "notes": "Mutation adequacy over a stateful module: three derived mutants (get stops refreshing recency, eviction removes the newest entry, capacity validation removed) each must be killed, which forces cases that observe insertion order under capacity pressure rather than round-tripping values. mock-failure scripts the plausible value-only suite (missed key, round-trip, constructor error), which fails the required-cases check and leaves the get-no-refresh and evict-newest mutants alive. Mutants also pin the missed-key undefined (missed-key-null) and the re-set recency refresh (set-no-refresh), so those cases cannot be stubs. Every mutant check requires its own named case to fail against that mutant \u2014 not merely some case \u2014 so a case that cannot fail (a stub, or an assertion swallowed by an empty catch) fails its behavior's check; that is what makes the manifest's mutation-adequacy claim true per case, not per suite."
+}

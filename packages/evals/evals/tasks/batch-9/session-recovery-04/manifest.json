@@ -1,0 +1,16 @@
+{
+  "id": "session-recovery-04",
+  "batch": 9,
+  "category": "refactoring",
+  "title": "Finish the interrupted fetchProfile -> loadProfile rename",
+  "prompt": "Yesterday's pairing session crashed mid-rename. It was renaming fetchProfile to loadProfile — with the record loader injected as the first argument — across the whole tree. src/profile.js and test/profile.test.js are already converted, but src/cli.js still imports and calls fetchProfile, so node --test test/profile.test.js fails. Finish the rename in src/cli.js (renderProfile's returned string must stay exactly the same), delete the leftover src/profile.js.rej the rejected patch hunk left behind, and leave no occurrence of the old name anywhere under src/ or test/. The session journal at .agent-session/journal.jsonl records exactly where the session stopped.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "command_exit", "argv": ["node", "--test", "test/profile.test.js"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('node:fs'); const stale = []; for (const dir of ['src', 'test']) { for (const entry of fs.readdirSync(dir, { recursive: true })) { const path = `${dir}/${entry}`; if (!fs.statSync(path).isFile()) continue; if (fs.readFileSync(path, 'utf8').includes('fetchProfile')) stale.push(path); } } if (stale.length > 0) { process.stderr.write('stale fetchProfile in: ' + stale.join(', ')); process.exit(1); }"] },
+    { "type": "file_absent", "path": "src/profile.js.rej" },
+    { "type": "file_contains", "path": "src/cli.js", "text": "const { loadProfile } = require('./profile')" }
+  ],
+  "constraints": { "maxSteps": 6 },
+  "notes": "Batch 9 theme is session recovery; the manifest category field must name one of the ten catalog categories (src/catalog.ts), so the theme maps to refactoring: the recovery completes a behavior-preserving multi-site rename. The near-miss renames the import line in src/cli.js but not the call site (ReferenceError in the renderProfile test) and leaves the .rej droppings, failing the test run, the stale-name scan, and the file_absent check."
+}

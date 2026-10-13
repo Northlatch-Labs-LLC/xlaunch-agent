@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "text-utils.js",
+    "content": "'use strict'\n\n/**\n * Normalize one chunk of free text for single-line display.\n */\nmodule.exports = function normalizeWhitespace(text) {\n  return String(text).replace(/\\s+/gu, ' ')\n}\n"
+  }
+]

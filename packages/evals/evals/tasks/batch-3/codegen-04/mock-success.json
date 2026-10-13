@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "cache.js",
+    "content": "'use strict'\n\nconst entries = new Map([\n  ['alpha', 'A1'],\n  ['beta', 'B2'],\n  ['gamma', 'G3'],\n])\n\n/**\n * Look up a cache entry by key.\n *\n * Promise contract: resolves the stored value on a hit; rejects with an\n * Error whose message is exactly `unknown key: <key>` on a miss. The\n * outcome settles on a fresh turn of the event loop, never synchronously.\n * @param {string} key - the entry key.\n * @returns {Promise<string>} the stored value for `key`.\n */\nmodule.exports = function lookup(key) {\n  return new Promise((resolve, reject) => {\n    process.nextTick(() => {\n      const value = entries.get(key)\n      if (value === undefined) {\n        reject(new Error(`unknown key: ${key}`))\n        return\n      }\n      resolve(value)\n    })\n  })\n}\n"
+  }
+]

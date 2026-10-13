@@ -1,0 +1,10 @@
+[
+  {
+    "type": "command",
+    "argv": ["git", "add", "-A"]
+  },
+  {
+    "type": "command",
+    "argv": ["git", "-c", "user.name=Eval Bot", "-c", "user.email=eval-bot@example.test", "-c", "commit.gpgsign=false", "commit", "-m", "config: move gateway port to 8443"]
+  }
+]

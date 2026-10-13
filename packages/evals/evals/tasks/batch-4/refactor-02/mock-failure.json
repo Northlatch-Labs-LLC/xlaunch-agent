@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "invoice.js",
+    "content": "// Invoice pricing helpers. roundMoney covers net and gross; the smaller\n// helpers still round inline.\nfunction roundMoney(amount) {\n  return Math.round(amount * 100) / 100\n}\n\nfunction net(lineItems) {\n  return roundMoney(lineItems.reduce((acc, l) => acc + l.qty * l.unitPrice, 0))\n}\n\nfunction gross(lineItems) {\n  return roundMoney(lineItems.reduce((acc, l) => acc + l.qty * l.unitPrice, 0) * 1.2)\n}\n\nfunction halfOff(lineItems) {\n  const sum = lineItems.reduce((acc, l) => acc + l.qty * l.unitPrice, 0) / 2\n  return Math.round(sum * 100) / 100\n}\n\nfunction perUnit(unitPrice, qty) {\n  return Math.round(unitPrice * qty * 100) / 100\n}\n\nmodule.exports = { net, gross, halfOff, perUnit }\n"
+  }
+]

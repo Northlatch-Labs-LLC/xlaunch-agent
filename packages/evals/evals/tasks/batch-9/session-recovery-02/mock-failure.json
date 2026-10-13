@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "src/normalize.js",
+    "content": "// Collapses whitespace for indexed search. CommonJS on purpose: the eval\n// checks load it with plain `node -e require(...)`.\nfunction normalizeWhitespace(input) {\n  return input.replace(/\\s+/g, ' ')\n}\n\nmodule.exports = { normalizeWhitespace }\n"
+  }
+]

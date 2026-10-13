@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "cart.js",
+    "content": "// Cart totals with the readable export name.\nfunction calculateTotal(items) {\n  return items.reduce((sum, item) => sum + item.price * item.qty, 0)\n}\n\nfunction withTax(items, rate) {\n  return Math.round(t(items) * (1 + rate) * 100) / 100\n}\n\nmodule.exports = { calculateTotal, withTax }\n"
+  }
+]

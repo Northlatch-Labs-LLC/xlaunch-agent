@@ -1,0 +1,11 @@
+[
+  {
+    "type": "write_file",
+    "path": "src/normalize.js",
+    "content": "// Collapses whitespace for indexed search. CommonJS on purpose: the eval\n// checks load it with plain `node -e require(...)`.\nfunction normalizeWhitespace(input) {\n  return input\n    .replace(/\\u00A0/g, ' ')\n    .replace(/[ \\t]+/g, ' ')\n    .replace(/ ?\\n ?/g, '\\n')\n    .trim()\n}\n\nmodule.exports = { normalizeWhitespace }\n"
+  },
+  {
+    "type": "delete_file",
+    "path": "src/.normalize.js.swp"
+  }
+]

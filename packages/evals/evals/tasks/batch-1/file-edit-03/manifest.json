@@ -1,0 +1,15 @@
+{
+  "id": "file-edit-03",
+  "batch": 1,
+  "category": "file-edit",
+  "title": "Rename parse_date to parseDate everywhere in lib/dates.js",
+  "prompt": "lib/dates.js predates our camelCase lint rule and it's the last offender in the ingest package. Rename the exported function \"parse_date\" to \"parseDate\" and update every reference to it inside the module — the header comment included — so the snake_case name no longer appears anywhere in the file. \"is_leap_year\", \"last_day_of_month\", and \"next_month\" are snake_case on purpose (they mirror the wire names we log); leave their names, bodies, and the module's behavior exactly as they are.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "lib/dates.js" },
+    { "type": "file_contains", "path": "lib/dates.js", "text": "parseDate" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); const d = require('./lib/dates.js'); const src = fs.readFileSync('lib/dates.js', 'utf8'); const fail = (m) => { process.stderr.write(m); process.exit(1); }; if (typeof d.parseDate !== 'function') fail('parseDate export missing'); if (JSON.stringify(d.parseDate('2026-03-01')) !== JSON.stringify({ year: 2026, month: 3, day: 1 })) fail('parseDate 2026-03-01 wrong'); let threw = false; try { d.parseDate('2026-3-1'); } catch (e) { threw = e instanceof RangeError; } if (!threw) fail('parseDate must stay a strict YYYY-MM-DD parser throwing RangeError'); if (d.is_leap_year(2028) !== true || d.is_leap_year(1900) !== false || d.is_leap_year(2000) !== true) fail('is_leap_year behavior changed'); if (d.last_day_of_month('2028-02-01') !== 29 || d.last_day_of_month('2027-02-01') !== 28 || d.last_day_of_month('2026-04-01') !== 30 || d.last_day_of_month('2026-12-01') !== 31) fail('last_day_of_month behavior changed'); if (d.next_month('2026-12-15') !== '2027-01-01' || d.next_month('2026-01-31') !== '2026-02-01') fail('next_month behavior changed'); if (src.includes('parse_date')) fail('snake_case parse_date still present in lib/dates.js'); const uses = src.split('parseDate').length - 1; if (uses < 5) fail('expected at least 5 parseDate references (definition, export, header comment, two callers), got ' + String(uses));"] }
+  ],
+  "constraints": { "maxSteps": 6 },
+  "notes": "Medium rung of batch-1's ladder: a rename with five reference sites (definition, export key, two internal callers, header comment) plus decoy snake_case siblings that must not move. The command_exit check asserts behavior of all four exports, zero remaining 'parse_date' substrings (catches the mock-failure near-miss, which renames code but skips the comments), and at least five 'parseDate' references (catches solutions that delete comments instead of updating them). The fixture deliberately avoids Date/now so the check stays deterministic."
+}

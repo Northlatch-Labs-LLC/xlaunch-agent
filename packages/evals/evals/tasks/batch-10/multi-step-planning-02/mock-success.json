@@ -1,0 +1,12 @@
+[
+  {
+    "type": "write_file",
+    "path": "cli.js",
+    "content": "// Writes a one-line status report to the file named by --output, or the\n// deprecated --out alias.\nconst fs = require('node:fs')\n\nconst args = process.argv.slice(2)\nlet outPath\nfor (let i = 0; i < args.length; i++) {\n  if (args[i] === '--output' || args[i] === '--out') {\n    outPath = args[i + 1]\n    i++\n  }\n}\n\nif (!outPath) {\n  process.stderr.write('missing --output <file> (--out still accepted)\\n')\n  process.exit(1)\n}\n\nfs.writeFileSync(outPath, 'status: ok\\n')\n"
+  },
+  {
+    "type": "write_file",
+    "path": "docs.md",
+    "content": "# status-cli\n\n## Usage\n\n    node cli.js --output <file>\n\nWrites `status: ok` into `<file>`. Exits non-zero when the flag is missing.\nThe old `--out <file>` spelling is a deprecated alias and is still accepted.\n"
+  }
+]

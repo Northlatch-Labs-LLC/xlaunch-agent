@@ -1,0 +1,19 @@
+{
+  "id": "session-recovery-05",
+  "batch": 9,
+  "category": "multi-file-scaffold",
+  "title": "Reconcile the migrations tree with the crashed scaffolder's journal",
+  "prompt": "The scaffolder session died with the laptop yesterday, mid-write of migrations/registry.json, and the migrations tree has to be reconciled before Monday's deploy. Read .agent-session/journal.jsonl end to end first — it is the source of truth, and it is not a transcript you can replay blindly: the seq 4 write supersedes the seq 3 version of migrations/0002-add-users-display-name.sql (the superseding write hit ENOSPC, so disk still holds the old one), and the seq 5 write was rolled back by seq 6 — migration 0003 must not exist and must not appear in the registry. Concretely: upgrade migrations/0002-add-users-display-name.sql to the seq 4 content, keep migrations/0001-create-users.sql as it is, keep 0003 out of the tree, rewrite migrations/registry.json to the exact content the seq 7 write recorded, and delete the migrations/.registry.json.swp the editor left behind. Registry entries are exactly { id, file } pairs whose file paths exist, listed in migration order.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_contains", "path": "migrations/0002-add-users-display-name.sql", "text": "ADD COLUMN display_name TEXT NOT NULL DEFAULT '';" },
+    { "type": "file_contains", "path": "migrations/0002-add-users-display-name.sql", "text": "-- end of migration 0002-add-users-display-name" },
+    { "type": "file_absent", "path": "migrations/0003-add-users-index.sql" },
+    { "type": "file_absent", "path": "migrations/.registry.json.swp" },
+    { "type": "file_exists", "path": "migrations/0001-create-users.sql" },
+    { "type": "file_contains", "path": "migrations/0001-create-users.sql", "text": "-- end of migration 0001-create-users" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('node:fs'); const assert = require('node:assert'); const registry = JSON.parse(fs.readFileSync('migrations/registry.json', 'utf8')); assert.deepStrictEqual(registry, { applied: [ { id: '0001-create-users', file: 'migrations/0001-create-users.sql' }, { id: '0002-add-users-display-name', file: 'migrations/0002-add-users-display-name.sql' } ] }); const sqlFiles = fs.readdirSync('migrations').filter((name) => /^\\d{4}-.*\\.sql$/.test(name)).sort(); assert.deepStrictEqual(sqlFiles, ['0001-create-users.sql', '0002-add-users-display-name.sql']); for (const entry of registry.applied) { assert(fs.existsSync(entry.file), entry.file + ' is listed in the registry but missing'); }"] }
+  ],
+  "constraints": { "maxSteps": 8 },
+  "notes": "Batch 9 theme is session recovery; the manifest category field must name one of the ten catalog categories (src/catalog.ts), so the theme maps to multi-file-scaffold: the recovery must produce a small file set whose shapes agree (migrations, markers, registry). This is the batch's hard task: the journal interleaves a superseded write (seq 3 -> seq 4, where the superseding write never landed) and a rolled-back step (seq 5 -> seq 6), so a literal replay of the journal's writes — the near-miss — recreates 0003 and registers it, failing the file_absent check and the registry/consistency check."
+}

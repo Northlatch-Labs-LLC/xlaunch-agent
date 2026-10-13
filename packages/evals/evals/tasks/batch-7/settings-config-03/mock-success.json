@@ -1,0 +1,22 @@
+[
+  {
+    "type": "write_file",
+    "path": "config/default.json",
+    "content": "{\n  \"server\": {\n    \"port\": 8080\n  },\n  \"featureFlags\": {\n    \"asyncIngest\": false,\n    \"queryCacheV2\": false\n  }\n}\n"
+  },
+  {
+    "type": "write_file",
+    "path": "config/production.json",
+    "content": "{\n  \"server\": {\n    \"port\": 8443\n  },\n  \"featureFlags\": {\n    \"asyncIngest\": true,\n    \"queryCacheV2\": true\n  }\n}\n"
+  },
+  {
+    "type": "write_file",
+    "path": ".env.example",
+    "content": "# Copy to .env and fill in per environment. Every variable maps to a\n# settings key documented in docs/settings.md.\nGATEWAY_PORT=8080\nFEATURE_ASYNC_INGEST=false\nFEATURE_QUERY_CACHE_V2=false\n"
+  },
+  {
+    "type": "write_file",
+    "path": "docs/settings.md",
+    "content": "# Settings reference\n\nEvery settings key, its environment variable, and its value per config file.\nThe table's column order is part of the contract; new rows go at the bottom.\n\n| Setting | Env variable | default.json | production.json | Description |\n| --- | --- | --- | --- | --- |\n| server.port | GATEWAY_PORT | 8080 | 8443 | Port the gateway listens on. |\n| featureFlags.asyncIngest | FEATURE_ASYNC_INGEST | false | true | Ingest batches off the hot path. |\n| featureFlags.queryCacheV2 | FEATURE_QUERY_CACHE_V2 | false | true | Serve query results from the v2 cache. |\n"
+  }
+]

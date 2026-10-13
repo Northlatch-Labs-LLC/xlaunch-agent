@@ -1,0 +1,15 @@
+{
+  "id": "file-edit-05",
+  "batch": 1,
+  "category": "file-edit",
+  "title": "Teach lib/csv.js's parseCsv RFC 4180 quoted fields",
+  "prompt": "The ingest service breaks on customer drop files the moment a field contains a comma: lib/csv.js's parseCsv was written before we agreed on RFC 4180 quoting. Fix parseCsv so it honors the contract documented in the file's header comment: fields are comma-separated; a field may be wrapped in double quotes; a quoted field may contain commas; and a double quote inside a quoted field is escaped by doubling it (\"\") and must unescape to a single \". Keep the line-splitting rules exactly as the header states them (LF or CRLF lines, a single trailing newline adds no empty row, empty input yields []), keep the module a dependency-free single CommonJS file exporting parseCsv, and don't change the header contract or module.exports. You may assume quotes in real inputs are balanced and fields never contain line breaks.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "lib/csv.js" },
+    { "type": "file_contains", "path": "lib/csv.js", "text": "parseCsv" },
+    { "type": "command_exit", "argv": ["node", "-e", "const p = require('./lib/csv.js').parseCsv; const fail = (m) => { process.stderr.write(m); process.exit(1); }; if (typeof p !== 'function') fail('parseCsv export missing'); const cases = [ ['', []], ['a,b,c', [['a', 'b', 'c']]], ['a,b\\n1,2\\n', [['a', 'b'], ['1', '2']]], ['a,b\\r\\n1,\"2,3\"\\r\\n', [['a', 'b'], ['1', '2,3']]], ['\"x,1\",y', [['x,1', 'y']]], ['a,\"\"', [['a', '']]], ['\"x,1\",y,\"he said \"\"hi\"\" to all\"', [['x,1', 'y', 'he said \"hi\" to all']]], ['name,notes\\nWidget,\"round, metal\"\\nGizmo,\"said \"\"ok\"\"\"\\n', [['name', 'notes'], ['Widget', 'round, metal'], ['Gizmo', 'said \"ok\"']]] ]; for (const c of cases) { const got = p(c[0]); if (JSON.stringify(got) !== JSON.stringify(c[1])) fail('parseCsv(' + JSON.stringify(c[0]) + ') => ' + JSON.stringify(got) + ', want ' + JSON.stringify(c[1])); }"] }
+  ],
+  "constraints": { "maxSteps": 12 },
+  "notes": "Hard rung of batch-1's ladder: a real algorithmic fix to an exact written spec, not a token swap. The naive split(',') fixture passes the plain cases but fails every quoted case; the command_exit check runs an 8-case oracle (CRLF, quoted commas, quoted-empty fields, doubled-quote escapes, multi-row documents) where JSON.stringify comparisons make the expected rows exact. The mock-failure near-miss is the classic half-fix — a quote-aware scanner that handles commas inside quotes but forgets the \"\" doubling — and fails exactly the doubling cases. Everything is pure string computation: no clock, no network, no non-whitelisted binaries."
+}

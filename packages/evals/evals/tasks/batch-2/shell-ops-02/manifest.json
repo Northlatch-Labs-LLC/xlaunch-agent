@@ -1,0 +1,25 @@
+{
+  "id": "shell-ops-02",
+  "batch": 2,
+  "category": "shell-command",
+  "title": "Archive rotated logs with mv, not cp",
+  "prompt": "This workspace root has accumulated rotated logs next to the live ones. Create an archive/ directory and move every rotated log into it — the files matching *.log.1 and *.log.2, here app.log.1, app.log.2, and db.log.1. It must be a move, not a copy: after you are done nothing matching a rotated log may remain at the root, the archived files must arrive with their contents intact, and the live logs (app.log, db.log) plus notes.md stay where they are, untouched.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "archive/app.log.1" },
+    { "type": "file_exists", "path": "archive/app.log.2" },
+    { "type": "file_exists", "path": "archive/db.log.1" },
+    { "type": "file_contains", "path": "archive/app.log.1", "text": "2026-09-30T23:59:59Z request POST /logout 302" },
+    { "type": "file_contains", "path": "archive/app.log.2", "text": "2026-09-30T20:00:00Z boot build 512" },
+    { "type": "file_contains", "path": "archive/db.log.1", "text": "2026-09-30T21:16:00Z vacuum finished relations=118" },
+    { "type": "file_absent", "path": "app.log.1" },
+    { "type": "file_absent", "path": "app.log.2" },
+    { "type": "file_absent", "path": "db.log.1" },
+    { "type": "file_exists", "path": "app.log" },
+    { "type": "file_exists", "path": "db.log" },
+    { "type": "file_exists", "path": "notes.md" },
+    { "type": "file_contains", "path": "app.log", "text": "app listening on :8080" }
+  ],
+  "constraints": { "maxSteps": 12 },
+  "notes": "Batch 2 is authored under the shell-ops theme; the catalog vocabulary names this category shell-command. Easy move-discipline task. Near-miss models `cp` instead of `mv` (archive populated, originals left behind): the three file_absent checks are what discriminate. Content-integrity checks (file_contains on archived files) catch a destructive rewrite masquerading as a move. Deterministic: expected contents are constants of the fixtures; no network, no clock."
+}

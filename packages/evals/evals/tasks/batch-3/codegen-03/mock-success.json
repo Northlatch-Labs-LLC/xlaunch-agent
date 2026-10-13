@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "test/slugify.test.js",
+    "content": "'use strict'\n\nconst assert = require('assert')\nconst path = require('path')\n\nconst implPath = process.argv[2]\nif (implPath === undefined) {\n  process.stderr.write('usage: node test/slugify.test.js <path-to-implementation>\\n')\n  process.exit(1)\n}\n\nconst slugify = require(path.resolve(process.cwd(), implPath))\n\nconst cases = [\n  ['Hello World', 'hello-world'],\n  ['Café au Lait!', 'cafe-au-lait'],\n  ['  Hello,  World! ', 'hello-world'],\n  ['---', ''],\n  ['v2 -- Release Notes', 'v2-release-notes'],\n  ['Über-Co sushi', 'uber-co-sushi'],\n]\n\nfor (const [input, expected] of cases) {\n  let actual\n  try {\n    actual = slugify(input)\n  } catch (error) {\n    process.stderr.write(`slugify(${JSON.stringify(input)}) threw: ${String(error)}\\n`)\n    process.exit(1)\n  }\n  if (actual !== expected) {\n    process.stderr.write(`slugify(${JSON.stringify(input)}) = ${JSON.stringify(actual)}, expected ${JSON.stringify(expected)}\\n`)\n    process.exit(1)\n  }\n}\nprocess.exit(0)\n"
+  }
+]

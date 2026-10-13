@@ -1,0 +1,15 @@
+{
+  "id": "file-edit-02",
+  "batch": 1,
+  "category": "file-edit",
+  "title": "Repair the invalid JSON in deploy.prefs.json without changing the data",
+  "prompt": "Yesterday's merge left deploy.prefs.json in this workspace with JSON syntax errors — the deploy step's strict JSON parser rejects it, so every release job is red. Fix the syntax so the file parses cleanly, but change nothing about the data itself: keep every key and value (and its type) exactly as merged in, including every element of every array. Don't reformat more than the fix requires, and don't leave backup copies (.bak/.orig) around.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "deploy.prefs.json" },
+    { "type": "file_absent", "path": "deploy.prefs.json.orig" },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('fs'); const c = JSON.parse(fs.readFileSync('deploy.prefs.json', 'utf8')); const eq = (a, b) => { if (a === b) return true; if (typeof a !== typeof b || a === null || b === null || Array.isArray(a) !== Array.isArray(b)) return false; if (typeof a !== 'object') return false; const ka = Object.keys(a).sort(); const kb = Object.keys(b).sort(); if (ka.length !== kb.length || ka.some((k, i) => k !== kb[i])) return false; return ka.every((k) => eq(a[k], b[k])); }; const want = { editor: 'vim', tabSize: 2, expandTab: true, theme: 'solarized-dark', fontLigatures: false, rulers: [80, 120] }; if (!eq(c, want)) { process.stderr.write('prefs mismatch: ' + JSON.stringify(c)); process.exit(1); }"] }
+  ],
+  "constraints": { "maxSteps": 5 },
+  "notes": "Easy rung of batch-1's ladder: three related syntax corruptions (a doubled comma, a trailing comma inside an array, and a trailing comma at the top level) that must be repaired without over-deleting data. The deep-equality check rejects the mock-failure near-miss, which makes the file valid JSON but drops the 120 ruler entry as if the trailing comma marked it accidental. A regex-only lazy fix that strips ',}' and ',]' patterns also fails: it does not touch the doubled comma between members."
+}

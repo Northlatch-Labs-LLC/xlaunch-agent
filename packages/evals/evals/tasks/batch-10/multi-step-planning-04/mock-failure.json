@@ -1,0 +1,12 @@
+[
+  {
+    "type": "write_file",
+    "path": "cart.test.js",
+    "content": "// House-style suite for cart.subtotal: one exported function taking the\n// module under test, returning failure strings (empty array when correct).\nmodule.exports = (cart) => {\n  const failures = []\n  if (cart.subtotal([{ sku: 'pen', price: 100, qty: 1 }]) !== 100) {\n    failures.push('single item must total its price')\n  }\n  if (cart.subtotal([]) !== 0) {\n    failures.push('empty cart must total 0')\n  }\n  return failures\n}\n"
+  },
+  {
+    "type": "write_file",
+    "path": "cart.js",
+    "content": "// Sums an order cart. Each item is { sku, price, qty }; money is integer\n// cents. Kept CommonJS so the plain `node -e` checks load it without\n// package.json module-type negotiation.\nmodule.exports.subtotal = (items) => {\n  let total = 0\n  for (const item of items) {\n    total += item.price * item.qty\n  }\n  return total\n}\n"
+  }
+]

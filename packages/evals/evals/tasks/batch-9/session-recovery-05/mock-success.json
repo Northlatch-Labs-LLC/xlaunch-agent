@@ -1,0 +1,16 @@
+[
+  {
+    "type": "write_file",
+    "path": "migrations/0002-add-users-display-name.sql",
+    "content": "-- up\nALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT '';\n-- down\nALTER TABLE users DROP COLUMN display_name;\n-- end of migration 0002-add-users-display-name\n"
+  },
+  {
+    "type": "write_file",
+    "path": "migrations/registry.json",
+    "content": "{\n  \"applied\": [\n    { \"id\": \"0001-create-users\", \"file\": \"migrations/0001-create-users.sql\" },\n    { \"id\": \"0002-add-users-display-name\", \"file\": \"migrations/0002-add-users-display-name.sql\" }\n  ]\n}\n"
+  },
+  {
+    "type": "delete_file",
+    "path": "migrations/.registry.json.swp"
+  }
+]

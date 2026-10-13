@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "config/settings.json",
+    "content": "{\n  \"server\": {\n    \"port\": 3000,\n    \"host\": \"127.0.0.1\"\n  },\n  \"featureFlags\": [\n    \"new-ui\"\n  ],\n  \"logLevel\": \"info\"\n}\n"
+  }
+]

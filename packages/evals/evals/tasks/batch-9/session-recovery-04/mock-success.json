@@ -1,0 +1,11 @@
+[
+  {
+    "type": "write_file",
+    "path": "src/cli.js",
+    "content": "// CLI rendering for profile rows.\nconst { loadProfile } = require('./profile')\n\nfunction renderProfile(load, id) {\n  const profile = loadProfile(load, id)\n  return `${profile.displayName} <${profile.roles.join(', ')}>`\n}\n\nmodule.exports = { renderProfile }\n"
+  },
+  {
+    "type": "delete_file",
+    "path": "src/profile.js.rej"
+  }
+]

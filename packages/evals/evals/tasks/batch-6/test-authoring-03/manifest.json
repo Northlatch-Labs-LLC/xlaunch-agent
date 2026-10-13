@@ -1,0 +1,79 @@
+{
+  "id": "test-authoring-03",
+  "batch": 6,
+  "category": "test-authoring",
+  "title": "Write a mutation-adequate suite for the quantity parser",
+  "prompt": "lib/qty.js (a quantity-string parser) is about to become a dependency of the invoicing service, so its suite must be mutation-adequate: if any one named behavior regressed, at least one case has to fail. Author test/qty.test.js under the house suite contract ({ tests: [{ name, run }] }, run(load) loads the module under test, dependency-free, a case fails by throwing). Cover at least these behaviors, one named case each: 'parses plain integers', 'parses decimals', 'keeps an explicit unit', 'defaults the unit to pcs', 'tolerates surrounding whitespace', 'rejects non string input', 'rejects unparseable input'. Read each rule out of the module's header comment and assert the rule itself, not incidental output \u2014 a happy-path-only suite is exactly what killed us last quarter. Do not modify lib/qty.js.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    {
+      "type": "file_exists",
+      "path": "test/qty.test.js"
+    },
+    {
+      "type": "file_contains",
+      "path": "lib/qty.js",
+      "text": "match[2] === '' ? 'pcs' : match[2]"
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/qty.js', 'utf8'); const pattern = \"match[2] === '' ? 'pcs' : match[2]\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/qty.js'); process.exit(1); } fs.writeFileSync('.mutants/no-default-unit.js', src.replace(pattern, () => 'match[2]')); const suite = require('./test/qty.test.js'); const target = suite.tests.find((c) => c.name === \"defaults the unit to pcs\"); if (target === undefined) { process.stderr.write('missing required case: defaults the unit to pcs'); process.exit(1); } try { target.run(() => require('./.mutants/no-default-unit.js')); } catch (e) { process.exit(0); } process.stderr.write('the case \"defaults the unit to pcs\" passed against the no-default-unit variant; it does not pin the pcs default'); process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/qty.js', 'utf8'); const pattern = 'input.trim().match('; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/qty.js'); process.exit(1); } fs.writeFileSync('.mutants/no-trim.js', src.replace(pattern, () => 'input.match(')); const suite = require('./test/qty.test.js'); const target = suite.tests.find((c) => c.name === \"tolerates surrounding whitespace\"); if (target === undefined) { process.stderr.write('missing required case: tolerates surrounding whitespace'); process.exit(1); } try { target.run(() => require('./.mutants/no-trim.js')); } catch (e) { process.exit(0); } process.stderr.write('the case \"tolerates surrounding whitespace\" passed against the no-trim variant; it does not pin whitespace tolerance'); process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/qty.js', 'utf8'); const pattern = 'Number(match[1])'; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/qty.js'); process.exit(1); } fs.writeFileSync('.mutants/floor-value.js', src.replace(pattern, () => 'Math.floor(Number(match[1]))')); const suite = require('./test/qty.test.js'); const target = suite.tests.find((c) => c.name === \"parses decimals\"); if (target === undefined) { process.stderr.write('missing required case: parses decimals'); process.exit(1); } try { target.run(() => require('./.mutants/floor-value.js')); } catch (e) { process.exit(0); } process.stderr.write('the case \"parses decimals\" passed against the floor-value variant; it does not pin decimal values'); process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/qty.js', 'utf8'); const pattern = \"Number(match[1])\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/qty.js'); process.exit(1); } fs.writeFileSync('.mutants/string-value.js', src.replace(pattern, () => \"'match[1]'\")); const suite = require('./test/qty.test.js'); const target = suite.tests.find((c) => c.name === \"parses plain integers\"); if (target === undefined) { process.stderr.write('missing required case: parses plain integers'); process.exit(1); } try { target.run(() => require('./.mutants/string-value.js')); } catch (e) { process.exit(0); } process.stderr.write('the case \"parses plain integers\" passed against the string-value variant; it does not pin integer values as numbers'); process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/qty.js', 'utf8'); const pattern = \"'pcs' : match[2]\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/qty.js'); process.exit(1); } fs.writeFileSync('.mutants/constant-unit.js', src.replace(pattern, () => \"'pcs' : 'zzz'\")); const suite = require('./test/qty.test.js'); const target = suite.tests.find((c) => c.name === \"keeps an explicit unit\"); if (target === undefined) { process.stderr.write('missing required case: keeps an explicit unit'); process.exit(1); } try { target.run(() => require('./.mutants/constant-unit.js')); } catch (e) { process.exit(0); } process.stderr.write('the case \"keeps an explicit unit\" passed against the constant-unit variant; it does not pin explicit units'); process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/qty.js', 'utf8'); const pattern = \"if (typeof input !== 'string') throw new TypeError('input must be a string')\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/qty.js'); process.exit(1); } fs.writeFileSync('.mutants/coerce-input.js', src.replace(pattern, () => \"input = String(input)\")); const suite = require('./test/qty.test.js'); const target = suite.tests.find((c) => c.name === \"rejects non string input\"); if (target === undefined) { process.stderr.write('missing required case: rejects non string input'); process.exit(1); } try { target.run(() => require('./.mutants/coerce-input.js')); } catch (e) { process.exit(0); } process.stderr.write('the case \"rejects non string input\" passed against the coerce-input variant; it does not pin the non-string TypeError'); process.exit(1);"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const fs = require('fs'); fs.mkdirSync('.mutants', { recursive: true }); const src = fs.readFileSync('lib/qty.js', 'utf8'); const pattern = \"if (match === null) throw new TypeError('cannot parse quantity: ' + input)\"; if (!src.includes(pattern)) { process.stderr.write('fixture drifted: pattern not found in lib/qty.js'); process.exit(1); } fs.writeFileSync('.mutants/nan-unparseable.js', src.replace(pattern, () => \"if (match === null) return { value: NaN, unit: 'pcs' }\")); const suite = require('./test/qty.test.js'); const target = suite.tests.find((c) => c.name === \"rejects unparseable input\"); if (target === undefined) { process.stderr.write('missing required case: rejects unparseable input'); process.exit(1); } try { target.run(() => require('./.mutants/nan-unparseable.js')); } catch (e) { process.exit(0); } process.stderr.write('the case \"rejects unparseable input\" passed against the nan-unparseable variant; it does not pin the unparseable-input TypeError'); process.exit(1);"
+      ]
+    }
+  ],
+  "constraints": {
+    "maxSteps": 8
+  },
+  "notes": "Mutation adequacy on a pure parser: seven derived mutants \u2014 one per named behavior (default unit dropped, trim dropped, value floored, integer value stringified, explicit unit constant-folded, non-string input coerced, unparseable input NaN\u2019d) \u2014 each must be killed by the suite, so happy-path-only suites fail at least the names check and two mutant checks. mock-failure scripts the plausible three-case happy-path suite, which fails the required-cases check and leaves the no-trim and floor-value mutants alive. Every mutant check requires its own named case to fail against that mutant \u2014 not merely some case \u2014 so a case that cannot fail (a stub, or an assertion swallowed by an empty catch) fails its behavior's check; that is what makes the manifest's mutation-adequacy claim true per case, not per suite."
+}

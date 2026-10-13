@@ -1,0 +1,21 @@
+[
+  {
+    "type": "write_file",
+    "path": "migrations/0002-add-users-display-name.sql",
+    "content": "-- up\nALTER TABLE users ADD COLUMN display_name TEXT NOT NULL DEFAULT '';\n-- down\nALTER TABLE users DROP COLUMN display_name;\n-- end of migration 0002-add-users-display-name\n"
+  },
+  {
+    "type": "write_file",
+    "path": "migrations/0003-add-users-index.sql",
+    "content": "-- up\nCREATE INDEX idx_users_email ON users (email);\n-- down\nDROP INDEX idx_users_email;\n-- end of migration 0003-add-users-index\n"
+  },
+  {
+    "type": "write_file",
+    "path": "migrations/registry.json",
+    "content": "{\n  \"applied\": [\n    { \"id\": \"0001-create-users\", \"file\": \"migrations/0001-create-users.sql\" },\n    { \"id\": \"0002-add-users-display-name\", \"file\": \"migrations/0002-add-users-display-name.sql\" },\n    { \"id\": \"0003-add-users-index\", \"file\": \"migrations/0003-add-users-index.sql\" }\n  ]\n}\n"
+  },
+  {
+    "type": "delete_file",
+    "path": "migrations/.registry.json.swp"
+  }
+]

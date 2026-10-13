@@ -1,0 +1,4 @@
+{
+  "applied": [
+    { "id": "0001-create-users", "file": "migrations/0001-create-users.sql" },
+    { "id": "0002-add-users-display-name"

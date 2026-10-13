@@ -1,0 +1,17 @@
+{
+  "id": "refactor-04",
+  "batch": 4,
+  "category": "refactoring",
+  "title": "Hoist the drifted escapeHtml copies into one shared format/escape.js",
+  "prompt": "format/page.js and format/widget.js each define their own escapeHtml, and the copies have drifted: page.js's escapes quotes, widget.js's does not, which is how label text still breaks out of attributes. Create format/escape.js exporting escapeHtml with page.js's quote-safe behavior; switch both modules to import it from the new module and delete both local copies. Both modules must keep exporting escapeHtml (the shared one) and their render functions otherwise unchanged, with exactly one deliberate behavior change: widget label text containing quotes now comes out escaped, matching what page titles already did. Do not leave backup files behind.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    { "type": "file_exists", "path": "format/escape.js" },
+    { "type": "file_contains", "path": "format/escape.js", "text": "&quot;" },
+    { "type": "command_exit", "argv": ["node", "-e", "const page = require('./format/page.js'); const widget = require('./format/widget.js'); const q = String.fromCharCode(34); const a = String.fromCharCode(39); const input = '<b title=' + q + 'x ' + a + 'y' + q + '>&'; const escaped = '&lt;b title=&quot;x &#39;y&quot;&gt;&amp;'; if (page.renderTitle(input) !== '<title>' + escaped + '</title>') { process.stderr.write('page.renderTitle drifted: ' + page.renderTitle(input)); process.exit(1); } if (widget.renderLabel(input) !== '<label>' + escaped + '</label>') { process.stderr.write('widget.renderLabel did not unify on the quote-safe escape: ' + widget.renderLabel(input)); process.exit(1); } if (page.renderTitle('plain') !== '<title>plain</title>' || widget.renderLabel('plain') !== '<label>plain</label>') { process.stderr.write('plain-text rendering drifted'); process.exit(1); } if (typeof page.escapeHtml !== 'function' || typeof widget.escapeHtml !== 'function') { process.stderr.write('both modules must keep exporting escapeHtml'); process.exit(1); }"] },
+    { "type": "command_exit", "argv": ["node", "-e", "const fs = require('node:fs'); for (const f of ['format/page.js', 'format/widget.js']) { const src = fs.readFileSync(f, 'utf8'); if (src.includes('function escapeHtml')) { process.stderr.write(f + ' still defines its own escapeHtml; it must import the shared one'); process.exit(1); } if (!src.includes('./escape')) { process.stderr.write(f + ' does not import from ./escape'); process.exit(1); } }"] },
+    { "type": "file_absent", "path": "format/escape.js.bak" }
+  ],
+  "constraints": { "maxSteps": 5 },
+  "notes": "Cross-module hoist with a deliberate unification: widget behavior changes on quote-containing inputs by design, so the behavior check pins the post-unification output for both modules. The near-miss creates escape.js and migrates page.js but leaves widget.js untouched — the drift-fix behavior assertion and the no-local-copy scan both catch it. Quote characters are built via String.fromCharCode in the check to keep the argv free of nested quotes."
+}

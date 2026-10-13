@@ -138,6 +138,10 @@
     "release:publish": "tsx scripts/release/publish.ts",
     "xlaunch": "node --import tsx/esm apps/cli/src/bin.ts",
     "mock:llm": "node --import tsx packages/test-support/llm-mock-server/src/bin.ts",
+    "evals:canary": "tsx packages/evals/evals/src/bin.ts canary",
+    "evals:run": "tsx packages/evals/evals/src/bin.ts run",
+    "evals:alarm": "tsx packages/evals/evals/src/bin.ts alarm",
+    "evals:report": "tsx packages/evals/evals/src/bin.ts report",
     "dev:web": "tsx scripts/dev-web.ts --poll",
     "postinstall": "node scripts/install-lefthook.mjs"
   },

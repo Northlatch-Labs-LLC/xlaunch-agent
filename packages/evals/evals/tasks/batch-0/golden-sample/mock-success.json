@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "greeting.js",
+    "content": "module.exports = (name) => `Hello, ${name}!`\n"
+  }
+]

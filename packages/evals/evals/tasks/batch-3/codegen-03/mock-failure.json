@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "test/slugify.test.js",
+    "content": "'use strict'\n\n// Contract suite for slugify.js\nconst assert = require('assert')\nconst slugify = require('../slugify.js')\n\nassert.strictEqual(slugify('Hello World'), 'hello-world')\nassert.strictEqual(slugify('Café au Lait!'), 'cafe-au-lait')\nassert.strictEqual(slugify('  Hello,  World! '), 'hello-world')\nassert.strictEqual(slugify('v2 -- Release Notes'), 'v2-release-notes')\n\nconsole.log('all slugify contract cases passed')\n"
+  }
+]

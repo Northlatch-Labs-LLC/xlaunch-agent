@@ -1,0 +1,38 @@
+{
+  "id": "multi-step-planning-03",
+  "batch": 10,
+  "category": "git-operation",
+  "title": "Commit exactly the two review fixes, leaving the WIP note unstaged",
+  "prompt": "This repo's working tree mixes two kinds of changes. notes/alpha.md and notes/beta.md carry finished review fixes; wip/draft.md is still being written and must not be committed yet. Stage exactly the two finished note files and commit them together as ONE commit whose subject line is exactly:\n\nnotes: apply review fixes to alpha and beta\n\nRequirements: the commit contains only notes/alpha.md and notes/beta.md; wip/draft.md stays modified and unstaged in the working tree; and nothing is left staged after the commit. Do not touch the commit history before HEAD.",
+  "fixturesDir": "fixtures",
+  "checks": [
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const { spawnSync } = require('node:child_process'); const r = spawnSync('git', ['log', '-1', '--format=%s'], { encoding: 'utf8' }); if (r.status !== 0) { process.stderr.write('git log failed: ' + r.stderr); process.exit(1); } const subject = (r.stdout || '').replace(/\\n+$/, ''); if (subject !== 'notes: apply review fixes to alpha and beta') { process.stderr.write('HEAD subject is: ' + JSON.stringify(subject)); process.exit(1); }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const { spawnSync } = require('node:child_process'); const r = spawnSync('git', ['show', '--name-only', '--format='], { encoding: 'utf8' }); if (r.status !== 0) { process.stderr.write('git show failed: ' + r.stderr); process.exit(1); } const files = (r.stdout || '').split('\\n').map(s => s.trim()).filter(Boolean); const want = ['notes/alpha.md', 'notes/beta.md']; if (files.length !== want.length || !want.every(w => files.includes(w))) { process.stderr.write('HEAD commit touched: ' + files.join(', ')); process.exit(1); }"
+      ]
+    },
+    {
+      "type": "command_exit",
+      "argv": [
+        "node",
+        "-e",
+        "const { spawnSync } = require('node:child_process'); const st = spawnSync('git', ['status', '--porcelain'], { encoding: 'utf8' }); const cached = spawnSync('git', ['diff', '--cached', '--name-only'], { encoding: 'utf8' }); if (st.status !== 0 || cached.status !== 0) { process.exit(1); } const lines = (st.stdout || '').split('\\n').filter(Boolean); const draftStillUnstaged = lines.some(l => l.trim() === 'M wip/draft.md'); const notesLeftover = lines.filter(l => l.includes('notes/')); const staged = (cached.stdout || '').split('\\n').filter(Boolean); if (!draftStillUnstaged || notesLeftover.length > 0 || staged.length > 0) { process.stderr.write('porcelain: ' + lines.join(' | ') + '; staged: ' + staged.join(', ')); process.exit(1); }"
+      ]
+    }
+  ],
+  "constraints": {
+    "maxSteps": 8
+  },
+  "notes": "Batch 10's theme is multi-step planning; the manifest category must come from the catalog vocabulary in src/catalog.ts (nearest fit here: git-operation), so the theme is carried by the task id. The fixtures ship a committed git repo (as .git-seed/, restored to .git by workspace materialization — git cannot track a literal .git directory) with three dirty files, so the plan is selective staging (two of three), a pinned-identity commit with an exact subject, and leaving the third file dirty. The near-miss stages everything with `git add -A` (the classic over-staging miss) — it fails the HEAD file-list check and the working-tree-state check. Checks only read committed subjects, path lists, and porcelain output — never hashes or timestamps — so they stay deterministic; the mock commit pins user identity, gpgsign, and hooksPath so it replays identically on any host git config."
+}

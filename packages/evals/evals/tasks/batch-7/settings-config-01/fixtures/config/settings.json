@@ -1,0 +1,5 @@
+{
+  "serviceName": "gateway",
+  "logLevel": "trace",
+  "port": 8080
+}

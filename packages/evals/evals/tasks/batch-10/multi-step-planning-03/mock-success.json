@@ -1,0 +1,10 @@
+[
+  {
+    "type": "command",
+    "argv": ["git", "add", "notes/alpha.md", "notes/beta.md"]
+  },
+  {
+    "type": "command",
+    "argv": ["git", "-c", "user.name=Eval Bot", "-c", "user.email=evals@example.invalid", "-c", "commit.gpgsign=false", "-c", "core.hooksPath=.evals-no-hooks", "commit", "-m", "notes: apply review fixes to alpha and beta"]
+  }
+]
