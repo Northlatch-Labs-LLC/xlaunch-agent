@@ -12,6 +12,7 @@ import {
   taskkillProcessTree,
   validateSubprocessSpec,
 } from '../src/spawn.ts'
+import { TASKKILL_TIMEOUT_MS } from '../src/windows-inspector.ts'
 import type { SubprocessHandle, SubprocessOutputReader } from '@xlaunch/subprocess'
 import { MAX_TIMER_DELAY_MS } from '@xlaunch/timeout'
 import { waitWithAbort } from '../src/managed-owner.ts'
@@ -1004,8 +1005,22 @@ describe('coverage seams', () => {
     expect(taskkill).toHaveBeenLastCalledWith(
       'taskkill',
       ['/PID', '77', '/T', '/F'],
-      { stdio: 'ignore', windowsHide: true },
+      { stdio: 'ignore', windowsHide: true, timeout: TASKKILL_TIMEOUT_MS },
     )
+  })
+
+  it('bounds every taskkill invocation so a wedged helper cannot hang teardown', () => {
+    // Regression: taskkillProcessTree used to pass no timeout, so a wedged
+    // taskkill binary blocked the event loop indefinitely during teardown.
+    // The constant assertion also fails if the export disappears (vitest's
+    // SSR transform yields undefined for a missing named export, which would
+    // otherwise make undefined-to-be-undefined pass).
+    expect(TASKKILL_TIMEOUT_MS).toBeGreaterThan(0)
+    const taskkill = vi.mocked(nodeSpawnSync)
+    taskkill.mockReturnValueOnce({} as never)
+    taskkillProcessTree(1234)
+    const options = taskkill.mock.calls[0]?.[2] as { timeout?: number } | undefined
+    expect(options?.timeout).toBe(TASKKILL_TIMEOUT_MS)
   })
 
   it('taskkillProcessTree ignores unpublished or non-positive pids and contains a missing binary', () => {

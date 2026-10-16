@@ -28,6 +28,7 @@ import type {
 import type { BoundProcessOwner, ManagedProcessLaunch } from './managed-owner.ts'
 import { waitWithAbort } from './managed-owner.ts'
 import { linuxProcessGroupHasLiveMembers } from './process-inspector.ts'
+import { TASKKILL_TIMEOUT_MS } from './windows-inspector.ts'
 
 type SpawnProcess = (
   program: string,
@@ -313,10 +314,12 @@ export function taskkillProcessTree(pid: number | undefined): void {
   if (pid === undefined || pid <= 0) return
   // Outcome deliberately unchecked: an already-absent tree (status 128), exit
   // races, and a missing taskkill binary (spawnSync reports, never throws) are
-  // as tolerable here as ESRCH is for a POSIX group signal.
+  // as tolerable here as ESRCH is for a POSIX group signal — including a
+  // timeout kill at TASKKILL_TIMEOUT_MS.
   spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
     stdio: 'ignore',
     windowsHide: true,
+    timeout: TASKKILL_TIMEOUT_MS,
   })
 }
 
