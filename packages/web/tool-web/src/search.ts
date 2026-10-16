@@ -10,7 +10,8 @@ import { defineTool } from '@xlaunch/tools'
 import type { GenericCallView, ToolResult, WebSearchResultView, WebSource } from '@xlaunch/tools'
 import type { JsonValue } from '@xlaunch/util-values'
 import type { WebSearchResult, WebSearchSource } from '@xlaunch/web'
-import { EXTERNAL_WEB_CONTENT_NOTICE } from './trust.ts'
+import type { WebTrustService } from '@xlaunch/web-trust'
+import { hasNeutralizedMarker, trustHeader } from './trust.ts'
 
 /**
  * Default upper bound on returned sources (the `searchMaxResults` config).
@@ -71,7 +72,9 @@ function sourceLabel(url: string, title: string | undefined): string {
  *   truncated, and a standing cite-your-sources instruction.
  */
 export function formatSearchOutput(result: WebSearchResult): string {
-  const parts: string[] = [EXTERNAL_WEB_CONTENT_NOTICE]
+  const neutralized = (result.content !== undefined && hasNeutralizedMarker(result.content))
+    || result.sources.some(source => source.snippet !== undefined && hasNeutralizedMarker(source.snippet))
+  const parts: string[] = [trustHeader(neutralized)]
   if (result.content !== undefined && result.content.length > 0) parts.push(result.content)
 
   if (result.sources.length > 0) {
@@ -304,6 +307,9 @@ function mergeSearchResults(
  *   `ToolDefinition.timeoutMs` for `@xlaunch/tool-call-timeout-policy` to enforce.
  * @param fetchEnabled - whether the same composition exposes `web_fetch`, which
  *   controls whether search guidance may recommend that follow-up tool.
+ * @param trustGuard - the optional `webTrust` service; when present, provider
+ *   answers and source snippets are neutralized at execute time, before the
+ *   result is returned or persisted.
  */
 export function applyWebSearchTool(
   ctx: Context,
@@ -311,6 +317,7 @@ export function applyWebSearchTool(
   maxQueries: number,
   timeoutMs: number,
   fetchEnabled: boolean,
+  trustGuard: WebTrustService | undefined,
 ): void {
   ctx.systemPrompt.section({
     name: 'tool:web_search',
@@ -363,9 +370,17 @@ export function applyWebSearchTool(
     async execute(args, exec) {
       const queries = parseSearchArgs(args, maxQueries)
       const result = await runSearchQueries(ctx, queries, maxResults, exec.signal)
+      const content = result.content !== undefined
+        ? trustGuard?.neutralize(result.content).text ?? result.content
+        : undefined
+      const sources = result.sources.map((source) => {
+        if (source.snippet === undefined) return source
+        const snippet = trustGuard?.neutralize(source.snippet).text ?? source.snippet
+        return snippet === source.snippet ? source : { ...source, snippet }
+      })
       return {
-        ...result.content !== undefined ? { content: result.content } : {},
-        sources: result.sources.map(projectSource),
+        ...content !== undefined ? { content } : {},
+        sources: sources.map(projectSource),
         truncated: result.truncated,
       }
     },

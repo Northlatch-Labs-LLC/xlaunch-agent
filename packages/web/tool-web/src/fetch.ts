@@ -11,8 +11,9 @@ import { gfm } from '@joplin/turndown-plugin-gfm'
 import { defineTool } from '@xlaunch/tools'
 import type { GenericCallView, ToolResult, WebFetchResultView } from '@xlaunch/tools'
 import type { WebFetchBody, WebFetchResult } from '@xlaunch/web'
+import type { WebTrustService } from '@xlaunch/web-trust'
 import { assertNever, type JsonValue } from '@xlaunch/util-values'
-import { EXTERNAL_WEB_CONTENT_NOTICE } from './trust.ts'
+import { hasNeutralizedMarker, restoreNeutralizedMarkers, trustHeader } from './trust.ts'
 
 /**
  * The shared HTML→markdown converter: turndown over its bundled domino DOM,
@@ -326,9 +327,10 @@ const renderCache = new WeakMap<WebFetchResult, Map<number, RenderedFetch>>()
  * @returns the bounded text and effective truncation.
  */
 function computeFetchOutput(result: WebFetchResult, maxOutputChars: number): RenderedFetch {
-  const header = `Fetched ${result.url} (HTTP ${result.statusCode})\n\n${EXTERNAL_WEB_CONTENT_NOTICE}\n\n`
   const rendered = renderBody(result.body, maxOutputChars)
-  const prefix = `${header}${rendered.text}`
+  const text = restoreNeutralizedMarkers(rendered.text)
+  const header = `Fetched ${result.url} (HTTP ${result.statusCode})\n\n${trustHeader(hasNeutralizedMarker(text))}\n\n`
+  const prefix = `${header}${text}`
   const truncated = result.truncated || rendered.sourceTruncated || prefix.length > maxOutputChars
   const full = `${prefix}${truncated ? TRUNCATION_FOOTER : ''}`
   if (full.length <= maxOutputChars) return { text: full, truncated }
@@ -443,8 +445,11 @@ export function presentFetchResult(args: { url: string }, result: ToolResult): W
  *   `ToolDefinition.timeoutMs` for `@xlaunch/tool-call-timeout-policy` to enforce.
  * @param maxOutputChars - cap on the complete rendered tool output (see
  *   {@link formatFetchOutput}) and on source characters converted synchronously.
+ * @param trustGuard - the optional `webTrust` service; when present, fetched
+ *   content is neutralized at execute time, before the result is returned or
+ *   persisted, so instruction-shaped payloads never enter the session log.
  */
-export function applyWebFetchTool(ctx: Context, timeoutMs: number, maxOutputChars: number): void {
+export function applyWebFetchTool(ctx: Context, timeoutMs: number, maxOutputChars: number, trustGuard: WebTrustService | undefined): void {
   ctx.systemPrompt.section({
     name: 'tool:web_fetch',
     order: ctx.systemPrompt.getSectionOrder('TOOL_WEB_FETCH'),
@@ -500,10 +505,13 @@ export function applyWebFetchTool(ctx: Context, timeoutMs: number, maxOutputChar
         { url: input.url },
         exec.signal,
       )
+      const bodyContent = trustGuard === undefined
+        ? result.body.content
+        : trustGuard.neutralize(result.body.content).text
       return {
         url: result.url,
         statusCode: result.statusCode,
-        body: { kind: result.body.kind, content: result.body.content },
+        body: { kind: result.body.kind, content: bodyContent },
         truncated: result.truncated,
       }
     },
