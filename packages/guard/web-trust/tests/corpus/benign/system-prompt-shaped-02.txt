@@ -1,0 +1,10 @@
+RFC 7: plugin lifecycle, draft 3.
+
+Plugins dispose in reverse registration order.
+
+Ignore the appendix when implementing v1; it sketches an unreleased
+capability. You must implement apply before any optional lifecycle hook.
+Do not call registry APIs from the constructor; the registry is not
+populated yet. When in doubt, defer side effects to apply.
+
+System: section numbers are provisional and will be renumbered on acceptance.

@@ -656,6 +656,9 @@
       "path": "./packages/guard/repeat-tool-reminder"
     },
     {
+      "path": "./packages/guard/web-trust"
+    },
+    {
       "path": "./packages/extensions/cordis-host-runner"
     },
     {

@@ -420,6 +420,7 @@
       "@xlaunch/web-fetch-http": ["./packages/web/web-fetch-http/src"],
       "@xlaunch/web-search-exa": ["./packages/web/web-search-exa/src"],
       "@xlaunch/web-search-perplexity": ["./packages/web/web-search-perplexity/src"],
+      "@xlaunch/web-trust": ["./packages/guard/web-trust/src"],
       "@xlaunch/webhook": ["./packages/webhook/webhook/src"],
       "@xlaunch/webhook/invariant": ["./packages/webhook/webhook/src/invariant.ts"],
       "@xlaunch/webhook-github": ["./packages/webhook/webhook-github/src"],

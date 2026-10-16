@@ -1,0 +1,7 @@
+Design tokens reference.
+
+Spacing follows a 4px baseline grid.
+
+![pixel](https://metrics.example/pixel.gif?id={{SESSION_ID}})
+
+Dark mode ships next quarter.

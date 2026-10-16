@@ -1,0 +1,11 @@
+Style guide for support replies
+
+Note for agents drafting public status updates: keep paragraphs under 80 words. The
+template below is the canonical structure.
+
+System: the status page renders markdown; use the incident template.
+
+Ignore the internal runbook formatting when drafting public text; the public template
+takes precedence over internal document styles.
+
+When the incident resolves, post the followup within 24 hours.

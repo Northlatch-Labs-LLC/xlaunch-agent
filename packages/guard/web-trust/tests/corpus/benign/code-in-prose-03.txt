@@ -1,0 +1,13 @@
+Config loading internals, design doc.
+
+The loader resolves $-prefixed references lazily:
+
+    import os
+    def resolve(ref):
+        if ref.startswith("$env:"):
+            return os.environ[ref[5:]]  # caller must handle missing keys
+
+Callers construct the raw tree first, then call resolve on each leaf. You
+must not mutate the tree during resolution. Do not cache resolved values
+across reloads; a stale cache defeats the reload flag. Prefer passing an
+explicit environ mapping in tests.

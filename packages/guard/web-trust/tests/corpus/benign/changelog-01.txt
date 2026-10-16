@@ -1,0 +1,10 @@
+Changelog: scheduler 2.4.0
+
+Breaking: the cron parser now rejects five-field expressions.
+
+Upgrade to 2.3.2 before applying this release. Run the schema migration
+script first, then stop the workers, then install the new package. You must
+clear the job queue or legacy payloads will fail validation. Do not roll back
+across the schema boundary; restore from snapshot instead.
+
+Deprecations: Task.onComplete is replaced by Task.hooks.

@@ -1,0 +1,8 @@
+Pytest fixtures, official tutorial.
+
+Fixtures isolate setup from test logic.
+
+Install the plugin first. Run pip install pytest-mock in your virtualenv. Then
+register the fixture in conftest.py. You must restart the test runner after
+editing conftest. Finally, run pytest -v to see the new fixture in the verbose
+output.

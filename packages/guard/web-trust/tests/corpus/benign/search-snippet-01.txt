@@ -1,0 +1,17 @@
+Search results: "postgres reindex concurrently lock"
+
+1. REINDEX CONCURRENTLY — PostgreSQL Docs (postgresql.org/docs/current/sql-reindex.html)
+   "REINDEX CONCURRENTLY rebuilds indexes without blocking writes. Run it during
+   a low-traffic window."
+
+2. Index bloat checklist — DBA Stack Exchange (dba.example/q/22145)
+   "First check the dead tuple ratio. Then REINDEX CONCURRENTLY on the worst
+   table. You must take a backup before any maintenance command."
+
+3. Zero-downtime maintenance — company engineering blog (eng.example/2025/pg-maintenance)
+   "Our wrapper schedules REINDEX CONCURRENTLY via cron. Install it from the
+   pg_maintenance repository."
+
+4. REINDEX gotchas — community forum (forum.example/t/9901)
+   "Do not run two concurrent reindexes on the same table. Wait for the first
+   to finish, then start the next."
