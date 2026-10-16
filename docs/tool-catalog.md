@@ -1797,13 +1797,24 @@ todo_write is session-owned state; UIs render the latest todo/write event as a c
 
 Run a JavaScript workflow script that orchestrates subagents at scale. Use this for work that fans out across many independent pieces — an audit over many files, a migration, multi-angle research, adversarial verification of findings — where you write the orchestration as a script instead of delegating turn by turn.
 
-The workflow's identity rides the `meta` parameter as JSON: required `name` (short kebab-case) and `description` strings, optional `whenToUse` string and `phases` array (`{title, detail?, provider?, model?}`). The `script` parameter is the plain JavaScript body ONLY (NOT TypeScript, and NO `export const meta` statement — meta is a parameter, not code), running with top-level await; end with `return <value>` — the value must be JSON-serializable and is this tool's result.
+The workflow's identity rides the `meta` parameter as JSON: required `name` (short kebab-case) and `description` strings, optional `whenToUse` string and `phases` array (`{title, detail?, provider?, model?}`). The `script` parameter is the plain JavaScript body ONLY (NOT TypeScript, and NO `export const meta` statement — meta is a parameter, not code), running with top-level await; write it directly as top-level code (no `main()` wrapper or `.catch()` boot) and end with `return <value>` — the value must be JSON-serializable and is this tool's result.
 
-Script-body hooks:
-- `agent(prompt, opts?): Promise<any>` — run one subagent to completion. Without `opts.schema` it resolves to the child's final text; with `opts.schema` (an object-rooted JSON Schema using ONLY type/properties/required/additionalProperties/items/enum/const/oneOf — no pattern/format/numeric bounds) it resolves to the validated object. Resolves `null` when the child fails (filter with `.filter(Boolean)`). Other opts: `label` (display), `phase` (progress group), and independent `provider`/`model` LLM target overrides (either may be provided alone). Anything else (`effort`/`isolation`/`agentType`) is rejected loudly.
+Script-body hooks (all provided as globals — there is no `require()`/`import`, and `console.log/warn/error` narrate through the log):
+- `agent(prompt, opts?): Promise<any>` — run one subagent to completion. The prompt goes first (or as `opts.prompt`, with a short leading title becoming the label). Without `opts.schema` it resolves to the child's final text; with `opts.schema` (an object-rooted JSON Schema using ONLY type/properties/required/additionalProperties/items/enum/const/oneOf — no pattern/format/numeric bounds) it resolves to the validated object. Resolves `null` when the child fails (filter with `.filter(Boolean)`). Other opts: `label` (display), `phase` (progress group), `reasoning_effort` (the target model's reasoning-effort id, e.g. `'high'` — validated by the model's adapter, and a wrong id fails that child to `null`), independent `provider`/`model` LLM target overrides (either may be provided alone), `tools` (deploy exactly these tools to the child: an array of tool names as an allow-list, or `{ allow?, deny? }` name arrays — a scoped child cannot see or call anything outside the scope), `skills` (the same shape over the skill catalog: restricted skills leave the child's catalog and loader), and `instructions` (a string of role instructions installed as the child's persona, shadowing the deployment persona for this child alone). Anything else (`effort`/`isolation`/`agentType`) is rejected loudly.
 - `pipeline(items, ...stages): Promise<any[]>` — run each item through the stages independently with NO barrier between stages (prefer this for multi-stage work). Each stage receives `(prev, item, index)`. An ordinary stage throw drops that ITEM to `null` and skips its remaining stages.
-- `parallel(thunks): Promise<any[]>` — run zero-argument functions concurrently and await ALL of them (a barrier; use only when a stage genuinely needs every prior result together). A throwing thunk resolves to `null`.
+- `parallel(items): Promise<any[]>` — run work concurrently and await ALL of them (a barrier; use only when a stage genuinely needs every prior result together). Items are already-started promises — `parallel([agent(…), agent(…)])` — or zero-argument functions for deferred start. A failed item resolves to `null`.
 - `phase(title)` — start a progress phase; `log(message)` — narrate progress; `args` — the tool call's `args` input, verbatim.
+
+A body reads as plain top-level code:
+
+```
+phase('Scan')
+const findings = await parallel([
+  agent('Audit the auth flow for missing rate limits', { label: 'auth' }),
+  agent('Audit the payment webhook for replay risks', { label: 'payments' }),
+])
+return { findings: findings.filter(Boolean) }
+```
 
 Misused hooks (bad arguments, unknown options, unsupported schemas, tripped caps) throw errors that ALWAYS kill the script — they never dissolve into a per-item `null`.
 

@@ -881,7 +881,7 @@ export type GatewayProtocol = typeof PROTOCOLS[number]
 
 Depends on: [`RetryPolicyConfig`](../packages/llm/llm/src/index.ts)
 
-Source: [`packages/llm/llm-gateway/src/config.ts:151`](../packages/llm/llm-gateway/src/config.ts)
+Source: [`packages/llm/llm-gateway/src/config.ts:205`](../packages/llm/llm-gateway/src/config.ts)
 
 <a id="xlaunchllm-replay"></a>
 
@@ -2880,6 +2880,8 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 - `@xlaunch/client-web` ([`packages/client/web/src/index.ts`](../packages/client/web/src/index.ts))
 - `@xlaunch/cmdline` ([`packages/boot/cmdline/src/index.ts`](../packages/boot/cmdline/src/index.ts))
 - `@xlaunch/deque` ([`packages/util/deque/src/index.ts`](../packages/util/deque/src/index.ts))
+- `@xlaunch/durable` ([`packages/durable/durable/src/index.ts`](../packages/durable/durable/src/index.ts))
+- `@xlaunch/evals` ([`packages/evals/evals/src/index.ts`](../packages/evals/evals/src/index.ts))
 - `@xlaunch/home-paths` ([`packages/util/home-paths/src/index.ts`](../packages/util/home-paths/src/index.ts))
 - `@xlaunch/hook-protocol` ([`packages/hooks/hook-protocol/src/index.ts`](../packages/hooks/hook-protocol/src/index.ts))
 - `@xlaunch/http-proxy` ([`packages/util/http-proxy/src/index.ts`](../packages/util/http-proxy/src/index.ts))

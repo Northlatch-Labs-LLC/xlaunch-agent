@@ -28,6 +28,7 @@ interface SubagentCapabilities {
   readonly depthLimit: boolean
   readonly toolFilter: boolean
   readonly persona: boolean
+  readonly skillFilter: boolean
 }
 ```
 
@@ -99,6 +100,15 @@ interface SubagentStartRequest {
    * persona (strict `{{…}}` interpolation against the registered variables).
    */
   readonly persona?: string
+  /**
+   * Optional per-child skill scoping. Requires {@link SubagentCapabilities.skillFilter};
+   * rejected at start otherwise. In-process backends install it as a scoped
+   * `skills.restrict()` in the child's creation window: restricted skills leave
+   * BOTH the child's model-facing catalog and its loader, while the parent's own
+   * catalog keeps them. Intersects with any restriction the child's preset
+   * already carries, so delegation can only narrow.
+   */
+  readonly skillFilter?: SkillRestriction
 }
 ```
 
