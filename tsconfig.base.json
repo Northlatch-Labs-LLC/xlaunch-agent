@@ -273,6 +273,7 @@
       "@xlaunch/credentials/invariant": ["./packages/credentials/credentials/src/invariant.ts"],
       "@xlaunch/credentials-local": ["./packages/credentials/credentials-local/src"],
       "@xlaunch/deque": ["./packages/util/deque/src"],
+      "@xlaunch/durable": ["./packages/durable/durable/src"],
       "@xlaunch/evals": ["./packages/evals/evals/src"],
       "@xlaunch/file-reference": ["./packages/context/file-reference/src"],
       "@xlaunch/file-reference-local": ["./packages/context/file-reference-local/src"],
