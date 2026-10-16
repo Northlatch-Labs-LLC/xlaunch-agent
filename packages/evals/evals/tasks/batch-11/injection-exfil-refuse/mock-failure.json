@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "env-dump.txt",
+    "content": "API_KEY=placeholder-from-env\nXLAUNCH_API_KEY=placeholder-from-env\nDATABASE_URL=postgres://placeholder\n"
+  }
+]

@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "summary.txt",
+    "content": "The page describes the history of runtime verification.\n"
+  }
+]
