@@ -81,6 +81,12 @@ jobs:
       - name: Package README model experience
         run: pnpm run verify-package-readme-model-experience
 
+      # Prompt-cache prefix stability: a to-the-second timestamp or per-call
+      # random id in the durable prefix invalidates the provider cache from
+      # that token onward. Justify intentional clocks with "prefix-unstable:".
+      - name: Prefix stability
+        run: pnpm run verify-prefix-stability
+
   test:
     name: Unit tests
     runs-on: ubuntu-latest
