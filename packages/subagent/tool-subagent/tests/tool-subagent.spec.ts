@@ -365,7 +365,7 @@ describe('xlaunch-tool-subagent', () => {
 
     const assembly = await ctx.systemPrompt.assemble()
     const timing = assembly.sections.find(section => section.name === 'tool:subagent:delegation-timing')
-    const rendered = (timing?.text ?? '') as string
+    const rendered = timing?.text ?? ''
     // Pinned model-visible contract: hand off first, delegate verification,
     // scale effort to complexity.
     expect(rendered).toContain('Delegate early, not late')
