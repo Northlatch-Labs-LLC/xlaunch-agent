@@ -26,6 +26,5 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "MIT",
-  "author": "Northlatch Labs LLC",
-  "private": true
+  "author": "Northlatch Labs LLC"
 }
