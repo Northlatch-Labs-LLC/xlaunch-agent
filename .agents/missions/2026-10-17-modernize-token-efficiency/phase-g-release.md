@@ -26,3 +26,11 @@ Northlatch-Labs-LLC/xlaunch-agent + this workflow (docs/release-trusted-publishi
 operator from their own terminal (`+ @xlaunch/harness@0.3.0-beta.3`, "--tag next and public
 access"). Not mine, not CI's. Same for the 12 granular packages that landed in their loop run
 (brand → agent). My earlier summaries undersold who did this work.
+
+## Distribution decision (operator, 2026-10-17) — FINAL
+npm distribution is the single bundle `@xlaunch/harness` (one vendored tarball, one install).
+The 247-package granular publication is NOT pursued — bulk publication risks npm's spam
+filtering and the operator rejected it. The 12 granular packages the operator published in
+their test loop (@xlaunch/brand .. @xlaunch/agent @0.3.0-beta.3) are to be unpublished so the
+registry carries exactly one beta.3 story: @xlaunch/harness. Future sessions: do not
+re-suggest granular publication; it is operator-initiated only.
