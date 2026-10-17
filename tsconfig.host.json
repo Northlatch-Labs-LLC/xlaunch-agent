@@ -665,6 +665,12 @@
       "path": "./packages/llm/command-cost"
     },
     {
+      "path": "./packages/memory/memory"
+    },
+    {
+      "path": "./packages/memory/tool-memory"
+    },
+    {
       "path": "./packages/extensions/cordis-host-runner"
     },
     {

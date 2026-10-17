@@ -596,6 +596,22 @@ export function apply(ctx: Context, config: Config): void {
           : `Use ${toolName} in the background by default. Start independent delegations together in one assistant message and continue useful work while they run. Set \`run_in_background: false\` only when your next action depends on that subagent's result. When a background run settles, the runtime sends you a notice containing its outcome and any final assistant message.`,
       })
     }
+    // Delegation timing is the measured cost lever: leads that hand off first
+    // spend fewer turns and fewer cumulative input tokens than leads that
+    // explore first and delegate late (same delegation count either way).
+    // Registered for every tool mount — one-shot and continuable alike — and
+    // owned by this plugin fiber like the tool itself.
+    runtimeCtx.systemPrompt.section({
+      name: `tool:${toolName}:delegation-timing`,
+      order: runtimeCtx.systemPrompt.getSectionOrder('TOOL_SUBAGENT_DELEGATION_TIMING'),
+      text: context => mounted === undefined || runtimeCtx.tools.get(toolName, context.scope) === undefined
+        ? ''
+        : [
+          'Delegate early, not late: hand the subagent its full task as your FIRST action when the work is self-contained (implement, refactor, scaffold, run a test suite) and keep only planning, review, and integration decisions for yourself. Late delegation after you have already explored or edited is the expensive pattern: it duplicates work in your context and the subagent\'s.',
+          'Delegate the verification run, not the code: a subagent executing the tests and reporting results costs far less than you reading every output line yourself.',
+          'Scale effort to complexity: one subagent with a few tool calls for a focused task; several subagents for genuinely independent parallel work; do not spawn subagents for single lookups or trivial reads.',
+        ].join('\n'),
+    })
   }
 
   if (config.modelSelectionSettings !== true) {

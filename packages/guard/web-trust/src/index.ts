@@ -273,6 +273,11 @@ export class WebTrust extends Service implements WebTrustService {
     ])
   }
 
+  /**
+   * Analyze untrusted text for injection-shaped content without rewriting it.
+   * @param input - the raw text to scan.
+   * @returns every finding, one per matched span, deduped globally.
+   */
   analyze(input: string): TrustFinding[] {
     const { text, map } = normalize(input)
     const enabled = (family: TrustFamily) => this.families.has(family)
@@ -350,6 +355,12 @@ export class WebTrust extends Service implements WebTrustService {
     return findings
   }
 
+  /**
+   * Rewrite injection-shaped spans into inert bracketed markers, preserving
+   * length and surrounding layout so offsets computed on the raw text hold.
+   * @param input - the raw text to neutralize.
+   * @returns the neutralized text with its findings, identity when nothing matched.
+   */
   neutralize(input: string): NeutralizeResult {
     const findings = this.analyze(input)
     if (findings.length === 0) return { text: input, findings }

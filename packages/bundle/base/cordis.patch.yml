@@ -270,6 +270,15 @@
     - id: tool-skill
       name: '@xlaunch/tool-skill'
 
+    # Persistent workspace memory: byte-budgeted markdown memory directory with
+    # a durable one-time catalog and a model-facing list/read/write tool.
+    # Anchored to the session cwd, so memory follows the project, not the user.
+    - id: memory
+      name: '@xlaunch/memory'
+
+    - id: tool-memory
+      name: '@xlaunch/tool-memory'
+
     - id: commands
       name: '@xlaunch/commands'
 

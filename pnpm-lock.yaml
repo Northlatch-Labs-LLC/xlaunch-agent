@@ -1229,6 +1229,9 @@ importers:
       '@xlaunch/mcp-servers':
         specifier: workspace:^
         version: link:../../mcp/mcp-servers
+      '@xlaunch/memory':
+        specifier: workspace:^
+        version: link:../../memory/memory
       '@xlaunch/permission-presets':
         specifier: workspace:^
         version: link:../../interaction/permission-presets
@@ -1340,6 +1343,9 @@ importers:
       '@xlaunch/tool-jobs':
         specifier: workspace:^
         version: link:../../jobs/tool-jobs
+      '@xlaunch/tool-memory':
+        specifier: workspace:^
+        version: link:../../memory/tool-memory
       '@xlaunch/tool-pwsh':
         specifier: workspace:^
         version: link:../../shell/tool-pwsh
@@ -6482,6 +6488,38 @@ importers:
       '@xlaunch/tools':
         specifier: workspace:^
         version: link:../../core/tools
+
+  packages/memory/memory:
+    dependencies:
+      '@xlaunch/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@xlaunch/session':
+        specifier: workspace:^
+        version: link:../../core/session
+
+  packages/memory/tool-memory:
+    dependencies:
+      '@xlaunch/llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@xlaunch/tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+    devDependencies:
+      '@xlaunch/agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@xlaunch/memory':
+        specifier: workspace:^
+        version: link:../memory
 
   packages/plan/plan-mode:
     dependencies:
