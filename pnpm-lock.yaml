@@ -1175,6 +1175,9 @@ importers:
       '@xlaunch/command-compact':
         specifier: workspace:^
         version: link:../../compaction/command-compact
+      '@xlaunch/command-cost':
+        specifier: workspace:^
+        version: link:../../llm/command-cost
       '@xlaunch/command-goal':
         specifier: workspace:^
         version: link:../../goal/command-goal
@@ -1283,6 +1286,9 @@ importers:
       '@xlaunch/skill-filesystem':
         specifier: workspace:^
         version: link:../../skill/skill-filesystem
+      '@xlaunch/spend-guard':
+        specifier: workspace:^
+        version: link:../../guard/spend-guard
       '@xlaunch/spill-local':
         specifier: workspace:^
         version: link:../../spill/spill-local
@@ -1382,6 +1388,9 @@ importers:
       '@xlaunch/web-search-exa':
         specifier: workspace:^
         version: link:../../web/web-search-exa
+      '@xlaunch/web-trust':
+        specifier: workspace:^
+        version: link:../../guard/web-trust
       '@xlaunch/workflow-worker-thread':
         specifier: workspace:^
         version: link:../../workflow/workflow-worker-thread

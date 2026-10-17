@@ -159,6 +159,8 @@ export interface GatewayRouteInput {
   models?: GatewayModelProfile[]
   /** Retry policy this route owns; the registry captures it at registration. */
   retryPolicy?: RetryPolicyConfig
+  /** Prompt-cache breakpoint policy for protocols that take explicit markers. */
+  cachePolicy?: 'auto' | 'off'
 }
 
 /** One route after its defaults are applied. */
@@ -179,6 +181,8 @@ export interface ResolvedGatewayRoute {
   models: GatewayModelProfile[]
   /** Retry policy this route owns; the registry captures it at registration. */
   retryPolicy: RetryPolicyConfig
+  /** Prompt-cache breakpoint policy; protocols without explicit markers ignore it. */
+  cachePolicy: 'auto' | 'off'
 }
 
 /** What a settings document or a caller may write; every field is optional. */
@@ -197,6 +201,8 @@ export interface GatewayConfigInput {
   models?: GatewayModelProfile[]
   /** Retry policy this route owns; the registry captures it at registration. */
   retryPolicy?: RetryPolicyConfig
+  /** Prompt-cache breakpoint policy carried by the shipped route. */
+  cachePolicy?: 'auto' | 'off'
   /** Routes declared by hand, keyed by route id. */
   providers?: Record<string, GatewayRouteInput>
 }
@@ -217,6 +223,8 @@ export interface ResolvedGatewayConfig {
   models: GatewayModelProfile[]
   /** Retry policy this route owns; the registry captures it at registration. */
   retryPolicy: RetryPolicyConfig
+  /** Prompt-cache breakpoint policy carried by the shipped route. */
+  cachePolicy: 'auto' | 'off'
   /** Routes declared by hand, keyed by route id. */
   providers: Record<string, ResolvedGatewayRoute>
 }
@@ -246,6 +254,7 @@ const routeProfile: z<GatewayRouteInput, ResolvedGatewayRoute> = z.object({
   displayName: z.string(),
   headers: z.dict(z.string()).default({}),
   timeoutMs: z.number().step(1).min(1).default(DEFAULT_TIMEOUT_MS),
+  cachePolicy: z.union(['auto', 'off']).default('auto'),
   models: z.array(modelProfile).default([]),
   retryPolicy: RetryPolicySchema,
 })
@@ -262,6 +271,7 @@ export const Config: z<GatewayConfigInput, ResolvedGatewayConfig> = z.object({
     { id: 'fusion', name: 'Fusion' },
   ]),
   retryPolicy: RetryPolicySchema,
+  cachePolicy: z.union(['auto', 'off']).default('auto'),
   providers: z.dict(routeProfile).default({}),
 })
 
@@ -281,6 +291,7 @@ export function gatewayRoute(config: ResolvedGatewayConfig): ResolvedGatewayRout
     timeoutMs: config.timeoutMs,
     models: config.models,
     retryPolicy: config.retryPolicy,
+    cachePolicy: config.cachePolicy,
   }
 }
 
