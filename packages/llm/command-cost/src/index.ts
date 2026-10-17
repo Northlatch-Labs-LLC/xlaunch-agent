@@ -9,6 +9,7 @@
 import type { CommandInvocation, CommandResult } from '@xlaunch/commands'
 import type { Context } from '@xlaunch/cordis'
 import type { SessionProjectionRegistry } from '@xlaunch/session-projection'
+import { cacheHitRatio } from '@xlaunch/token-meter'
 import type { TokenUsageProjection } from '@xlaunch/token-meter'
 
 declare module '@xlaunch/cordis' {
@@ -21,6 +22,11 @@ export const name = 'command-cost'
 
 /** Service dependencies: the command registry and the projection registry. */
 export const inject = ['commands', 'sessionProjections'] as const
+
+/** Render the hit ratio; undefined means no input was consumed yet. */
+function renderHitRatio(ratio: number | undefined): string {
+  return ratio === undefined ? 'n/a (no input yet)' : `${(ratio * 100).toFixed(1)}% of input served from cache`
+}
 
 /**
  * Render one usage bucket set as the model- and human-facing report lines.
@@ -37,6 +43,7 @@ export function renderCostReport(totals: TokenUsageProjection): string {
     `- billable (input + output): ${String(billable)}`,
     `- cache reads: ${String(totals.cacheReadTokens)} (priced far below input; free context reuse)`,
     `- cache writes: ${String(totals.cacheWriteTokens)}`,
+    `- cache hit ratio: ${renderHitRatio(cacheHitRatio(totals))}`,
   ]
   return lines.join('\n')
 }

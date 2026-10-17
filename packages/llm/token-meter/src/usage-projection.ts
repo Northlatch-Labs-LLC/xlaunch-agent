@@ -216,3 +216,18 @@ export const contextPressureProjectionDefinition = {
     }),
   },
 } satisfies ProjectionDefinition<'contextPressure', ContextPressureState>
+
+/**
+ * The session's prompt-cache hit ratio: cache-read tokens over all input
+ * tokens (cache reads + uncached input). The denominator is input only —
+ * output is never cache-served — so the ratio reads directly as "the
+ * fraction of input the provider served from cache". Undefined when no
+ * input was consumed at all: a ratio over zero requests is not a number.
+ * @param totals - the cumulative usage buckets.
+ * @returns the hit ratio in [0, 1], or undefined with no input.
+ */
+export function cacheHitRatio(totals: TokenUsageProjection): number | undefined {
+  const input = totals.uncachedInputTokens + totals.cacheReadTokens
+  if (input === 0) return undefined
+  return totals.cacheReadTokens / input
+}

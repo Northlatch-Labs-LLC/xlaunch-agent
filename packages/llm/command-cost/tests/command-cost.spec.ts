@@ -58,10 +58,12 @@ describe('/cost command', () => {
     expect(text).toContain('billable (input + output): 260')
     expect(text).toContain('cache reads: 400')
     expect(text).toContain('cache writes: 25')
+    expect(text).toContain('cache hit ratio: 69.0% of input served from cache')
   })
 
   it('renders an all-zero report for a session with no usage', () => {
     const text = CommandCost.renderCostReport({ uncachedInputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0 })
     expect(text).toContain('billable (input + output): 0')
+    expect(text).toContain('cache hit ratio: n/a (no input yet)')
   })
 })
