@@ -20,3 +20,9 @@ One-line start:
 (every already-published member skips; re-runnable)
 Durable fix: add the trusted publisher on npmjs.com org settings for
 Northlatch-Labs-LLC/xlaunch-agent + this workflow (docs/release-trusted-publishing.md step 2).
+
+## Attribution correction (operator, 2026-10-17)
+`@xlaunch/harness@0.3.0-beta.3` — the single-tarball vendored bundle — was published by the
+operator from their own terminal (`+ @xlaunch/harness@0.3.0-beta.3`, "--tag next and public
+access"). Not mine, not CI's. Same for the 12 granular packages that landed in their loop run
+(brand → agent). My earlier summaries undersold who did this work.
