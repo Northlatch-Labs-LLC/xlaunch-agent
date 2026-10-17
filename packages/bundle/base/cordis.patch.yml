@@ -279,6 +279,12 @@
     - id: tool-memory
       name: '@xlaunch/tool-memory'
 
+    # Workspace map: one deterministic budgeted orientation tree per call —
+    # the middle path between deep search and blind reads. Tool-invoked only;
+    # projects nothing into the durable prefix.
+    - id: tool-repo-map
+      name: '@xlaunch/tool-repo-map'
+
     - id: commands
       name: '@xlaunch/commands'
 

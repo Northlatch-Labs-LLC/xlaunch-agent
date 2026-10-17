@@ -372,8 +372,15 @@ describe('xlaunch-tool-subagent', () => {
     expect(rendered).toContain('Delegate the verification run, not the code')
     expect(rendered).toContain('Scale effort to complexity')
 
+    const coordination = assembly.sections.find(section => section.name === 'tool:subagent:coordinator')
+    const coordinationText = coordination?.text ?? ''
+    expect(coordinationText).toContain('Coordinate as plan → fan out → merge')
+    expect(coordinationText).toContain('one writer per file')
+    expect(coordinationText).toContain('Merge is the lead\'s job')
+
     await mounted.dispose()
     expect((await ctx.systemPrompt.assemble()).sections.some(section => section.name === 'tool:subagent:delegation-timing')).toBe(false)
+    expect((await ctx.systemPrompt.assemble()).sections.some(section => section.name === 'tool:subagent:coordinator')).toBe(false)
   })
 
   it('keeps continuable guidance empty while its provider is absent', async () => {

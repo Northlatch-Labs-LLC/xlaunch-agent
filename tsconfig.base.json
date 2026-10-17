@@ -402,6 +402,7 @@
       "@xlaunch/tool-memory": ["./packages/memory/tool-memory/src"],
       "@xlaunch/tool-pwsh-persistent": ["./packages/shell/tool-pwsh-persistent/src"],
       "@xlaunch/tool-ralph": ["./packages/workflow/tool-ralph/src"],
+      "@xlaunch/tool-repo-map": ["./packages/fs/tool-repo-map/src"],
       "@xlaunch/tool-session-query": ["./packages/session-query/tool-session-query/src"],
       "@xlaunch/tool-skill": ["./packages/skill/tool-skill/src"],
       "@xlaunch/tool-str-replace-editor": ["./packages/fs/tool-str-replace-editor/src"],

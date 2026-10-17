@@ -671,6 +671,9 @@
       "path": "./packages/memory/tool-memory"
     },
     {
+      "path": "./packages/fs/tool-repo-map"
+    },
+    {
       "path": "./packages/extensions/cordis-host-runner"
     },
     {

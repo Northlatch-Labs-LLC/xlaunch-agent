@@ -1352,6 +1352,9 @@ importers:
       '@xlaunch/tool-ralph':
         specifier: workspace:^
         version: link:../../workflow/tool-ralph
+      '@xlaunch/tool-repo-map':
+        specifier: workspace:^
+        version: link:../../fs/tool-repo-map
       '@xlaunch/tool-skill':
         specifier: workspace:^
         version: link:../../skill/tool-skill
@@ -5336,6 +5339,28 @@ importers:
       '@xlaunch/tools':
         specifier: workspace:^
         version: link:../../core/tools
+
+  packages/fs/tool-repo-map:
+    dependencies:
+      '@xlaunch/fs':
+        specifier: workspace:^
+        version: link:../fs
+      '@xlaunch/llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@xlaunch/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+      '@xlaunch/tools':
+        specifier: workspace:^
+        version: link:../../core/tools
+    devDependencies:
+      '@xlaunch/agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
 
   packages/fs/tool-str-replace-editor:
     dependencies:

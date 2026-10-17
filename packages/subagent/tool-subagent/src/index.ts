@@ -612,6 +612,20 @@ export function apply(ctx: Context, config: Config): void {
           'Scale effort to complexity: one subagent with a few tool calls for a focused task; several subagents for genuinely independent parallel work; do not spawn subagents for single lookups or trivial reads.',
         ].join('\n'),
     })
+    // Coordinator pattern (plan → fan out → merge): the shape that makes many
+    // workers converge instead of diverge. Pinned text, fiber-owned, visible
+    // exactly when the delegation tool is.
+    runtimeCtx.systemPrompt.section({
+      name: `tool:${toolName}:coordinator`,
+      order: runtimeCtx.systemPrompt.getSectionOrder('TOOL_SUBAGENT_COORDINATOR'),
+      text: context => mounted === undefined || runtimeCtx.tools.get(toolName, context.scope) === undefined
+        ? ''
+        : [
+          'Coordinate as plan → fan out → merge: write the shared plan BEFORE dispatching (the workspace memory index and a PLAN.md in the workspace are the coordination surface), give every subagent the plan slice it owns plus the exact files it may touch, and merge results yourself — one writer per file, workers never resolve each other\'s conflicts.',
+          'Fan out independent slices in one message; keep shared or sequential state in the plan file, not in worker prompts, so any worker can be re-dispatched from the plan alone.',
+          'Merge is the lead\'s job: read each returned summary, reconcile overlapping edits, run the verification pass once across the merged result, and record the outcome back to the workspace memory so the next session starts from it.',
+        ].join('\n'),
+    })
   }
 
   if (config.modelSelectionSettings !== true) {
