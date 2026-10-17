@@ -79,4 +79,6 @@ export interface AnthropicEndpoint {
   headers?: Record<string, string>
   /** Whole-request deadline in milliseconds. */
   timeoutMs: number
+  /** Prompt-cache breakpoint policy; `'auto'` (the default) applies stable-prefix breakpoints. */
+  cachePolicy?: 'auto' | 'off'
 }

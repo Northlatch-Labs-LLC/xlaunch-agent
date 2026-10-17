@@ -111,6 +111,9 @@
         displayName: Xlaunch Gateway
         apiKeyEnv: XLAUNCH_API_KEY
         baseURL: !!js process.env.XLAUNCH_GATEWAY_URL ?? 'https://gateway.xlaunch.work/v1'
+        # Stable-prefix cache breakpoints on anthropic-messages routes: pin
+        # system, tools, and the conversation tail's last tool_result.
+        cachePolicy: auto
         models:
           - id: auto
             name: Auto

@@ -227,6 +227,13 @@ async function buildBody(
     messages,
     stream: true,
     stream_options: { include_usage: true },
+    // Stable per-session cache routing key (OpenAI prompt_cache_key): the
+    // same session's requests hash to the same cache shard, so the reusable
+    // prefix is actually found. Ordinary sessions and aux purposes key
+    // separately so a title/summary call never evicts conversation cache.
+    ...options.sessionId === undefined ? {} : {
+      prompt_cache_key: `session:${options.sessionId}${options.purpose === undefined ? '' : `:${options.purpose}`}`,
+    },
   }
   const maxTokens = options.maxTokens ?? profile?.maxTokens
   if (maxTokens !== undefined) body.max_tokens = maxTokens
