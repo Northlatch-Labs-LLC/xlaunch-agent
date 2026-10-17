@@ -409,6 +409,20 @@
     - id: web-trust
       name: '@xlaunch/web-trust'
 
+    # Token-budget guard: warns at 80% of a generous per-session ceiling and
+    # stops the loop at it. The ceiling is deliberately high — an operator
+    # bound is opt-in by lowering it; the guard never surprises a healthy
+    # session.
+    - id: spend-guard
+      name: '@xlaunch/spend-guard'
+      config:
+        ceilingTokens: 2000000
+        warnFraction: 0.8
+
+    # The /cost chat command: session token + cache accounting, no model call.
+    - id: command-cost
+      name: '@xlaunch/command-cost'
+
     # The shared base enables the stable model-facing web_search and web_fetch
     # tools. The Web app disables this host row and composes both tools per agent
     # preset; products with a stricter network policy override tool-web. The

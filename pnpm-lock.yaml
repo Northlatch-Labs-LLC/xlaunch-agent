@@ -5572,6 +5572,28 @@ importers:
         specifier: workspace:^
         version: link:../../core/tools
 
+  packages/guard/spend-guard:
+    dependencies:
+      '@xlaunch/durable':
+        specifier: workspace:^
+        version: link:../../durable/durable
+      '@xlaunch/schemastery':
+        specifier: link:../../../vendor/schemastery
+        version: link:../../../vendor/schemastery
+    devDependencies:
+      '@xlaunch/agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@xlaunch/llm':
+        specifier: workspace:^
+        version: link:../../llm/llm
+      '@xlaunch/session':
+        specifier: workspace:^
+        version: link:../../core/session
+
   packages/guard/timeout-policy:
     devDependencies:
       '@xlaunch/cordis':
@@ -6095,6 +6117,18 @@ importers:
       '@xlaunch/tools':
         specifier: workspace:^
         version: link:../../core/tools
+
+  packages/llm/command-cost:
+    devDependencies:
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@xlaunch/session-projection':
+        specifier: workspace:^
+        version: link:../../session/session-projection
+      '@xlaunch/token-meter':
+        specifier: workspace:^
+        version: link:../token-meter
 
   packages/llm/llm:
     dependencies:

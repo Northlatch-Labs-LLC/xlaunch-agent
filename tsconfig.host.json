@@ -659,6 +659,12 @@
       "path": "./packages/guard/web-trust"
     },
     {
+      "path": "./packages/guard/spend-guard"
+    },
+    {
+      "path": "./packages/llm/command-cost"
+    },
+    {
       "path": "./packages/extensions/cordis-host-runner"
     },
     {
