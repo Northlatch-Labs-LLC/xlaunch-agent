@@ -11,6 +11,7 @@ import { spawnSync } from 'node:child_process'
 import { dirname, isAbsolute, join, resolve as resolvePath } from 'node:path'
 import { commandShellEscape } from './schema.ts'
 import type { Driver, DriverRun, MockAction, TaskManifest } from './types.ts'
+import { ZERO_USAGE } from './usage.ts'
 
 /** Wall-clock bound for one mock `command` action. */
 const MOCK_COMMAND_TIMEOUT_MS = 30_000
@@ -101,6 +102,8 @@ export class MockDriver implements Driver {
     for (const action of this.#script) {
       await applyAction(workspace, action)
     }
-    return { ok: true, stepsUsed: this.#script.length }
+    // Mock runs consume no model tokens; the zero-usage row keeps every
+    // completed run aggregatable for the cost columns.
+    return { ok: true, stepsUsed: this.#script.length, usage: ZERO_USAGE }
   }
 }

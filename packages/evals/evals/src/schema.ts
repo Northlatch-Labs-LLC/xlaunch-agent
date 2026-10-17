@@ -136,6 +136,13 @@ export const SCORECARD_SCHEMA: z<Scorecard> = z.object({
   total: z.number(),
   passRate: z.number(),
   byCategory: z.dict(z.object({ passed: z.number(), failed: z.number(), total: z.number() })),
+  usageByCategory: z.dict(z.object({
+    inputTokens: z.number(),
+    outputTokens: z.number(),
+    cacheReadTokens: z.number(),
+    cacheWriteTokens: z.number(),
+    runsCounted: z.number(),
+  })),
   generatedAt: z.string(),
 })
 
