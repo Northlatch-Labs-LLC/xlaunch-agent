@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/llm-anthropic",
   "description": "The native Anthropic Messages LLM adapter: the anthropic-messages wire protocol to one Anthropic-compatible endpoint, behind the Xlaunch LLM seam",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.3",
   "publishConfig": {
     "access": "public"
   },

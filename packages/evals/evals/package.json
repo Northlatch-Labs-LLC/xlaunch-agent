@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/evals",
   "description": "Task-dir eval harness: declarative checks, mock/live agent drivers, canary verifier, scorecards, and a regression alarm",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.3",
   "publishConfig": {
     "access": "public"
   },

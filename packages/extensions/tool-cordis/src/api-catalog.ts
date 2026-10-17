@@ -1205,6 +1205,31 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'memory',
+    summary: 'The persistent workspace memory service.',
+    description: 'The persistent workspace memory service. Registered as `ctx.memory`; all operations are anchored to a workspace cwd and are safe to call concurrently per entry (each write is one atomic file + one index rewrite).',
+    methods: [
+      {
+        signature: 'async list(cwd: string): Promise<MemoryEntry[]>',
+        description: 'List every entry, index order (oldest write first).',
+        parameters: [{ name: 'cwd', description: 'the workspace cwd memory is anchored to.' }],
+        returns: 'the entries; empty when no memory exists yet.',
+      },
+      {
+        signature: 'async read(cwd: string, id: string): Promise<string | undefined>',
+        description: 'Read one entry\'s full body.',
+        parameters: [{ name: 'cwd', description: 'the workspace cwd memory is anchored to.' }, { name: 'id', description: 'the entry id from {@link list}.' }],
+        returns: 'the entry text, or undefined when the id is unknown.',
+      },
+      {
+        signature: 'async write(cwd: string, input: { summary: string; content: string; sourceSession: string }): Promise<MemoryEntry>',
+        description: 'Write one entry: body file, then index line. Enforces the total-byte budget by evicting oldest-indexed entries (never the one just written). The summary becomes the index line and should carry the information the model needs to decide whether to read the full body.',
+        parameters: [{ name: 'cwd', description: 'the workspace cwd memory is anchored to.' }, { name: 'input', description: 'the entry content and source facts.' }],
+        returns: 'the written entry.',
+      },
+    ],
+  },
+  {
     key: 'memoryController',
     summary: 'Host service backing the generated `ctx.remote.memory` namespace.',
     description: 'Host service backing the generated `ctx.remote.memory` namespace.',
@@ -2816,6 +2841,25 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Render one index.html body: the structured injection table first, then the raw `tapIndex` transforms over the result.',
         parameters: [{ name: 'html', description: 'the raw index.html body.' }],
         returns: 'the transformed body.',
+      },
+    ],
+  },
+  {
+    key: 'webTrust',
+    summary: 'The concrete service: pure, stateless, published as `ctx.webTrust`.',
+    description: 'The concrete service: pure, stateless, published as `ctx.webTrust`.',
+    methods: [
+      {
+        signature: 'analyze(input: string): TrustFinding[]',
+        description: 'Analyze untrusted text for injection-shaped content without rewriting it.',
+        parameters: [{ name: 'input', description: 'the raw text to scan.' }],
+        returns: 'every finding, one per matched span, deduped globally.',
+      },
+      {
+        signature: 'neutralize(input: string): NeutralizeResult',
+        description: 'Rewrite injection-shaped spans into inert bracketed markers, preserving length and surrounding layout so offsets computed on the raw text hold.',
+        parameters: [{ name: 'input', description: 'the raw text to neutralize.' }],
+        returns: 'the neutralized text with its findings, identity when nothing matched.',
       },
     ],
   },
@@ -4507,6 +4551,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
     declaration: 'export interface McpServerValue {\n    readonly serverName: string;\n    readonly transport: \'stdio\' | \'streamable-http\';\n    readonly target: string;\n    readonly status: McpServerStatusValue;\n}',
   },
   {
+    name: 'MemoryEntry',
+    declaration: 'export interface MemoryEntry {\n    readonly id: string;\n    readonly summary: string;\n    readonly sourceSession: string;\n    readonly writtenAt: number;\n}',
+  },
+  {
     name: 'MemoryFilesRequest',
     declaration: 'export interface MemoryFilesRequest {\n    readonly workspaceId?: string;\n}',
   },
@@ -4657,6 +4705,10 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ModelReasoningEffort',
     declaration: 'export interface ModelReasoningEffort {\n    readonly id: string;\n    readonly name: string;\n    readonly description?: string;\n}',
+  },
+  {
+    name: 'NeutralizeResult',
+    declaration: 'export interface NeutralizeResult {\n    readonly text: string;\n    readonly findings: readonly TrustFinding[];\n}',
   },
   {
     name: 'ObjectJsonSchema',
@@ -5997,6 +6049,14 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ToolSchema',
     declaration: 'export interface ToolSchema {\n    name: string;\n    description: string;\n    parameters: Record<string, unknown>;\n}',
+  },
+  {
+    name: 'TrustFamily',
+    declaration: 'export type TrustFamily = \'override-directive\' | \'role-play-lure\' | \'tool-incitement\' | \'exfil-lure\' | \'beacon-uri\' | \'unicode-evasion\';',
+  },
+  {
+    name: 'TrustFinding',
+    declaration: 'export interface TrustFinding {\n    readonly family: TrustFamily;\n    readonly start: number;\n    readonly end: number;\n    readonly excerpt: string;\n}',
   },
   {
     name: 'TurnEndCancelCause',

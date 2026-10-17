@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/durable",
   "description": "Crash-safe durability primitives: append-only journal with torn-tail recovery, exactly-once admission, and a hard-ceiling budget ledger",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.3",
   "publishConfig": {
     "access": "public"
   },

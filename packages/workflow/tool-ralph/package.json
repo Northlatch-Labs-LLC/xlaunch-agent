@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/tool-ralph",
   "description": "Model-facing fresh-agent Ralph loop over the workflow and subagent seams",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.3",
   "publishConfig": {
     "access": "public"
   },

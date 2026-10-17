@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/goal",
   "description": "Event-sourced same-session goal state and lifecycle service for Xlaunch",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.3",
   "publishConfig": {
     "access": "public"
   },
