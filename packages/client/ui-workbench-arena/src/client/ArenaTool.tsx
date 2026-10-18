@@ -44,7 +44,7 @@ const POLL_MS = 1_500
  * @param props - the arena actions, the locale seat, and the runtime share.
  * @returns the tool.
  */
-export function ArenaTool({ visible, start, state, eliminate, judge, t }: ArenaToolProps) {
+export function ArenaTool({ visible, sessionId, start, state, eliminate, judge, t }: ArenaToolProps) {
   const [brief, setBrief] = useState('')
   const [snapshot, setSnapshot] = useState<{ active: boolean; pending: readonly string[]; match: ArenaMatch } | undefined>(undefined)
   const [record, setRecord] = useState<string | undefined>(undefined)
@@ -66,11 +66,15 @@ export function ArenaTool({ visible, start, state, eliminate, judge, t }: ArenaT
   const active = snapshot?.active === true
   const match = snapshot?.match
 
+  // The match parents its children on the current session's agent: no open
+  // session means no parent, and the start control stays off until one is.
+  const parentAgentId = sessionId === undefined ? undefined : String(sessionId)
+
   const onStart = (): void => {
-    if (brief.trim() === '') return
+    if (brief.trim() === '' || parentAgentId === undefined) return
     setError(undefined)
     setRecord(undefined)
-    start(brief.trim(), 'current').catch((cause: unknown) => {
+    start(brief.trim(), parentAgentId).catch((cause: unknown) => {
       setError(cause instanceof Error ? cause.message : String(cause))
     })
   }
@@ -105,9 +109,10 @@ export function ArenaTool({ visible, start, state, eliminate, judge, t }: ArenaT
           value={brief}
           onChange={(event) => { setBrief(event.target.value) }}
         />
-        <button type="button" className={css.start} onClick={onStart} disabled={brief.trim() === ''}>
+        <button type="button" className={css.start} onClick={onStart} disabled={brief.trim() === '' || parentAgentId === undefined}>
           {t('start')}
         </button>
+        {parentAgentId === undefined && <p className={css.intro}>{t('state.no-session')}</p>}
         {error !== undefined && <p className={css.error} role="alert">{error}</p>}
       </section>
     )
@@ -161,6 +166,7 @@ export function ArenaTool({ visible, start, state, eliminate, judge, t }: ArenaT
           )
         })}
       </div>
+      {parentAgentId === undefined && <p className={css.intro}>{t('state.no-session')}</p>}
       {error !== undefined && <p className={css.error} role="alert">{error}</p>}
     </section>
   )

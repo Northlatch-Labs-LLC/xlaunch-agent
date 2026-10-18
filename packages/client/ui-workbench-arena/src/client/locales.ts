@@ -25,6 +25,7 @@ export const en = {
   'winner': 'Winner',
   'record.copied': 'Record copied — paste it to the agent or into memory.',
   'error.start': 'The match could not start.',
+  'state.no-session': 'Open a session first — the match needs a live agent to parent the competitors.',
 } as const
 
 /** Dictionary key type. */
@@ -51,6 +52,7 @@ export const zh: Readonly<Record<WorkbenchArenaKey, string>> = {
   'winner': '胜者',
   'record.copied': '记录已复制 — 可粘贴给代理或存入记忆。',
   'error.start': '比赛无法开始。',
+  'state.no-session': '请先打开一个会话 — 比赛需要一个运行中的代理作为父级。',
 }
 
 /** The locale namespace this tool owns. */
