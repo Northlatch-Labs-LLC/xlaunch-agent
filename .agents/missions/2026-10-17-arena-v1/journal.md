@@ -37,3 +37,15 @@
 - verify-client-ui-i18n + verify-package-paths FAIL on pre-existing files only (ui-conversation EmptyHero, ui-start UsageSection, evals READMEs) — zero arena mentions; noted, not this mission's scope.
 - e2e spec written: apps/web/tests/workbench-arena.e2e.ts (assembled-boot pattern; runs post-bundle-fix).
 - OOM subagent (4c9920cb) still running with full evidence bundle.
+
+## Round 5 — 2026-10-17 23:26 PDT
+
+- Lint gate caught two more real findings on commit: dead expression in spec stub; redundant ternary in arena model advance(). Both fixed; 13/13 specs re-green.
+- Arena source COMMITTED: d85a71b (three packages + registrations + e2e spec + lockfile). Tree clean.
+- Release range now: 25b00a6 (sidebar) → 9315dde (desktop hardening) → dd29c81 (busy contract) → 3fd9c61 (0.3.0-beta.4 bump) → d85a71b (arena). beta.4 tag point is 3fd9c61; arena rides after (beta.5 or a re-tag decision for the operator).
+- OOM subagent 4c9920cb still running (~9 min in).
+
+## Round 6 — 2026-10-17 23:32 PDT
+
+- e2e interaction guess corrected against real markup: tool strip renders only while panel open (role=tablist, role=tab, aria-label=label); smoke now opens the Workbench toggle first. Committed c4faf48.
+- Steered subagent 4c9920cb with the cheap discriminating experiment (point ./typert+./remote exports at src) and a wrap-up window; still running at 23:32 (~15 min in).

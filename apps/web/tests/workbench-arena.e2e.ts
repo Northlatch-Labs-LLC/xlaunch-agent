@@ -21,7 +21,8 @@ it('boots the assembled graph with the Arena workbench tool present', async () =
   const toggle = await screen.findByRole('button', { name: 'Workbench' }, { timeout: 10_000 })
   toggle.click()
   const tab = await screen.findByRole('tab', { name: 'Arena' }, { timeout: 10_000 })
-  expect(tab.getAttribute('aria-selected')).toBe(null)
+  // Not the default selection: the strip marks every tab explicitly.
+  expect(tab.getAttribute('aria-selected')).toBe('false')
   // Selecting the tool shows its brief form surface.
   tab.click()
   await screen.findByText(/Subagent personas compete on a brief/u, {}, { timeout: 5_000 })

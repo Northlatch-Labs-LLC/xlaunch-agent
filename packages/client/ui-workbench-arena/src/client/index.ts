@@ -18,8 +18,9 @@ import type {} from '@xlaunch/client-ui-workbench/client'
 import type {} from '@xlaunch/client-ui-slots'
 // Type-only: the renderer's Context merges.
 import type {} from '@xlaunch/client-ui-renderer/client'
-// Type-only: the arena Remote wire vocabulary.
-import type {} from '@xlaunch/api-arena-controller/client'
+// Type-only: the arena Remote namespace's generated wire vocabulary — this
+// is the module that augments TypertRemoteNamespaceMap with 'arena'.
+import type {} from '@xlaunch/api-arena-controller/remote'
 import { ArenaTool } from './ArenaTool.tsx'
 import { en, NS, zh, type WorkbenchArenaKey } from './locales.ts'
 

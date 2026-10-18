@@ -646,6 +646,9 @@ importers:
       '@xlaunch/arena':
         specifier: workspace:^
         version: link:../../subagent/arena
+      zod:
+        specifier: ^4.4.3
+        version: 4.4.3
     devDependencies:
       '@xlaunch/agent':
         specifier: workspace:^
@@ -786,6 +789,9 @@ importers:
       '@xlaunch/agent-presets':
         specifier: workspace:^
         version: link:../../preset/agent-presets
+      '@xlaunch/api-arena-controller':
+        specifier: workspace:^
+        version: link:../arena-controller
       '@xlaunch/api-capabilities-controller':
         specifier: workspace:^
         version: link:../capabilities-controller

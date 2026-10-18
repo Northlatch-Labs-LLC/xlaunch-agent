@@ -21,8 +21,7 @@
     "client": {
       "inject": [
         "@xlaunch/client-locale",
-        "@xlaunch/client-ui-workbench",
-        "@xlaunch/api-arena-controller"
+        "@xlaunch/client-ui-workbench"
       ],
       "platform": "web"
     }

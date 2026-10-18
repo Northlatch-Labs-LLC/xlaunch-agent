@@ -13,6 +13,9 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { ArenaMatch } from '@xlaunch/arena/src/index.ts'
 import type { InjectFace, PropsLocale, PropsRuntime } from '@xlaunch/client-ui-slots'
+// Type-only: the 'workbench.tool' slot contract this component's runtime
+// share derives from (PropsRuntime<'workbench.tool'>).
+import type {} from '@xlaunch/client-ui-workbench/client'
 import css from './ArenaTool.module.css'
 
 /** What the registration supplies to the tool. */
@@ -41,7 +44,7 @@ const POLL_MS = 1_500
  * @param props - the arena actions, the locale seat, and the runtime share.
  * @returns the tool.
  */
-export function ArenaTool({ start, state, eliminate, judge, t }: ArenaToolProps) {
+export function ArenaTool({ visible, start, state, eliminate, judge, t }: ArenaToolProps) {
   const [brief, setBrief] = useState('')
   const [snapshot, setSnapshot] = useState<{ active: boolean; pending: readonly string[]; match: ArenaMatch } | undefined>(undefined)
   const [record, setRecord] = useState<string | undefined>(undefined)
@@ -51,11 +54,14 @@ export function ArenaTool({ start, state, eliminate, judge, t }: ArenaToolProps)
     void state().then(setSnapshot, () => { /* transient transport failure; next poll retries */ })
   }, [state])
 
+  // The panel reports whether this tool is showing: a hidden tool pauses
+  // its watch poll (the workbench contract for live tools).
   useEffect(() => {
+    if (!visible) return
     refresh()
     const timer = window.setInterval(refresh, POLL_MS)
     return () => { window.clearInterval(timer) }
-  }, [refresh])
+  }, [refresh, visible])
 
   const active = snapshot?.active === true
   const match = snapshot?.match

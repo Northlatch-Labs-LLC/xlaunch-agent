@@ -6,11 +6,18 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { startMatch, type ArenaMatch } from '@xlaunch/arena/src/index.ts'
+import type { TranslateNS } from '@xlaunch/client-ui-slots'
 import { ArenaTool } from '../src/client/ArenaTool.tsx'
 import { en } from '../src/client/locales.ts'
+// Type-only: the 'workbench.tool' slot contract so the spec's props carry
+// the session-maybe runtime share the renderer would compose, and the
+// plugin's own locale-namespace registration so PropsLocale composes.
+import type {} from '@xlaunch/client-ui-workbench/client'
+import '../src/client/index.ts'
 
-/** The locale seat: the shipped English dictionary. */
-const t = (key: keyof typeof en): string => en[key]
+/** The locale seat: the shipped English dictionary under the composed type. */
+const t = (key: TranslateNS<'workbench.arena'> extends (k: infer K) => string ? K : never): string =>
+  (en as Record<string, string>)[key] ?? key
 
 /** A never-called runtime share; the tool must not read it for these specs. */
 const neverHook = (() => { throw new Error('arena tool must not read runtime hooks in these specs') }) as never
@@ -25,7 +32,9 @@ function mount(options: {
   const eliminate = vi.fn(async () => {})
   const judge = options.judge ?? vi.fn(async (winner: string) => `record for ${winner}`)
   const view = render(<ArenaTool
-    sessionId={undefined} useSessions={neverHook} useWorkspaces={neverHook}
+    sessionId={undefined} useSessions={neverHook} useWorkspaces={neverHook} visible
+    useSession={neverHook} useProjection={neverHook} useConversation={neverHook}
+    useInput={neverHook} inputActions={neverHook} useSessionPendingInteraction={neverHook}
     start={start} state={state} eliminate={eliminate} judge={judge} t={t}
   />)
   return { start, state, eliminate, judge, ...view }
@@ -89,7 +98,9 @@ describe('the Arena workbench tool', () => {
       ? { active: false, pending: [], match }
       : { active: true, pending: [], match }))
     render(<ArenaTool
-      sessionId={undefined} useSessions={neverHook} useWorkspaces={neverHook}
+      visible sessionId={undefined} useSessions={neverHook} useWorkspaces={neverHook}
+      useSession={neverHook} useProjection={neverHook} useConversation={neverHook}
+      useInput={neverHook} inputActions={neverHook} useSessionPendingInteraction={neverHook}
       start={vi.fn(async () => {})} state={state}
       eliminate={vi.fn(async () => {})} judge={(winner) => { judged = true; return judge(winner) }} t={t}
     />)

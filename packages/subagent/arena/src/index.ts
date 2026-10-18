@@ -71,8 +71,8 @@ export interface ArenaMatch {
   readonly roster: readonly ArenaCompetitor[]
   /** Current phase. */
   readonly phase: ArenaPhase
-  /** The operator's chosen winner, once judged. */
-  readonly winner: string | undefined
+  /** The operator's chosen winner, present once judged. */
+  readonly winner?: string
   /** Completed rounds, oldest first. */
   readonly rounds: readonly ArenaRoundResult[]
   /** Competitors the operator removed, with the round they left in. */
@@ -107,7 +107,6 @@ export function startMatch(id: string, brief: string): ArenaMatch {
     brief,
     roster,
     phase: 'angles',
-    winner: undefined,
     rounds: [],
     eliminated: {},
   }
