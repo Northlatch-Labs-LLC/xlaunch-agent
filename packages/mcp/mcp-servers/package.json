@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/mcp-servers",
   "description": "Host manager for the user's MCP servers: one @xlaunch/mcp-client per enabled entry of the mcp-servers settings section",
-  "version": "0.3.0-beta.3",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },

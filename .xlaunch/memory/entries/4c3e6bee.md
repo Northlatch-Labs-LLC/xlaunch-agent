@@ -1,0 +1,9 @@
+npm trusted publishing — developments after the 2026-10-17 E404 snapshot (web-verified same day via Exa):
+
+1. 2026-09-03 (GA): multiple trusted publishing (OIDC) configurations per package; staged packages approve only after malware scan; staged history visible in versions tab. (github.blog/changelog/2026-09-03-multiple-trusted-publishing-configurations-for-npm)
+2. 2026-10-02 (fix): unvalidated trusted publishing configurations EXPIRE 48h after creation and can no longer authorize publishing; validation happens on first successful publish (binds to immutable repo identity); npm also rejects TP tokens from issue_comment events (pull_request_target already blocked). (github.blog/changelog/2026-10-02-unvalidated-npm-trusted-publishing-configurations-now-expire)
+3. 2026-10-13 (disclosure): "SlugFest" — Boom Security found npm TP verified owner/repo SLUGS, not permanent numeric repo IDs; a claimed abandoned slug could mint a publish credential for someone else's package. 1,500+ packages exposed, 10M+ combined downloads. Fix = the Oct 2 48h expiry. No observed in-the-wild exploitation. npm's GitLab TP integration reportedly has the same weakness. (csoonline.com/article/4234229, helpnetsecurity.com/2026/10/13/slugfest-npm-trusted-publishing-flaw)
+
+Relevance to operator standing decisions: the FINAL LAW (manual single-tarball publish from operator's terminal, no trusted publisher, no automation tokens) predates and is unaffected by all of this — SlugFest is an argument FOR that posture. Do not use this news to reopen the decision; it was operator-closed 2026-10-17.
+
+Also fixed this session: Exa web search was down (empty EXA_API_KEY in launch env). Root cause chain in exa-key-wiring memory entry. Durable fix = ~/.xlaunch/.env user layer + workspace .env; confirmed working 2026-10-17 18:52 PDT after app restart.

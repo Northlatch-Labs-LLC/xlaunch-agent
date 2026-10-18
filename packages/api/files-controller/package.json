@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/api-files-controller",
   "description": "Files Remote: list and read files inside a registered workspace, for the operator's workbench",
-  "version": "0.3.0-beta.3",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },

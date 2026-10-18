@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/terminal-bash",
   "description": "Persistent shell PTY backend over the subprocess terminal primitive for Xlaunch",
-  "version": "0.3.0-beta.3",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },

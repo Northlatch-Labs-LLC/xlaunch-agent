@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/system-prompt",
   "description": "System prompt assembly registry for Xlaunch",
-  "version": "0.3.0-beta.3",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },

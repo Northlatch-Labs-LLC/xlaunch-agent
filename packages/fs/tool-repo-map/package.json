@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/tool-repo-map",
   "description": "Model-facing workspace map: a budgeted, deterministic repo-orientation tree so the agent can navigate structure before searching",
-  "version": "0.3.0-beta.3",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },

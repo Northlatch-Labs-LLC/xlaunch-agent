@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/client-ui-schedule",
   "description": "Read-only active Schedule catalog in the Web Session header",
-  "version": "0.3.0-beta.3",
+  "version": "0.3.0-beta.4",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
