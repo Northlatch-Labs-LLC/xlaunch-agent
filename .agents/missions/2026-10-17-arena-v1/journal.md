@@ -62,3 +62,11 @@
 
 - Final test:gui on the merged tree: 4283 passed / 1 skipped / 1 pre-existing win32 fail. ARENA GATES FULLY CLOSED.
 - Live-match path: requires the operator's harness running the new build (the Arena tab ships in the web-app bundle; the running Electron app predates it). Delivery = operator restarts into a build carrying 619d90c, or installs the next DMG.
+
+## Round 9 — 2026-10-18 00:50 PDT — LIVE DELIVERY VERIFIED OVER HTTP
+
+- Booted a real harness (tsx apps/cli/src/bin.ts web --port 47321) from the checkout at 619d90c+.
+- Authenticated through the token flow (303 → cookie), fetched the declared boot combo (4,216,925 bytes): the Arena plugin (@xlaunch/client-ui-workbench-arena/client.js) is IN the served graph, and its locale copy ('Subagent personas compete on a brief') is present in the served bytes. The tab is live on any harness running this build.
+- Single-plugin fetches 404 by design (combo-only serving) — probing note for the future.
+- Probe server shut down. Memory entry + DELIVERY.md committed; tree clean.
+- AWAIT: operator live-match verdict (Workbench → Arena → brief → Start → Judge) and the beta.4 gates (DMG smoke + FINAL-LAW publish). Both are one operator action away.
