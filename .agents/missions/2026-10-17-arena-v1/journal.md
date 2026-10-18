@@ -70,3 +70,9 @@
 - Single-plugin fetches 404 by design (combo-only serving) — probing note for the future.
 - Probe server shut down. Memory entry + DELIVERY.md committed; tree clean.
 - AWAIT: operator live-match verdict (Workbench → Arena → brief → Start → Judge) and the beta.4 gates (DMG smoke + FINAL-LAW publish). Both are one operator action away.
+
+## Round 11 — 2026-10-18 00:53 PDT
+
+- Retro's institutional fixes LANDED: packages/client/AGENTS.md new-plugin-package checklist items 7 (source aliases verified before build — the OOM postmortem) and 8 (controller zod declaration — the boot-break postmortem, with the grep guard). Commit 516fe4a.
+- Operator gates re-polled this round: npm still beta.3, drafts still drafts — unchanged, waiting.
+- Program has no remaining autonomous deliverables. Everything open is operator-owned: DMG smoke, FINAL-LAW publish, live-match verdict.
