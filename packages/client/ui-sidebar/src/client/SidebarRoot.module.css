@@ -86,7 +86,12 @@
 
 /* Logo row (figma pad (4,8,4,8)): expanded keeps the panel toggle at the
    right edge; the rail gives every control the same base left anchor before
-   the shared entry translation is applied. */
+   the shared entry translation is applied.
+   --xlaunch-titlebar-leading reserves the macOS traffic-light band: the
+   desktop frame (titleBarStyle: hiddenInset) overlays the close/min/zoom
+   lights onto the web content at the row's leading edge, and the frame that
+   owns those lights sets this variable to clear them. 0 in the plain
+   browser, where no lights exist. */
 .logoRow {
   flex: none;
   display: flex;
@@ -95,6 +100,7 @@
   gap: 8px;
   height: 60px;
   padding: 8px 0 8px 4px;
+  padding-left: max(4px, var(--xlaunch-titlebar-leading, 4px));
   margin-bottom: 8px;
   box-sizing: border-box;
   overflow: hidden;
@@ -112,6 +118,7 @@
 .collapsed .logoRow {
   height: 36px;
   padding: 0;
+  margin-top: var(--xlaunch-titlebar-rail-drop, 0px);
   margin-bottom: 12px;
   justify-content: flex-start;
 }

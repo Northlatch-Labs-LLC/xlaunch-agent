@@ -34,7 +34,7 @@ const COLLAPSE_SETTLE_MS = 150
  */
 const SCROLLBAR_LINGER_MS = 2000
 
-/** Format complete-build metadata for the local brand badge. */
+/** Format complete-build metadata for the badge tooltip. */
 function localBuildVersion(): string | undefined {
   const version = process.env.XLAUNCH_CLIENT_VERSION
   if (version === undefined) return undefined
@@ -42,6 +42,11 @@ function localBuildVersion(): string | undefined {
   return version
     + (commit === undefined ? '' : `-${commit}`)
     + (process.env.XLAUNCH_CLIENT_GIT_DIRTY === 'true' ? '-dirty' : '')
+}
+
+/** Version alone, for the badge face; the build commit rides the tooltip. */
+function localBuildShortVersion(): string | undefined {
+  return process.env.XLAUNCH_CLIENT_VERSION
 }
 
 /**
@@ -122,6 +127,7 @@ export function SidebarRoot({
   }, [pointerInside])
 
   const buildVersion = localBuildVersion()
+  const shortVersion = localBuildShortVersion()
 
   return (
     <div
@@ -168,9 +174,16 @@ export function SidebarRoot({
         {/* The version badge sits in the row itself, not inside the brand-name
             slot's fallback: an occupant (the official brand) replaces the slot
             wholesale, and the build version must stay visible in every
-            composition — it is the only place the running release is named. */}
-        {wide && buildVersion !== undefined && (
-          <span className={clsx(css.buildVersion, css.rowVersion)} title={buildVersion}>{buildVersion}</span>
+            composition — it is the only place the running release is named.
+            The face carries the version alone; the full build string (commit,
+            dirty marker) rides the title tooltip, because a 9px code-font
+            badge long enough for the whole string is what pushed the animated
+            word into it at the default sidebar width. */}
+        {wide && shortVersion !== undefined && (
+          <span
+            className={clsx(css.buildVersion, css.rowVersion)}
+            title={buildVersion}
+          >{shortVersion}</span>
         )}
         {/* Rail resting state is the whale mark; hovering swaps in the panel
             icon (the expand affordance, figma sidebar-hover flow). */}

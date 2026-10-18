@@ -122,14 +122,18 @@ describe('SidebarRoot shell', () => {
     />)
 
     expect(screen.getByText('XLAUNCH Local Build')).toBeTruthy()
-    expect(screen.getByText('1.2.3-rc.4-0123456-dirty')).toBeTruthy()
+    // The badge face carries the version alone; the full build string (commit,
+    // dirty marker) rides the tooltip — the old full-string face was wide
+    // enough to push the animated brand word into the badge.
+    const badge = screen.getByText('1.2.3-rc.4')
+    expect(badge.getAttribute('title')).toBe('1.2.3-rc.4-0123456-dirty')
     expect(container.querySelector('svg')).not.toBeNull()
   })
 
   it.each([
     [{ XLAUNCH_CLIENT_VERSION: '1.2.3' }, '1.2.3'],
-    [{ XLAUNCH_CLIENT_COMMIT_HASH: 'abcdef0', XLAUNCH_CLIENT_VERSION: '1.2.3' }, '1.2.3-abcdef0'],
-  ])('omits unavailable build-version suffixes from %j', (environment, expected) => {
+    [{ XLAUNCH_CLIENT_COMMIT_HASH: 'abcdef0', XLAUNCH_CLIENT_VERSION: '1.2.3' }, '1.2.3'],
+  ])('keeps the badge face to the version from %j', (environment, expected) => {
     for (const [name, value] of Object.entries(environment)) vi.stubEnv(name, value)
     render(<SidebarRoot
       collapsed={false} width={300}
@@ -141,6 +145,22 @@ describe('SidebarRoot shell', () => {
 
     expect(screen.getByText('XLAUNCH Local Build')).toBeTruthy()
     expect(screen.getByText(expected)).toBeTruthy()
+  })
+
+  it('carries the complete build string in the badge tooltip', () => {
+    vi.stubEnv('XLAUNCH_CLIENT_COMMIT_HASH', '0123456')
+    vi.stubEnv('XLAUNCH_CLIENT_GIT_DIRTY', 'true')
+    vi.stubEnv('XLAUNCH_CLIENT_VERSION', '1.2.3-rc.4')
+    render(<SidebarRoot
+      collapsed={false} width={300}
+      useSessions={neverHook} useSessionPendingInteraction={useSessionPendingInteraction} useWorkspaces={neverHook}
+      startSession={vi.fn()} toggleSidebar={vi.fn()} t={t}
+      renderSlot={((_key: string, _owner: unknown, options?: { fallback?: ReactNode }) =>
+        options?.fallback ?? null) as SidebarRootComponentProps['renderSlot']}
+    />)
+
+    // The commit and dirty marker are one hover away, not printed at 9px.
+    expect(screen.getByText('1.2.3-rc.4').getAttribute('title')).toBe('1.2.3-rc.4-0123456-dirty')
   })
 
   it('retains the local-build fallback without complete build metadata', () => {
