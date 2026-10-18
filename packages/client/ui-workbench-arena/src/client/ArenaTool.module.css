@@ -1,0 +1,171 @@
+/* The Arena tool: tokens only, no literal colors (docs/web-styling.md). */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  padding: 16px;
+  color: var(--xl-alias-label-primary);
+}
+
+.intro {
+  margin: 0;
+  color: var(--xl-alias-label-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.phase {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.state {
+  color: var(--xl-alias-label-secondary);
+  font-size: 12px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 10px;
+  background: var(--xl-alias-surface-l1);
+}
+
+.card[data-eliminated] {
+  opacity: 0.55;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pending,
+.eliminatedTag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+.pending {
+  color: var(--xl-alias-label-primary-inverted);
+  background: var(--xl-alias-label-primary);
+}
+
+.eliminatedTag {
+  color: var(--xl-alias-label-secondary);
+  border: 0.5px solid var(--xl-alias-border-l2);
+}
+
+.eliminate {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: var(--xl-alias-label-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.eliminate:hover {
+  color: var(--xl-alias-label-primary);
+  text-decoration: underline;
+}
+
+.submission {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 140px;
+  overflow-y: auto;
+  color: var(--xl-alias-label-secondary);
+}
+
+.judge {
+  align-self: flex-start;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--xl-alias-label-primary-inverted);
+  background: var(--xl-alias-label-primary);
+}
+
+.briefLabel {
+  font-size: 12px;
+  color: var(--xl-alias-label-secondary);
+}
+
+.briefInput,
+.record {
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 8px;
+  padding: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  background: var(--xl-alias-surface-l1);
+  color: var(--xl-alias-label-primary);
+}
+
+.briefInput {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.record {
+  min-height: 120px;
+  font-family: var(--ds-font-family-code, monospace);
+  font-size: 11px;
+  white-space: pre;
+}
+
+.start {
+  align-self: flex-start;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--xl-alias-label-primary-inverted);
+  background: var(--xl-alias-label-primary);
+}
+
+.start:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.error {
+  margin: 0;
+  color: var(--xl-alias-danger, #b3261e);
+  font-size: 12px;
+}

@@ -1,0 +1,71 @@
+{
+  "name": "@xlaunch/api-arena-controller",
+  "description": "Host Arena Remote owner: runs one staged subagent match over the configured provider for the workbench Arena tab",
+  "version": "0.3.0-beta.4",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Northlatch-Labs-LLC/xlaunch-agent.git",
+    "directory": "packages/api/arena-controller"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./types": {
+      "types": "./lib/types/types.d.ts",
+      "default": "./lib/types.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json",
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./typert": {
+      "types": "./lib/typert.host.d.ts",
+      "default": "./lib/typert.host.js"
+    },
+    "./remote": {
+      "types": "./lib/typert.remote-client.d.ts",
+      "default": "./lib/typert.remote-client.js"
+    }
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types.js",
+    "lib/types/**/*.js",
+    "lib/types/**/*.d.ts",
+    "lib/typert.host.js",
+    "lib/typert.host.d.ts",
+    "lib/typert.remote-client.js",
+    "lib/typert.remote-client.d.ts"
+  ],
+  "license": "MIT",
+  "author": "Northlatch Labs LLC",
+  "dependencies": {
+    "@xlaunch/arena": "workspace:^"
+  },
+  "peerDependencies": {
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/subagent": "workspace:^",
+    "@xlaunch/typert-protocol": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/subagent": "workspace:^",
+    "@xlaunch/typert-protocol": "workspace:^"
+  },
+  "scripts": {
+    "bundle": "tsdown"
+  }
+}

@@ -218,6 +218,9 @@
       "path": "./packages/api/settings-controller"
     },
     {
+      "path": "./packages/api/arena-controller"
+    },
+    {
       "path": "./packages/api/files-controller/tsconfig.host.json"
     },
     {
@@ -588,6 +591,9 @@
     },
     {
       "path": "./packages/test-support/llm-mock-server"
+    },
+    {
+      "path": "./packages/subagent/arena"
     },
     {
       "path": "./packages/subagent/subagent"

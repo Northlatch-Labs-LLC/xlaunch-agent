@@ -641,6 +641,25 @@ importers:
         specifier: workspace:^
         version: link:../../interaction/user-approval
 
+  packages/api/arena-controller:
+    dependencies:
+      '@xlaunch/arena':
+        specifier: workspace:^
+        version: link:../../subagent/arena
+    devDependencies:
+      '@xlaunch/agent':
+        specifier: workspace:^
+        version: link:../../core/agent
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      '@xlaunch/subagent':
+        specifier: workspace:^
+        version: link:../../subagent/subagent
+      '@xlaunch/typert-protocol':
+        specifier: workspace:^
+        version: link:../../typert/protocol
+
   packages/api/capabilities-controller:
     dependencies:
       '@xlaunch/agent-instructions':
@@ -1520,6 +1539,9 @@ importers:
       '@xlaunch/agent-presets':
         specifier: workspace:^
         version: link:../../preset/agent-presets
+      '@xlaunch/api-arena-controller':
+        specifier: workspace:^
+        version: link:../../api/arena-controller
       '@xlaunch/api-capabilities-controller':
         specifier: workspace:^
         version: link:../../api/capabilities-controller
@@ -1673,6 +1695,9 @@ importers:
       '@xlaunch/client-ui-workbench':
         specifier: workspace:^
         version: link:../../client/ui-workbench
+      '@xlaunch/client-ui-workbench-arena':
+        specifier: workspace:^
+        version: link:../../client/ui-workbench-arena
       '@xlaunch/client-ui-workbench-files':
         specifier: workspace:^
         version: link:../../client/ui-workbench-files
@@ -4036,6 +4061,42 @@ importers:
       '@xlaunch/client-ui-slots':
         specifier: workspace:^
         version: link:../ui-slots
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
+      react:
+        specifier: ^18.2.0
+        version: 18.3.1
+
+  packages/client/ui-workbench-arena:
+    devDependencies:
+      '@types/react':
+        specifier: ~18.3.1
+        version: 18.3.31
+      '@xlaunch/api-arena-controller':
+        specifier: workspace:^
+        version: link:../../api/arena-controller
+      '@xlaunch/arena':
+        specifier: workspace:^
+        version: link:../../subagent/arena
+      '@xlaunch/client-locale':
+        specifier: workspace:^
+        version: link:../locale
+      '@xlaunch/client-ui-primitives':
+        specifier: workspace:^
+        version: link:../ui-primitives
+      '@xlaunch/client-ui-renderer':
+        specifier: workspace:^
+        version: link:../ui-renderer
+      '@xlaunch/client-ui-session':
+        specifier: workspace:^
+        version: link:../ui-session
+      '@xlaunch/client-ui-slots':
+        specifier: workspace:^
+        version: link:../ui-slots
+      '@xlaunch/client-ui-workbench':
+        specifier: workspace:^
+        version: link:../ui-workbench
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
@@ -8147,6 +8208,12 @@ importers:
       '@xlaunch/storage':
         specifier: workspace:^
         version: link:../storage
+
+  packages/subagent/arena:
+    devDependencies:
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
 
   packages/subagent/subagent:
     dependencies:

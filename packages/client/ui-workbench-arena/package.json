@@ -1,0 +1,65 @@
+{
+  "name": "@xlaunch/client-ui-workbench-arena",
+  "description": "Arena tool: staged subagent competition on a brief, with operator watch and judging, in the operator's workbench",
+  "version": "0.3.0-beta.4",
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./client": {
+      "types": "./lib/types/client/index.d.ts",
+      "default": "./lib/client.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "xlaunch": {
+    "client": {
+      "inject": [
+        "@xlaunch/client-locale",
+        "@xlaunch/client-ui-workbench",
+        "@xlaunch/api-arena-controller"
+      ],
+      "platform": "web"
+    }
+  },
+  "scripts": {
+    "bundle": "tsdown",
+    "watch": "tsdown --watch"
+  },
+  "license": "MIT",
+  "author": "Northlatch Labs LLC",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Northlatch-Labs-LLC/xlaunch-agent.git",
+    "directory": "packages/client/ui-workbench-arena"
+  },
+  "publishConfig": {
+    "access": "public"
+  },
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@types/react": "~18.3.1",
+    "@xlaunch/api-arena-controller": "workspace:^",
+    "@xlaunch/arena": "workspace:^",
+    "@xlaunch/client-locale": "workspace:^",
+    "@xlaunch/client-ui-primitives": "workspace:^",
+    "@xlaunch/client-ui-renderer": "workspace:^",
+    "@xlaunch/client-ui-session": "workspace:^",
+    "@xlaunch/client-ui-slots": "workspace:^",
+    "@xlaunch/client-ui-workbench": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
+    "react": "^18.2.0"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/client.js",
+    "lib/types/**/*.d.ts"
+  ]
+}

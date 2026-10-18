@@ -84,6 +84,9 @@
       "path": "./packages/client/ui-workbench"
     },
     {
+      "path": "./packages/client/ui-workbench-arena"
+    },
+    {
       "path": "./packages/client/ui-workbench-files"
     },
     {

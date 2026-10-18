@@ -117,6 +117,9 @@
 
     # Read-only listing and reading of files inside a registered workspace,
     # for the workbench's Files tool. Confined by realpath to the workspace.
+    - id: arena-controller
+      name: '@xlaunch/api-arena-controller'
+
     - id: files-controller
       name: '@xlaunch/api-files-controller'
 
@@ -315,6 +318,9 @@
 
     # Files workbench tool: the session's workspace as a tree plus a file
     # viewer; a file clicked in the transcript opens here.
+    - id: ui-workbench-arena
+      name: '@xlaunch/client-ui-workbench-arena'
+
     - id: ui-workbench-files
       name: '@xlaunch/client-ui-workbench-files'
 
