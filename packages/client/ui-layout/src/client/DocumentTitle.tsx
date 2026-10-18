@@ -6,18 +6,29 @@ export interface DocumentTitleProps {
   title?: string
   /** Build-configured or localized product title. */
   productTitle: string
+  /** Whether any session has a turn in flight. */
+  busy?: boolean
 }
 
 /**
  * Project the selected durable session title into the browser title and
  * restore the build-selected product title when unmounted.
+ *
+ * The running projection lands on the root element (`data-app-busy`) rather
+ * than the title because hosts outside the page read it: the desktop shell
+ * consults it on quit to decide whether work would be interrupted.
+ *
  * @param props - Selected session title projection.
  * @returns No rendered content.
  */
-export function DocumentTitle({ title, productTitle }: DocumentTitleProps): null {
+export function DocumentTitle({ title, productTitle, busy }: DocumentTitleProps): null {
   useEffect(() => {
     document.title = title === undefined ? productTitle : `${title} — ${productTitle}`
     return () => { document.title = productTitle }
   }, [productTitle, title])
+  useEffect(() => {
+    document.documentElement.toggleAttribute('data-app-busy', busy === true)
+    return () => { document.documentElement.toggleAttribute('data-app-busy', false) }
+  }, [busy])
   return null
 }
