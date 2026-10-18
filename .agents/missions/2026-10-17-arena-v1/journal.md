@@ -49,3 +49,16 @@
 
 - e2e interaction guess corrected against real markup: tool strip renders only while panel open (role=tablist, role=tab, aria-label=label); smoke now opens the Workbench toggle first. Committed c4faf48.
 - Steered subagent 4c9920cb with the cheap discriminating experiment (point ./typert+./remote exports at src) and a wrap-up window; still running at 23:32 (~15 min in).
+
+## Rounds 7-8 — 2026-10-18 00:40 PDT — BLOCKER CLEARED, ALL GATES GREEN
+
+- OOM root cause (subagent 4c9920cb + verified by me): stale tsconfig.base.json source aliases for the three arena packages — the typert analyzer resolved @xlaunch/arena to built d.ts, poisoned its program (analyzer.ts:2479-2495), unbounded growth. Also masked a REAL wire defect: ArenaMatch.winner was required-undefined, rejected by the Remote JSON codec; now properly optional.
+- Post-OOM integration ladder (each found by the e2e, each fixed): client plugin's runtime share needed the workbench slot-contract import + full session-maybe hook stubs + TranslateNS seat + the panel's visible prop (now gates the watch poll — the documented live-tool contract); api-remotes mounts the generated arena namespace; arena-controller declares zod (the files-controller convention) so the contribution chain INLINES zod instead of require()-ing it off the jsdom module table (require(zod)=0 verified; this was the boot-breaker that also broke built-boot).
+- Proven by bisect: built-boot 2/2 at 3fd9c61, failed with arena, green again after fixes.
+- GATES NOW: full build green (230 artifacts recorded), arena specs 18/18, built-boot e2e 2/2, workbench-arena e2e 1/1 (tab present → selects → brief form renders). Committed.
+- REMAINING: test:gui re-run on final tree, then LIVE MATCH delivery + operator verdict + retro/memory. Phase 1 operator gates unchanged.
+
+## Round 8 close-out — 2026-10-18 00:42 PDT
+
+- Final test:gui on the merged tree: 4283 passed / 1 skipped / 1 pre-existing win32 fail. ARENA GATES FULLY CLOSED.
+- Live-match path: requires the operator's harness running the new build (the Arena tab ships in the web-app bundle; the running Electron app predates it). Delivery = operator restarts into a build carrying 619d90c, or installs the next DMG.
