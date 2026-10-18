@@ -44,7 +44,9 @@ const POLL_MS = 1_500
  * @param props - the arena actions, the locale seat, and the runtime share.
  * @returns the tool.
  */
-export function ArenaTool({ visible, sessionId, start, state, eliminate, judge, t }: ArenaToolProps) {
+export function ArenaTool(props: ArenaToolProps) {
+  const { visible, start, state, eliminate, judge, t } = props
+  const sessionId = 'sessionId' in props ? (props as { sessionId?: unknown }).sessionId : undefined
   const [brief, setBrief] = useState('')
   const [snapshot, setSnapshot] = useState<{ active: boolean; pending: readonly string[]; match: ArenaMatch } | undefined>(undefined)
   const [record, setRecord] = useState<string | undefined>(undefined)
