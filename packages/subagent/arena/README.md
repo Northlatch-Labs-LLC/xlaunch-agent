@@ -19,12 +19,25 @@ operator-gated) will describe matches in task terms, not state-machine terms.
 
 ## Layout
 
-- `src/index.ts` — the public model: types, roster, `startMatch`, `advance`,
-  `reduceRound`, and the match-record writer shape.
+- `src/index.ts` — the public model: types, roster, `startMatch` (with the
+  optional roster subset), `advance`, `eliminate`, `judge`, `standings`,
+  `matchStats`, and `matchRecord`.
 - `tests/match.spec.ts` — lifecycle specs over the pure model.
+
+## Content boundary
+
+Every submission — including the judged winner's plan — is model output. The
+record writer stamps it **untrusted**: a consuming session treats it as a
+proposal to verify against the repository and the operator's own judgment,
+never as pre-approved instruction. Prompt-side framing of rival submissions as
+data lives in the controller, which is the seam that actually builds prompts.
 
 ## Known Limitations and Deferred Work
 
-- No persistence: the caller serializes `MatchState`; this package never writes.
+- No persistence: the caller serializes `ArenaMatch`; this package never writes.
+- Per-competitor stats count characters, not tokens: the `SubagentResult` wire
+  carries no usage seam, so a token figure here would be invented. When the
+  seam gains usage fields, extend `matchStats` rather than reinterpreting
+  `chars`.
 - The persona roster is fixed in v1 (five angles). A configurable roster waits
   for real operator demand — the plan's evidence rule.

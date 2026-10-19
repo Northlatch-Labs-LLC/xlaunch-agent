@@ -1,7 +1,7 @@
 /** Lifecycle specs over the pure Arena match model. */
 import { describe, expect, it } from 'vitest'
 import {
-  advance, eliminate, judge, matchRecord, startMatch, standings,
+  advance, eliminate, judge, matchRecord, matchStats, startMatch, standings,
 } from '../src/index.ts'
 
 describe('arena match model', () => {
@@ -43,6 +43,12 @@ describe('arena match model', () => {
   it('refuses a round submitted for the wrong phase', () => {
     const match = startMatch('m1', 'brief')
     expect(advance(match, { phase: 'critique', submissions: [] })).toBe('phase-pending')
+  })
+
+  it('refuses a round with no live competitors instead of folding an empty round', () => {
+    let match = startMatch('m1', 'brief', ['budget'])
+    match = eliminate(match, 'budget')
+    expect(advance(match, { phase: 'angles', submissions: [] })).toBe('empty-round')
   })
 
   it('eliminates a competitor and the next round no longer requires them', () => {
@@ -97,6 +103,69 @@ describe('arena match model', () => {
   it('judging before final refuses', () => {
     const match = startMatch('m1', 'brief')
     expect(() => judge(match, 'budget')).toThrow('waits for the final round')
+  })
+
+  it('starts a roster subset when personas are named, in roster order', () => {
+    const match = startMatch('m1', 'brief', ['budget', 'contrarian'])
+    expect(match.roster.map(c => c.id)).toEqual(['contrarian', 'budget'])
+    expect(match.roster.every(c => c.label.length > 0)).toBe(true)
+  })
+
+  it('refuses an unknown persona instead of silently dropping it', () => {
+    expect(() => startMatch('m1', 'brief', ['contrarian', 'sycophant' as never])).toThrow('not on the roster')
+    expect(() => startMatch('m1', 'brief', [])).toThrow('non-empty roster')
+  })
+
+  it('records an honest stopReason with a submission and surfaces it in stats', () => {
+    const match = startMatch('m1', 'brief')
+    const withStop = advance(match, {
+      phase: 'angles',
+      submissions: match.roster.map(c => ({
+        competitor: c.id,
+        text: `angle from ${c.id}`,
+        ...(c.id === 'budget' ? { stopReason: 'timed out' as const } : {}),
+      })),
+    })
+    if (typeof withStop === 'string') throw new Error(`fold failed: ${withStop}`)
+    const stats = matchStats(withStop)
+    const budget = stats.find(s => s.competitor.id === 'budget')
+    const contrarian = stats.find(s => s.competitor.id === 'contrarian')
+    expect(budget?.stopReasons).toEqual(['timed out'])
+    expect(budget?.rounds).toBe(1)
+    expect(contrarian?.stopReasons).toEqual([])
+    expect(contrarian?.rounds).toBe(1)
+    expect(contrarian?.chars).toBe('angle from contrarian'.length)
+  })
+
+  it('stats tally chars and rounds across phases per competitor', () => {
+    let match = startMatch('m1', 'brief')
+    for (const phase of ['angles', 'critique'] as const) {
+      const folded = advance(match, {
+        phase,
+        submissions: liveRoster(match).map(c => ({ competitor: c.id, text: `${phase} from ${c.id}` })),
+      })
+      if (typeof folded === 'string') throw new Error(`fold failed: ${folded}`)
+      match = folded
+    }
+    const stats = matchStats(match)
+    const contrarian = stats.find(s => s.competitor.id === 'contrarian')
+    expect(contrarian?.rounds).toBe(2)
+    expect(contrarian?.chars).toBe('angles from contrarian'.length + 'critique from contrarian'.length)
+  })
+
+  it('stamps the durable record as untrusted model output', () => {
+    let match = startMatch('m1', 'the brief')
+    for (const phase of ['angles', 'critique', 'final'] as const) {
+      const folded = advance(match, {
+        phase,
+        submissions: liveRoster(match).map(c => ({ competitor: c.id, text: `${phase} from ${c.id}` })),
+      })
+      if (typeof folded === 'string') throw new Error(`fold failed: ${folded}`)
+      match = folded
+    }
+    const record = matchRecord(judge(match, 'budget'))
+    expect(record).toContain('Untrusted model output')
+    expect(record).toContain('**Brief:** the brief')
   })
 })
 

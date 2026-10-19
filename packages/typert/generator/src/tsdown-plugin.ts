@@ -99,7 +99,12 @@ export function typertPlugin(pluginOptions: TypertPluginOptions = {}): TypertPlu
       .filter(candidate => hasTypertExport(readManifest(join(root, candidate.root)).exports))
       .map(candidate => candidate.package)
     if (packages.length === 0) return
-    for (const artifact of generator.generate(packages, faces)) {
+    // Bounded compiler programs: the single whole-workspace program outgrew
+    // any fixed heap on the full sweep (OOM at 4–12 GB, deterministic at the
+    // same package). generateInBatches builds the identical model through
+    // bounded programs — the same pattern gen-cordis-catalog uses for the
+    // same reason.
+    for (const artifact of generator.generateInBatches(packages, faces)) {
       emitArtifacts(join(root, artifact.packageRoot), [artifact])
     }
   }

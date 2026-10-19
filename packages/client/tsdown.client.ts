@@ -77,7 +77,21 @@ const GENERATED_REMOTE = /^@xlaunch\/[a-z0-9]+(?:-[a-z0-9]+)*\/remote$/
  */
 const SKIP_WORKSPACE_BUILD: UserConfig = { entry: '' }
 
-const REPOSITORY_ROOT = fileURLToPath(new URL('../..', import.meta.url))
+// The repository root, robust to the config loader: tsdown's unrun loader
+// compiles this module into node_modules/.unrun/, so import.meta.url-derived
+// resolution lands inside node_modules and the workspace-manifest glob finds
+// nothing. Walk upward to the directory that actually contains the workspace
+// tree; that is the repository root wherever the config runs from.
+const REPOSITORY_ROOT = (() => {
+  let candidate = dirname(fileURLToPath(import.meta.url))
+  for (;;) {
+    if (existsSync(resolvePath(candidate, 'pnpm-workspace.yaml'))) return candidate
+    const parent = dirname(candidate)
+    if (parent === candidate) break
+    candidate = parent
+  }
+  return fileURLToPath(new URL('../..', import.meta.url))
+})()
 
 /** Rebase a physical lib-relative source onto a browser URL that mirrors the repository directories. */
 function browserSourcePath(source: string, sourcemapPath: string): string {

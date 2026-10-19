@@ -87,6 +87,39 @@ export class WorkspaceTypertGenerator {
     return artifacts
   }
 
+  /**
+   * Generate through bounded compiler programs instead of one whole-workspace
+   * program. The model shape is identical to {@link generate}; the memory
+   * ceiling is not — the single-program pass outgrew any fixed heap on the
+   * full 267-package sweep, while batches of 8 stay flat.
+   * @param packages - exact package names to analyze and emit.
+   * @param faces - optional independent program faces to analyze.
+   * @param batchSize - maximum selected packages in one face program.
+   * @returns one artifact per package face.
+   */
+  generateInBatches(packages: readonly string[], faces?: readonly TypertFace[], batchSize = 8): WorkspaceEmitResult[] {
+    const workspace = new WorkspaceAnalyzer({
+      root: this.root,
+      packages,
+      caches: this.caches,
+      ...(faces === undefined ? {} : { faces }),
+      ...(this.options.checkDiagnostics === undefined ? {} : { checkDiagnostics: this.options.checkDiagnostics }),
+    }).analyzeInBatches(batchSize)
+    const artifacts: WorkspaceEmitResult[] = []
+    for (const face of workspace.faces) {
+      const emitter = new FaceModelEmitter(face)
+      for (const packageModel of face.packages) {
+        const artifact = {
+          ...emitter.emit(packageModel.name),
+          packageRoot: packageModel.root,
+        }
+        this.validateExport(artifact)
+        artifacts.push(artifact)
+      }
+    }
+    return artifacts
+  }
+
   private validateExport(artifact: WorkspaceEmitResult): void {
     const manifestPath = resolve(this.root, artifact.packageRoot, 'package.json')
     const manifest = JSON.parse(readFileSync(manifestPath, 'utf8')) as {

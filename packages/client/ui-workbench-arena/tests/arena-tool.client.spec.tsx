@@ -15,29 +15,38 @@ import { en } from '../src/client/locales.ts'
 import type {} from '@xlaunch/client-ui-workbench/client'
 import '../src/client/index.ts'
 
-/** The locale seat: the shipped English dictionary under the composed type. */
-const t = (key: TranslateNS<'workbench.arena'> extends (k: infer K) => string ? K : never): string =>
-  (en as Record<string, string>)[key] ?? key
+/** The locale seat: the shipped English dictionary under the composed type, with {param} substitution. */
+const t = (key: TranslateNS<'workbench.arena'> extends (k: infer K) => string ? K : never, params?: Record<string, unknown>): string => {
+  const template = (en as Record<string, string>)[key] ?? key
+  if (params === undefined) return template
+  return template.replace(/\{(\w+)\}/gu, (name: string, field: string) => String(params[field] ?? name))
+}
 
 /** A never-called runtime share; the tool must not read it for these specs. */
 const neverHook = (() => { throw new Error('arena tool must not read runtime hooks in these specs') }) as never
 
 /** Build props with stubbed arena actions. */
 function mount(options: {
-  snapshot?: { active: boolean; pending: readonly string[]; match: ArenaMatch }
+  snapshot?: { active: boolean; pending: readonly string[]; match: ArenaMatch | null; failure?: string }
   judge?: (winner: string) => Promise<string>
 } = {}) {
   const start = vi.fn(async () => {})
-  const state = vi.fn(async () => options.snapshot ?? { active: false, pending: [], match: startMatch('none', 'none') })
+  const state = vi.fn(async (): Promise<{
+    active: boolean
+    pending: readonly string[]
+    match: ArenaMatch | null
+    failure?: string
+  }> => options.snapshot ?? { active: false, pending: [], match: null })
   const eliminate = vi.fn(async () => {})
   const judge = options.judge ?? vi.fn(async (winner: string) => `record for ${winner}`)
+  const stop = vi.fn(async () => {})
   const view = render(<ArenaTool
-    sessionId={undefined} useSessions={neverHook} useWorkspaces={neverHook} visible
+    sessionId={'current' as never} useSessions={neverHook} useWorkspaces={neverHook} visible
     useSession={neverHook} useProjection={neverHook} useConversation={neverHook}
     useInput={neverHook} inputActions={neverHook} useSessionPendingInteraction={neverHook}
-    start={start} state={state} eliminate={eliminate} judge={judge} t={t}
+    start={start} state={state} eliminate={eliminate} judge={judge} stop={stop} t={t}
   />)
-  return { start, state, eliminate, judge, ...view }
+  return { start, state, eliminate, judge, stop, ...view }
 }
 
 afterEach(() => { cleanup() })
@@ -59,7 +68,7 @@ describe('the Arena workbench tool', () => {
     const { start } = mount()
     fireEvent.change(screen.getByLabelText(t('brief.label')), { target: { value: '  ship it  ' } })
     fireEvent.click(screen.getByRole('button', { name: t('start') }))
-    expect(start).toHaveBeenCalledWith('ship it', 'current')
+    expect(start).toHaveBeenCalledWith('ship it', 'current', undefined)
   })
 
   it('renders the roster cards with the latest submission while a match runs', async () => {
@@ -102,7 +111,7 @@ describe('the Arena workbench tool', () => {
       useSession={neverHook} useProjection={neverHook} useConversation={neverHook}
       useInput={neverHook} inputActions={neverHook} useSessionPendingInteraction={neverHook}
       start={vi.fn(async () => {})} state={state}
-      eliminate={vi.fn(async () => {})} judge={(winner) => { judged = true; return judge(winner) }} t={t}
+      eliminate={vi.fn(async () => {})} judge={(winner) => { judged = true; return judge(winner) }} stop={vi.fn(async () => {})} t={t}
     />)
     const judgeButtons = await screen.findAllByRole('button', { name: t('judge') })
     expect(judgeButtons).toHaveLength(5)
@@ -118,5 +127,108 @@ describe('the Arena workbench tool', () => {
     const buttons = await screen.findAllByRole('button', { name: t('eliminate') })
     fireEvent.click(buttons[2] as HTMLElement)
     await waitFor(() => { expect(eliminate).toHaveBeenCalledWith('maximalist') })
+  })
+
+  it('starts with the selected persona subset and all-in sends no personas field', async () => {
+    const { start } = mount()
+    fireEvent.change(screen.getByLabelText(t('brief.label')), { target: { value: 'ship it' } })
+    // Deselect two personas: the start payload names the remaining three.
+    fireEvent.click(screen.getByRole('button', { name: t('persona.maximalist') }))
+    fireEvent.click(screen.getByRole('button', { name: t('persona.budget') }))
+    fireEvent.click(screen.getByRole('button', { name: t('start') }))
+    await waitFor(() => {
+      expect(start).toHaveBeenCalledWith(
+        'ship it',
+        'current',
+        ['contrarian', 'minimalist', 'risk-first'],
+      )
+    })
+  })
+
+  it('a single selected persona chip cannot be deselected (a match needs one competitor)', async () => {
+    const { start } = mount()
+    const brief = screen.getByLabelText(t('brief.label'))
+    fireEvent.change(brief, { target: { value: 'ship it' } })
+    for (const persona of [
+      ['maximalist', t('persona.maximalist')],
+      ['risk-first', t('persona.risk-first')],
+      ['budget', t('persona.budget')],
+      ['minimalist', t('persona.minimalist')],
+    ] as const) {
+      fireEvent.click(screen.getByRole('button', { name: persona[1] }))
+    }
+    // Only contrarian remains selected; unselecting it is refused.
+    fireEvent.click(screen.getByRole('button', { name: t('persona.contrarian') }))
+    expect(screen.getByRole('button', { name: t('persona.contrarian') }).getAttribute('aria-pressed')).toBe('true')
+    fireEvent.click(screen.getByRole('button', { name: t('start') }))
+    await waitFor(() => {
+      expect(start).toHaveBeenCalledWith('ship it', 'current', ['contrarian'])
+    })
+  })
+
+  it('stop calls through and refreshes', async () => {
+    const match = startMatch('m', 'brief')
+    const { stop } = mount({ snapshot: { active: true, pending: [], match } })
+    fireEvent.click(await screen.findByRole('button', { name: t('stop') }))
+    await waitFor(() => { expect(stop).toHaveBeenCalled() })
+  })
+
+  it('shows the failure banner when the snapshot carries a failure', async () => {
+    mount({ snapshot: { active: false, pending: [], match: null, failure: 'arena: every child failed to spawn' } })
+    const alert = await screen.findByRole('alert')
+    expect(alert.textContent).toContain(t('failure.title'))
+    expect(alert.textContent).toContain('every child failed to spawn')
+  })
+
+  it('shows the per-card stats line and the judge-locked hint before the final', async () => {
+    const match = startMatch('m', 'brief')
+    const angles = {
+      phase: 'angles' as const,
+      submissions: match.roster.map(c => ({ competitor: c.id, text: `${c.label} angle text` })),
+    }
+    mount({ snapshot: { active: true, pending: [], match: { ...match, rounds: [angles] } } })
+    // One stats line per card — chars differ per persona, so match on shape.
+    const statsLines = await screen.findAllByText(
+      (_content, element) => element?.tagName === 'P' && /\d+ rounds · \d+ chars/u.test(element.textContent ?? ''),
+    )
+    expect(statsLines).toHaveLength(5)
+    const hints = await screen.findAllByText(t('state.judge-locked'))
+    expect(hints.length).toBe(5)
+    // And no judge buttons exist before the final round.
+    expect(screen.queryAllByRole('button', { name: t('judge') })).toHaveLength(0)
+  })
+
+  it('copies the record through the explicit button, not on focus', async () => {
+    const writeText = vi.fn(async () => {})
+    Object.assign(navigator, { clipboard: { writeText } })
+    let judged = false
+    // A match resting at final: judge buttons exist and the pipeline is done.
+    let match = startMatch('m', 'brief')
+    for (const phase of ['angles', 'critique'] as const) {
+      const submissions = match.roster.map(c => ({ competitor: c.id, text: `${phase} text from ${c.id}` }))
+      match = { ...match, rounds: [...match.rounds, { phase, submissions }] }
+    }
+    const finalSubmissions = match.roster.map(c => ({ competitor: c.id, text: `plan text from ${c.id}` }))
+    match = { ...match, rounds: [...match.rounds, { phase: 'final', submissions: finalSubmissions }], phase: 'final' }
+    const state = vi.fn(async () => (judged
+      ? { active: false, pending: [], match: null }
+      : { active: true, pending: [], match }))
+    const judge = vi.fn(async () => { judged = true; return '# judged record' })
+    render(<ArenaTool
+      visible sessionId={'current' as never} useSessions={neverHook} useWorkspaces={neverHook}
+      useSession={neverHook} useProjection={neverHook} useConversation={neverHook}
+      useInput={neverHook} inputActions={neverHook} useSessionPendingInteraction={neverHook}
+      start={vi.fn(async () => {})} state={state}
+      eliminate={vi.fn(async () => {})} judge={judge} stop={vi.fn(async () => {})} t={t}
+    />)
+    const judgeButtons = await screen.findAllByRole('button', { name: t('judge') })
+    fireEvent.click(judgeButtons[0] as HTMLElement)
+    const copy = await screen.findByRole('button', { name: t('record.copy') })
+    expect(writeText).not.toHaveBeenCalled()
+    fireEvent.focus(screen.getByLabelText(t('record.label')))
+    expect(writeText).not.toHaveBeenCalled()
+    fireEvent.click(copy)
+    await waitFor(() => { expect(writeText).toHaveBeenCalledWith('# judged record') })
+    expect(await screen.findByRole('button', { name: t('record.copied') })).toBeTruthy()
   })
 })

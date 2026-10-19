@@ -19,7 +19,7 @@
     "build": "tsx scripts/build.ts",
     "build:official": "tsx scripts/build.ts --profile official",
     "build:lib": "pnpm run build:lib:host && pnpm run build:lib:client",
-    "build:lib:host": "tsx scripts/scrub-stale-buildinfo.ts && node --max-old-space-size=4096 ./node_modules/typescript/bin/tsc -b tsconfig.host.json && tsdown --env.XLAUNCH_BUILD_FACE host",
+    "build:lib:host": "tsx scripts/scrub-stale-buildinfo.ts && node --max-old-space-size=6144 ./node_modules/typescript/bin/tsc -b tsconfig.host.json && node --max-old-space-size=12288 ./node_modules/tsdown/dist/run.mjs --env.XLAUNCH_BUILD_FACE host",
     "build:lib:client": "tsc -b tsconfig.client.json && tsdown --env.XLAUNCH_BUILD_FACE client",
     "build:web": "pnpm --filter @xlaunch/web-frontend run build",
     "clean": "tsx scripts/clean.ts",
@@ -147,10 +147,6 @@
     "postinstall": "node scripts/install-lefthook.mjs"
   },
   "devDependencies": {
-    "@xlaunch/agent": "workspace:^",
-    "@xlaunch/package-manifest": "workspace:^",
-    "@xlaunch/tool-session-query": "workspace:^",
-    "@xlaunch/web-fetch-http": "workspace:^",
     "@stylistic/eslint-plugin": "^5.10.0",
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.2",
@@ -160,6 +156,10 @@
     "@types/node": "^22.20.0",
     "@types/spdx-expression-parse": "^4.0.0",
     "@vitest/coverage-v8": "^4.1.8",
+    "@xlaunch/agent": "workspace:^",
+    "@xlaunch/package-manifest": "workspace:^",
+    "@xlaunch/tool-session-query": "workspace:^",
+    "@xlaunch/web-fetch-http": "workspace:^",
     "@yao-pkg/pkg": "6.21.0",
     "@yarnpkg/cli-dist": "4.17.1",
     "eslint-plugin-sonarjs": "^4.1.0",
@@ -183,6 +183,7 @@
     "tsdown": "^0.22.2",
     "tsx": "^4.22.4",
     "typescript": "^6.0.3",
+    "unrun": "0.3.1",
     "vite-tsconfig-paths": "^6.1.1",
     "vitest": "^4.1.8"
   }

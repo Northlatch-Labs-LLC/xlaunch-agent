@@ -56,14 +56,17 @@ export function apply(ctx: ClientContext): void {
     locale: NS,
     label: () => t('tool'),
     inject: () => ({
-      start: async (brief: string, parentAgentId: string) => {
-        unwrap(await arena.start({ brief, parentAgentId }))
+      start: async (brief: string, parentAgentId: string, personas?: readonly string[]) => {
+        unwrap(await arena.start({ brief, parentAgentId, ...(personas === undefined ? {} : { personas }) }))
       },
       state: async () => unwrap(await arena.state()),
       eliminate: async (competitor: string) => {
         unwrap(await arena.eliminate({ competitor }))
       },
       judge: async (winner: string) => (unwrap(await arena.judge({ winner }))).record,
+      stop: async () => {
+        unwrap(await arena.stop({}))
+      },
     }),
   }, ArenaTool))
 }
