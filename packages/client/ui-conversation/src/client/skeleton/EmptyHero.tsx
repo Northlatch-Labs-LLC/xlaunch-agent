@@ -110,7 +110,7 @@ export function HeroShell({ t, renderSlot, start, children }: HeroShellProps) {
       {/* Type-behind-subject: the product word as a cropped paper-scale
           backdrop the headline and mark sit in front of. Decorative brand
           identity, not content — excluded from the accessibility tree. */}
-      <div className={css.backdropWord} aria-hidden="true">XLAUNCH</div>
+      <div className={css.backdropWord} aria-hidden="true">{t('hero.brand')}</div>
       <div className={css.stack}>
         <div className={css.kicker} aria-hidden="true">
           <span className={css.kickerRule} />

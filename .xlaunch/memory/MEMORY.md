@@ -12,3 +12,4 @@
 - [Arena v1 professional gaps analysis (delivered 2026-10-18) + remaining ordered work](entries/d88c943e.md) 2026-10-18T14:13:31.565Z session-c05ba4f6-eaca-4f4d-a3ca-55a9764432f2
 - [Arena v2 pass delivered 40/40 green; host bundle blocked by tsdown↔unrun loader + OOM reproducing at HEAD; operator paths in DELIVERY.md](entries/9ec5c63d.md) 2026-10-19T08:42:56.858Z session-b41edb12-37d0-4ae6-b7ee-42a2c2b000e0
 - [Arena v2 complete: all gates green (build/typecheck/zod/test:gui); OOM root-caused to whole-repo typert program, fixed by batched generation; wire type corrected to null; changes uncommitted](entries/88d800c4.md) 2026-10-19T15:54:35.277Z session-b41edb12-37d0-4ae6-b7ee-42a2c2b000e0
+- [31514f9d pushed to origin/main-release (main-release, not main — diverged); hook PATH lesson; 94 dependabot vulns outstanding on default branch](entries/aa25278b.md) 2026-10-19T19:09:49.191Z session-b41edb12-37d0-4ae6-b7ee-42a2c2b000e0

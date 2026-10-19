@@ -71,6 +71,14 @@ export async function pickWin32Directory(
   const spawnWorker = internals.spawnWorker ?? spawnDialogWorker
   const closeWindows = internals.closeThreadWindows ?? hostCloseThreadWindows
   const closeRetryMs = internals.closeRetryMs ?? CLOSE_RETRY_MS
+  // Fail fast off Windows on the REAL surface only: the dialog worker is
+  // COM/Win32-only, so spawning it elsewhere moves the failure into the
+  // child after a pointless process launch (and under a test module-runner
+  // the launch itself fails first, masking the typed error). Injected
+  // workers are the test seam and stay platform-independent.
+  if (internals.spawnWorker === undefined && process.platform !== 'win32') {
+    throw new Error('win32 folder dialog failed: the Win32 surface is unavailable on this platform')
+  }
 
   const worker: Win32DialogWorkerLike = spawnWorker({ title: DIALOG_TITLE })
   let dialogThreadId: number | undefined
