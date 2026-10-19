@@ -148,7 +148,7 @@ function startHarness(): Promise<string> {
  * @returns the persisted zoom factor, or 1 when none is stored.
  */
 function savedZoomFactor(): number {
-  const raw = shellPreferences()['zoom-factor']
+  const raw: string | undefined = shellPreferences()['zoom-factor']
   const value = raw === undefined ? undefined : Number(raw)
   return typeof value === 'number' && Number.isFinite(value) && value > 0 ? value : 1
 }
@@ -280,7 +280,7 @@ function buildMenu(): void {
  * absence and corruption.
  * @returns the parsed preferences, or an empty record.
  */
-function shellPreferences(): Record<string, string> {
+function shellPreferences(): Record<string, string | undefined> {
   try {
     return JSON.parse(readFileSync(join(app.getPath('userData'), 'shell-preferences.json'), 'utf8')) as Record<string, string>
   } catch {
@@ -323,7 +323,7 @@ if (!app.requestSingleInstanceLock()) {
  */
 function savedWindowBounds(): { bounds: { x: number; y: number; width: number; height: number }; maximized: boolean } | undefined {
   try {
-    const raw = shellPreferences()['window-bounds']
+    const raw: string | undefined = shellPreferences()['window-bounds']
     if (raw === undefined) return undefined
     const parsed = JSON.parse(raw) as { bounds?: { x: number; y: number; width: number; height: number }; maximized?: boolean }
     if (parsed.bounds === undefined) return undefined
@@ -340,7 +340,7 @@ function persistWindowBounds(): void {
   if (window === undefined) return
   try {
     writeShellPreference('window-bounds', JSON.stringify({
-      bounds: window.getNormalBounds ? window.getNormalBounds() : window.getBounds(),
+      bounds: window.getNormalBounds(),
       maximized: window.isMaximized(),
     }))
   } catch {

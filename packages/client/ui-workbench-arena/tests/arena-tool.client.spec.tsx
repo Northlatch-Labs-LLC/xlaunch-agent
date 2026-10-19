@@ -19,7 +19,7 @@ import '../src/client/index.ts'
 const t = (key: TranslateNS<'workbench.arena'> extends (k: infer K) => string ? K : never, params?: Record<string, unknown>): string => {
   const template = (en as Record<string, string>)[key] ?? key
   if (params === undefined) return template
-  return template.replace(/\{(\w+)\}/gu, (name: string, field: string) => String(params[field] ?? name))
+  return template.replace(/\{(\w+)\}/gu, (name: string, field: string) => { const v = params[field]; return typeof v === 'string' || typeof v === 'number' ? String(v) : name })
 }
 
 /** A never-called runtime share; the tool must not read it for these specs. */

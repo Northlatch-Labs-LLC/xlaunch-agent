@@ -15,12 +15,13 @@ import ArenaController from '../src/index.ts'
 /** A run that settles immediately with fixed text. */
 function fakeRun(id: string, text: string, stopReason = 'completed'): SubagentRun {
   const output = [{ type: 'text', text }] as SubagentResult['output']
-  return {
+  const run: SubagentRun = {
     id: id as never,
     localAgent: undefined,
     result: Promise.resolve({ output, stopReason } as unknown as SubagentResult),
     dispose: () => Promise.resolve(),
-  } as unknown as SubagentRun
+  }
+  return run
 }
 
 /** A settled-flagged disposable promise for dispose assertions. */
@@ -39,7 +40,9 @@ function hangingRun(id: string): SubagentRun & {
   const result = new Promise<SubagentResult>((resolve) => { resolveResult = resolve })
   const disposed = new Promise<void>((resolve) => {
     resolveDispose = () => { disposeSettled = true; resolve() }
-  }) as DisposedFlag
+  })
+  disposed.then(() => {}, () => {}) // settle handler; tests also await run.disposed directly
+  // oxlint-disable-next-line no-floating-promises -- disposed is handed to the run; tests await run.disposed
   Object.defineProperty(disposed, 'settled', { get: () => disposeSettled })
   return {
     id: id as never,
@@ -91,7 +94,7 @@ async function boot(options: {
         return run
       }
       const text = options.texts === undefined
-        ? `submission from persona=${String(request.persona ?? 'none')}`
+        ? `submission from persona=${request.persona ?? 'none'}`
         : options.texts(request)
       return fakeRun(`run-${starts.length}`, text, options.stopReason)
     },
@@ -213,7 +216,7 @@ describe('the arena Remote namespace the workbench tab calls', () => {
   it('publishes the stop remote and its failure vocabulary', async () => {
     const { controller, dispose } = await boot()
     expect(remoteMethods(controller).map(method => method.method)).toContain('stop')
-    expect(String(controller.stop({}))).toBeTruthy()
+    await expect(controller.stop({})).resolves.toBeTruthy()
     await dispose()
   })
 
@@ -225,7 +228,7 @@ describe('the arena Remote namespace the workbench tab calls', () => {
     // The eliminated child's run was disposed (cancelled), not left running.
     const disposedCount = runs.filter(run => run.disposed.settled).length
     expect(disposedCount).toBeGreaterThanOrEqual(1)
-    controller.stop({})
+    await controller.stop({})
     await dispose()
   })
 
@@ -278,7 +281,7 @@ describe('the arena Remote namespace the workbench tab calls', () => {
     expect((failure as RemoteError).code).toBe('arena/brief-too-long')
     const good = await controller.start({ brief: 'x'.repeat(32_000), parentAgentId: 'parent-1' })
     expect(good.active).toBe(true)
-    controller.stop({})
+    await controller.stop({})
     await dispose()
   })
 
@@ -293,7 +296,7 @@ describe('the arena Remote namespace the workbench tab calls', () => {
     // start carrying one of the named personas.
     expect(starts.length).toBe(6)
     expect([...new Set(starts.map(request => request.persona))].sort()).toEqual(['budget', 'contrarian'])
-    controller.stop({})
+    await controller.stop({})
     await dispose()
   })
 

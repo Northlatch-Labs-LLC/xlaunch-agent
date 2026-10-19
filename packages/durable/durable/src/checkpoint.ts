@@ -49,9 +49,9 @@ export class Checkpointer {
   }
 
   /** The recorded outcome for a completed step, or undefined. */
-  completedOutcome<T>(stepKey: string): T | undefined {
+  completedOutcome(stepKey: string): unknown {
     const record = this.steps.get(stepKey)
-    return record !== undefined && record.state === 'completed' ? (record.outcome as T) : undefined
+    return record !== undefined && record.state === 'completed' ? record.outcome : undefined
   }
 
   /**
@@ -75,11 +75,11 @@ export class Checkpointer {
       this.steps.set(stepKey, { state: 'begun' })
     }
     const value = execute()
-    const serialized = JSON.stringify(value)
+    const serialized = JSON.stringify(value) as string | undefined
     if (serialized === undefined) {
       throw new TypeError('step outcomes must be JSON-serializable (got an undefined, function, or symbol result); nothing was recorded')
     }
-    const stored = JSON.parse(serialized)
+    const stored: unknown = JSON.parse(serialized)
     this.journal.append(['complete', stepKey, stored])
     this.steps.set(stepKey, { state: 'completed', outcome: stored })
     return { value, replayed: false }

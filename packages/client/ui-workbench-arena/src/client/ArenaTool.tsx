@@ -101,7 +101,7 @@ export function ArenaTool(props: ArenaToolProps) {
 
   // The match parents its children on the current session's agent: no open
   // session means no parent, and the start control stays off until one is.
-  const parentAgentId = sessionId === undefined ? undefined : String(sessionId)
+  const parentAgentId = typeof sessionId === 'string' ? sessionId : undefined
 
   const onStart = (): void => {
     if (brief.trim() === '' || parentAgentId === undefined) return
@@ -125,7 +125,7 @@ export function ArenaTool(props: ArenaToolProps) {
 
   const onCopy = (): void => {
     if (record === undefined) return
-    void navigator.clipboard?.writeText(record).then(() => { setCopied(true) }, () => { setCopied(false) })
+    void navigator.clipboard.writeText(record).then(() => { setCopied(true) }, () => { setCopied(false) })
   }
 
   const onChip = (id: string): void => {
@@ -199,7 +199,11 @@ export function ArenaTool(props: ArenaToolProps) {
     )
   }
 
-  const phase = match?.phase ?? 'angles'
+  const phase = match === undefined ? 'angles' : match.phase
+  // snapshot stays undefined until the first poll resolves; the optional
+  // chain is runtime-load-bearing even though the state generic confuses the
+  // type-aware pass into seeing a non-nullish value.
+  // oxlint-disable-next-line no-unnecessary-condition -- first-poll window
   const pending = new Set(snapshot?.pending ?? [])
   const atFinal = phase === 'final'
   const running = phase !== 'done' && pending.size > 0
@@ -269,9 +273,8 @@ export function ArenaTool(props: ArenaToolProps) {
 /** The competitor's most recent submission across rounds. */
 function latestSubmission(match: ArenaMatch | null | undefined, competitor: string): string | undefined {
   const rounds = match?.rounds ?? []
-  for (let index = rounds.length - 1; index >= 0; index -= 1) {
-    const round = rounds[index]
-    const found = round?.submissions.find(submission => submission.competitor === competitor)
+  for (const round of rounds) {
+    const found = round.submissions.find(submission => submission.competitor === competitor)
     if (found !== undefined) return found.text
   }
   return undefined
@@ -284,7 +287,7 @@ function competitorStats(match: ArenaMatch | null | undefined, competitor: strin
   let count = 0
   let chars = 0
   for (const round of rounds) {
-    const found = round?.submissions.find(submission => submission.competitor === competitor)
+    const found = round.submissions.find(submission => submission.competitor === competitor)
     if (found === undefined) continue
     count += 1
     chars += found.text.length

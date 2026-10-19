@@ -175,6 +175,10 @@ export class ArenaController extends TypertRemoteService {
    * @returns the initial snapshot.
    */
   @Remote('start')
+  // Remote handlers must stay async: the wire proxy maps handler throws onto
+  // rejections, and a sync throw bypasses that path (see the start-refusal
+  // spec). They intentionally contain no await — the round runs detached.
+  // oxlint-disable-next-line require-await -- Remote wire contract, see above.
   async start(request: ArenaStartRequest): Promise<ArenaStateValue> {
     if (this.match !== undefined) throw new RemoteError('arena/busy', 'a match is already running', {})
     if (request.brief.length > BRIEF_MAX_CHARS) {
@@ -208,7 +212,7 @@ export class ArenaController extends TypertRemoteService {
    */
   @Remote('state')
   async state(): Promise<ArenaStateValue> {
-    return this.snapshot([...this.round?.keys() ?? []])
+    return Promise.resolve(this.snapshot([...this.round?.keys() ?? []]))
   }
 
   /**
@@ -229,8 +233,8 @@ export class ArenaController extends TypertRemoteService {
     // Removing the last live competitor ends the match here, in the operation
     // that made it impossible — whichever round is or was in flight can no
     // longer produce a judgeable final.
-    const match = this.match
-    if (match !== undefined && match.roster.every(c => match.eliminated[c.id] !== undefined)) {
+    const afterRemoval = this.match
+    if (afterRemoval.roster.every(c => afterRemoval.eliminated[c.id] !== undefined)) {
       this.fail('arena: every competitor was eliminated — the match cannot continue')
     }
     return this.snapshot([...this.round?.keys() ?? []])
@@ -242,6 +246,8 @@ export class ArenaController extends TypertRemoteService {
    * @returns the durable record for the caller to persist, with per-competitor stats.
    */
   @Remote('judge')
+  // Same wire contract as start: async for proxy rejection mapping.
+  // oxlint-disable-next-line require-await -- Remote wire contract, see start.
   async judge(request: ArenaJudgeRequest): Promise<ArenaRecordValue> {
     if (this.match === undefined) throw new RemoteError('arena/no-match', 'no match is running', {})
     let closed: ArenaMatch
@@ -314,7 +320,7 @@ export class ArenaController extends TypertRemoteService {
     const rivals = match.rounds.length === 0
       ? ''
       : match.rounds[match.rounds.length - 1]?.submissions.map(s => `## ${s.competitor}\n\n${s.text}`).join('\n\n') ?? ''
-    const phase = match.phase as 'angles' | 'critique' | 'final'
+    const phase: 'angles' | 'critique' | 'final' = match.phase
     const prompt = roundPrompt(phase, match.brief, rivals)
     const children = new Map<string, RoundChild>()
     for (const competitor of live) {
@@ -351,7 +357,7 @@ export class ArenaController extends TypertRemoteService {
           (result) => {
             return {
               text: outputText(result),
-              stopReason: result.stopReason as string | undefined,
+              stopReason: result.stopReason,
             }
           },
           () => ({ text: '', stopReason: 'error' as const }),
@@ -396,7 +402,7 @@ export class ArenaController extends TypertRemoteService {
     this.round = undefined
     // Every run settles to quiescence: disposal is the seam's contract, not
     // an optimization. Already-disposed children dispose idempotently.
-    if (round !== undefined) await Promise.allSettled([...round.values()].map(child => child.dispose()))
+    await Promise.allSettled([...round.values()].map(child => child.dispose()))
     if (current === undefined || current.phase !== match.phase) return
     // A kill that landed while the round ran removes its submission from the
     // fold: the model requires exactly the live set, and a competitor the
