@@ -31,7 +31,7 @@
     "bundle": "tsdown",
     "watch": "tsdown --watch"
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "repository": {
     "type": "git",

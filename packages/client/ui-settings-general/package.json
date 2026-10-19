@@ -41,7 +41,7 @@
     "bundle": "tsdown",
     "watch": "tsdown --watch"
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "dependencies": {
     "@xlaunch/schemastery": "workspace:^",

@@ -30,7 +30,7 @@
     "lib/worker.cjs",
     "lib/types/**/*.d.ts"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "dependencies": {
     "@xlaunch/host-directory-picker": "workspace:^",

@@ -38,7 +38,7 @@
       "immediately": true
     }
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "peerDependencies": {
     "@xlaunch/cordis": "workspace:^"

@@ -21,7 +21,7 @@ describe('THIRD_PARTY_NOTICES.md', () => {
   // this assertion means the notices were committed without that hook.
   it('matches what the generator produces from the current manifests', () => {
     const generated = render()
-    expect(generated).toContain('It depends on the third-party software listed below.')
+    expect(generated).toContain('Xlaunch depends on the third-party software listed below.')
     expect(readFileSync(resolve(root, 'THIRD_PARTY_NOTICES.md'), 'utf8'), 'stale notices — run `pnpm run gen-third-party-notices`').toBe(generated)
   })
 })

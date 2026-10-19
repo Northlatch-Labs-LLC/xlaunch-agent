@@ -32,7 +32,7 @@
       "immediately": true
     }
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "dependencies": {
     "@xlaunch/credentials": "workspace:^",
