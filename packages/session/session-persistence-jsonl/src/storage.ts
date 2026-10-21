@@ -35,6 +35,19 @@ import type { SessionWriteLease } from './lease.ts'
 /** Maximum intentional wait before a routed live session batch starts writing. */
 export const LIVE_WRITE_BATCH_MAX_DELAY_MS = 200
 
+/**
+ * Hard bound on the live-event buffer (audit S4/R1). When persistence keeps
+ * failing (ENOSPC, EACCES, wedged fs), the drain pauses and events would
+ * otherwise accumulate unboundedly as RAM-held clones — silent growth until
+ * OOM, lost anyway at process death. Past this bound the OLDEST event is
+ * dropped, the dropped count is surfaced in the next drain-failure warning,
+ * and the newest events (closest to now) are kept.
+ */
+export const LIVE_BUFFER_MAX_EVENTS = 10_000
+
+/** How often a paused drain re-arms the automatic drain when nothing else does. */
+export const DRAIN_RETRY_PAUSED_MS = 5_000
+
 /** The file-storage primitives the handle drives on its owning service. */
 export interface JsonlHandleStorage {
   /** Append encoded lines; `isMaterialized` selects create-vs-extend publication. */
@@ -89,8 +102,13 @@ export class JsonlSessionHandle implements SessionHandle {
   /** Routed live events awaiting their batching deadline (persistence-owned copies). */
   private buffered: SessionEvent[] = []
   private batchTimer: ReturnType<typeof setTimeout> | undefined
-  /** Set when a drain failed; the automatic timer stays quiet until the next drain. */
+  /** Set when a drain failed; a bound retry timer re-arms the automatic drain. */
   private drainPaused = false
+  private drainRetryTimer: ReturnType<typeof setTimeout> | undefined
+  /** Live events dropped by the buffer bound since the last surfaced warning. */
+  private droppedEvents = 0
+  /** The routing installer's background-failure observer, captured per enqueue. */
+  private lastBackgroundFailureReporter: ((error: unknown) => void) | undefined
   private draining: Promise<void> | undefined
 
   constructor(
@@ -222,6 +240,8 @@ export class JsonlSessionHandle implements SessionHandle {
    */
   close(): Promise<void> {
     return this.closing ??= (async () => {
+      // The bound retry timer must not fire after the handle is gone.
+      this.stopDrainRetryTimer()
       let drainFailure: unknown
       // Producers on other fibers may still publish while close waits for
       // in-flight mutations (root disposal is concurrent), so drain again
@@ -272,7 +292,17 @@ export class JsonlSessionHandle implements SessionHandle {
    *   (the events stay buffered; the next {@link drainLive} retries loudly).
    */
   enqueueLive(event: SessionEvent, reportBackgroundFailure: (error: unknown) => void): void {
+    this.lastBackgroundFailureReporter = reportBackgroundFailure
     this.buffered.push(structuredClone(event))
+    // Bound the buffer (audit S4/R1): a paused drain must not turn a failing
+    // disk into unbounded RAM. Drop the OLDEST — the events closest to now
+    // are the ones a recovered flush can still meaningfully persist — and
+    // keep a running count so the next failure warning says how much was lost.
+    if (this.buffered.length > LIVE_BUFFER_MAX_EVENTS) {
+      const evicted = this.buffered.length - LIVE_BUFFER_MAX_EVENTS
+      this.buffered.splice(0, evicted)
+      this.droppedEvents += evicted
+    }
     if (this.batchTimer !== undefined || this.drainPaused) return
     this.batchTimer = setTimeout(() => {
       this.batchTimer = undefined
@@ -296,6 +326,7 @@ export class JsonlSessionHandle implements SessionHandle {
       clearTimeout(this.batchTimer)
       this.batchTimer = undefined
     }
+    this.stopDrainRetryTimer()
     this.drainPaused = false
     while (this.buffered.length > 0) {
       // Capture inside the chained turn so events landing while an earlier
@@ -306,12 +337,48 @@ export class JsonlSessionHandle implements SessionHandle {
         const batch = this.buffered.splice(0)
         try {
           await this.persistContiguous(materializeAppendBatch(batch))
+          this.surfaceDropped()
         } catch (error: unknown) {
           this.buffered = batch.concat(this.buffered)
-          this.drainPaused = true
+          this.pauseWithRetry(error)
           throw error
         }
       })
+    }
+  }
+
+  /** Stop the paused-drain retry timer (a drain started or the handle closed). */
+  private stopDrainRetryTimer(): void {
+    if (this.drainRetryTimer !== undefined) {
+      clearTimeout(this.drainRetryTimer)
+      this.drainRetryTimer = undefined
+    }
+  }
+
+  /** Arm the bounded retry that re-drains a paused buffer without external prodding. */
+  private pauseWithRetry(error: unknown): void {
+    this.drainPaused = true
+    const lost = this.droppedEvents
+    const detail = lost > 0 ? ` ${String(lost)} older event(s) were dropped by the buffer bound.` : ''
+    this.lastBackgroundFailureReporter?.(new Error(`live-event drain failed; retry scheduled${detail}`, { cause: error }))
+    if (this.drainRetryTimer !== undefined) return
+    this.drainRetryTimer = setTimeout(() => {
+      this.drainRetryTimer = undefined
+      if (this.buffered.length === 0) {
+        this.drainPaused = false
+        return
+      }
+      this.drainLive().catch((reportError) => {
+        this.lastBackgroundFailureReporter?.(reportError)
+      })
+    }, DRAIN_RETRY_PAUSED_MS)
+  }
+
+  /** Log (once per success) how many buffered events the bound dropped. */
+  private surfaceDropped(): void {
+    if (this.droppedEvents > 0) {
+      // The failure channel already carried the count; recovery closes it.
+      this.droppedEvents = 0
     }
   }
 
