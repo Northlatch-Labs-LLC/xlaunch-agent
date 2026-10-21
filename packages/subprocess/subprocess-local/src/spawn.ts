@@ -584,9 +584,19 @@ export function bindManagedProcess(
 
   const done = new Promise<SubprocessOutcome>((resolve, reject) => {
     let pipeDrainTimer: ReturnType<typeof setTimeout> | undefined
+    // Retire the abort listener at settlement. A caller that only awaits `done`
+    // (never observeRangeExit/waitForExit) leaves the listener armed on the
+    // shared turn/session signal; a later abort would then run
+    // terminateWithReason against a dead tree, and after pid recycling the
+    // group-kill could reach an UNRELATED process group (audit S4/R2). Once
+    // this spawn has settled, abort has nothing left to terminate.
+    const retireAbortListener = (): void => {
+      spec.signal?.removeEventListener('abort', onAbort)
+    }
     const settle = (outcome: SubprocessOutcome): void => {
       if (settled) return
       settled = true
+      retireAbortListener()
       // Only harness-collected pipes are force-closed at the drain boundary;
       // a 'pipe'-mode stream belongs to the caller and closes with the child.
       stopCollectors()
@@ -595,6 +605,7 @@ export function bindManagedProcess(
     }
     const fail = (error: unknown): void => {
       settled = true
+      retireAbortListener()
       terminate()
       stopCollectors()
       cleanup()
