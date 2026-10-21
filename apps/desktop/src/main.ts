@@ -202,9 +202,30 @@ function createWindow(url: string): void {
       zoomFactor: savedZoomFactor(),
     },
   })
+  // Navigation surface (audit S3/A1+A2): the shell renders model-controlled
+  // content, so the renderer must never be able to point this window at an
+  // arbitrary URL or hand a non-http scheme to the OS. Same-origin (the
+  // loopback harness URL this shell launched) navigates in-window; http(s)
+  // elsewhere is handed to the OS browser via openExternal; every other
+  // scheme (file:, smb:, custom app schemes) and every other origin is
+  // dropped. This is the same policy the gateway desktop shell runs.
+  const appOriginPrefix = 'http://127.0.0.1:'
+  const externalHttp = (url: string): boolean => {
+    try {
+      const u = new URL(url)
+      return (u.protocol === 'http:' || u.protocol === 'https:') && !url.startsWith(appOriginPrefix)
+    } catch {
+      return false
+    }
+  }
   window.webContents.setWindowOpenHandler(({ url: target }) => {
-    void shell.openExternal(target)
+    if (externalHttp(target)) void shell.openExternal(target)
     return { action: 'deny' }
+  })
+  window.webContents.on('will-navigate', (event, url) => {
+    if (url.startsWith(appOriginPrefix)) return
+    event.preventDefault()
+    if (externalHttp(url)) void shell.openExternal(url)
   })
   // Zoom persistence: the shell owns the accelerator space, so the zoom
   // commands live here. Cmd/Ctrl +/-/0 adjust the factor, clamped, and the
