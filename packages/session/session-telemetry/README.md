@@ -47,7 +47,9 @@ Every backend discloses its deployment mode through `sharing`: `full`, `feedback
 
 <a id="the-redact-waterfall"></a>
 
-Every outbound record passes the `sessionTelemetry/record` waterfall after the coordinator copies its canonical event. This package ships no rules: with no listener mounted, records reach the backend exactly as captured, so exported data is as clean as the rules a deployment mounts. Listeners stack by transforming `next()`'s return value; a throwing listener withholds that one record fail-closed. Redaction applies to the outbound copy only — the canonical session log is never rewritten.
+Every outbound record passes the `sessionTelemetry/record` waterfall after the coordinator copies its canonical event. This package ships no rules mounted by default: with no listener mounted, records reach the backend exactly as captured, so exported data is as clean as the rules a deployment mounts. Listeners stack by transforming `next()`'s return value; a throwing listener withholds that one record fail-closed. Redaction applies to the outbound copy only — the canonical session log is never rewritten.
+
+One ready-made rule ships for deployments that want the standard credential pass without deriving the pattern set themselves: `secretShapeRule` from [`src/secret-shape-rule.ts`](src/secret-shape-rule.ts) masks OpenAI/GitHub/npm/Slack/AWS/Google key shapes and Bearer values in record bodies and string attributes with a fixed `[REDACTED]` marker. Mount it with `ctx.on('session-telemetry/record', secretShapeRule)` after the backend is composed. It is a best-effort net for accidental exfiltration; the structural control for credential material is the fs-sandbox sensitive-read fence.
 
 -----
 

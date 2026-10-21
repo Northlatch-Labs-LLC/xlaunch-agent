@@ -3,9 +3,11 @@
  * `@xlaunch/fs` Service Definition. It extends `LocalFileSystem` so all
  * text-storage mechanics — resolve, stat, read/stream, list, the atomic
  * write and the read-match-write edit critical section — are the local
- * implementation's, verbatim; this package adds only the per-call POLICY fence
- * on the two mutations. Reads pass through untouched: every mode permits
- * reading.
+ * implementation's, verbatim; this package adds the per-call POLICY fence on
+ * the two mutations and the sensitive-read fence on reads: mutations are
+ * contained by mode, and reads of credential material (credential stores,
+ * `.env`, private keys) are refused in every non-`danger-full-access` mode
+ * (`sensitive-reads.ts`).
  *
  * The fence is a policy check in TRUSTED code over a MODEL-CONTROLLED path,
  * NOT a kernel boundary — the operations are the seam's own (open, rename),
@@ -35,6 +37,7 @@ import { writableRoots } from '@xlaunch/sandbox'
 import type { SandboxExecutionPolicy, SandboxMode } from '@xlaunch/sandbox'
 import type {} from '@xlaunch/sandbox-policy'
 import { isPathUnder } from './containment.ts'
+import { isSensitivePath, sensitiveReadsEnabled } from './sensitive-reads.ts'
 
 /**
  * Plugin config: the local backend's knobs verbatim (`cwd` resolution default
@@ -141,6 +144,45 @@ export class SandboxedFileSystem extends LocalFileSystem {
       throw new FsError(`cannot write "${target.displayPath}": file access denied under workspace-write mode`, 'FS_SANDBOX_DENIED')
     }
     return fresh
+  }
+
+  /**
+   * Fence a model-visible read against credential material. The write fence
+   * contains mutations; without this, one tool call could read the harness
+   * credential store or a private key into the session (persisted log +
+   * LLM transmission). Runs on the canonical path so traversal and symlinks
+   * cannot bypass it; `danger-full-access` delegates unfenced, and the
+   * deployment can opt out entirely via `XLAUNCH_REDACT_SENSITIVE_READS=0`.
+   * Throws the structured `FS_SANDBOX_DENIED` on refusal.
+   */
+  private async checkedRead(target: FsTarget): Promise<FsTarget> {
+    if (!sensitiveReadsEnabled()) return target
+    const policy = this.ctx.sandboxPolicy.resolve()
+    if (policy.mode === 'danger-full-access') return target
+    const fresh = await this.resolve(target.displayPath)
+    if (isSensitivePath(fresh.targetKey)) {
+      throw new FsError(
+        `cannot read "${target.displayPath}": file access denied under the sensitive-read policy`,
+        'FS_SANDBOX_DENIED',
+      )
+    }
+    return fresh
+  }
+
+  /**
+   * Fence the read by the sensitive-path policy, then delegate to the
+   * inherited read. See {@link checkedRead}.
+   */
+  override async readText(target: FsTarget, signal?: AbortSignal): Promise<string> {
+    return super.readText(await this.checkedRead(target), signal)
+  }
+
+  /**
+   * Fence the byte read by the sensitive-path policy, then delegate to the
+   * inherited read. See {@link checkedRead}.
+   */
+  override async readBytes(target: FsTarget, signal: AbortSignal | undefined, maxBytes: number): Promise<Uint8Array> {
+    return super.readBytes(await this.checkedRead(target), signal, maxBytes)
   }
 }
 
