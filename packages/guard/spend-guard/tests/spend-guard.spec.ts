@@ -31,14 +31,14 @@ afterEach(async () => {
 })
 
 /** Boot the core spine + the guard with a fresh journal dir per test. */
-async function harness(config: { ceilingTokens: number; warnFraction?: number }): Promise<Context> {
+async function harness(config: { ceilingTokens: number; warnFraction?: number; aggregateCeilingTokens?: number }): Promise<Context> {
   root = await mkdtemp(join(tmpdir(), 'xlaunch-spend-guard-'))
   const ctx = new Context()
   contexts.push(ctx)
   await mountAgentLoopTestDependencies(ctx)
   await ctx.plugin(AgentLoop, { agents: [] })
   ctx.tools.register(defineContentToolFixture({ name: 'probe', description: 'p', parameters: {}, async execute() { return [{ type: 'text', text: 'ok' }] } }))
-  await ctx.plugin(SpendGuard, { ...config, journalDir: join(root, 'journal') })
+  await ctx.plugin(SpendGuard, { ...config, journalDir: join(root, 'journal'), aggregateJournalDir: join(root, 'aggregate') })
   return ctx
 }
 
@@ -130,5 +130,72 @@ describe('spend guard — real composition', () => {
     // One more step brought the journal to 45 > 40; the second step refused.
     expect(adapter2.requests).toHaveLength(1)
     expect(notices(agent2).some(text => text.includes('Token budget exhausted'))).toBe(true)
+  })
+
+  it('aggregate ceiling refuses a FRESH session whose own budget is untouched (audit S2/M1)', async () => {
+    // A spends 30 (2 tool steps, then the turn-completing text). B's steps
+    // push the shared aggregate past 50, and the next boundary refuses on the
+    // AGGREGATE even though B's own 100 budget is barely touched — the
+    // subagent/webhook multiplication this closes. After exhaustion, A (whose
+    // own budget is fine) is refused too: the aggregate is harness-wide.
+    const ctx = await harness({ ceilingTokens: 100, aggregateCeilingTokens: 50 })
+    const adapterA = new MockAdapter([
+      toolCallResponse('a0', 'probe', { q: 0 }),
+      toolCallResponse('a1', 'probe', { q: 1 }),
+      textResponse('done'),
+    ])
+    ctx.llm.registerAdapter(['mock'], adapterA)
+    const agentA = await ctx.agentLoop.create(SessionId('aggregate-a'), { provider: 'mock', model: 'mock' })
+    agentA.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agentA)
+    expect(adapterA.requests).toHaveLength(3)
+    expect(notices(agentA)).toHaveLength(0)
+
+    const adapterB = new MockAdapter(Array.from({ length: 4 }, (_, i) => toolCallResponse(`b${String(i)}`, 'probe', { q: i })))
+    ctx.llm.registerAdapter(['mock-b'], adapterB)
+    const agentB = await ctx.agentLoop.create(SessionId('aggregate-b'), { provider: 'mock-b', model: 'mock' })
+    agentB.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agentB)
+
+    // B's own ceiling (100) was never reached; the AGGREGATE stopped it.
+    expect(adapterB.requests.length).toBeLessThan(4)
+    expect(notices(agentB).some(text => text.includes('Aggregate token budget exhausted'))).toBe(true)
+
+    // Harness-wide by design: A — whose own budget is untouched — is refused
+    // on its next turn, and no further adapter traffic happens at all.
+    const total = adapterA.requests.length + adapterB.requests.length
+    agentA.followup(createUserMessage({ content: [{ type: 'text', text: 'again' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agentA)
+    expect(adapterA.requests).toHaveLength(3)
+    expect(adapterA.requests.length + adapterB.requests.length).toBe(total)
+    expect(notices(agentA).some(text => text.includes('Aggregate token budget exhausted'))).toBe(true)
+  })
+
+  it('without aggregateCeilingTokens nothing harness-wide intervenes (per-session only)', async () => {
+    // Same two-session shape with no aggregate ceiling: both sessions complete
+    // their turns undisturbed, and neither sees an aggregate notice.
+    const ctx = await harness({ ceilingTokens: 100 })
+    const adapterA = new MockAdapter([
+      toolCallResponse('a0', 'probe', { q: 0 }),
+      toolCallResponse('a1', 'probe', { q: 1 }),
+      textResponse('done'),
+    ])
+    ctx.llm.registerAdapter(['mock'], adapterA)
+    const adapterB = new MockAdapter([
+      toolCallResponse('b0', 'probe', { q: 0 }),
+      toolCallResponse('b1', 'probe', { q: 1 }),
+      textResponse('done'),
+    ])
+    ctx.llm.registerAdapter(['mock-b'], adapterB)
+    const agentA = await ctx.agentLoop.create(SessionId('no-agg-a'), { provider: 'mock', model: 'mock' })
+    agentA.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agentA)
+    const agentB = await ctx.agentLoop.create(SessionId('no-agg-b'), { provider: 'mock-b', model: 'mock' })
+    agentB.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agentB)
+    expect(adapterA.requests).toHaveLength(3)
+    expect(adapterB.requests).toHaveLength(3)
+    expect(notices(agentA)).toHaveLength(0)
+    expect(notices(agentB)).toHaveLength(0)
   })
 })

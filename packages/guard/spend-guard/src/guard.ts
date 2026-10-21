@@ -34,6 +34,19 @@ export interface SpendGuardConfig {
    * keyed by session id. Set it to persist ceilings across restarts.
    */
   readonly journalDir?: string
+  /**
+   * Aggregate ceiling across ALL sessions under this harness home (audit
+   * S2/M1): subagents and webhook-minted sessions each start their
+   * per-session budget at zero, so a runaway or injected loop can multiply
+   * real spend without bound. When set, cumulative spend from every session
+   * sharing this process is charged to one durable ledger and enforced at the
+   * same pre-step boundary; exhausting it refuses further model calls
+   * harness-wide until the ledger file is cleared. Optional: per-session
+   * enforcement stays on regardless.
+   */
+  readonly aggregateCeilingTokens?: number
+  /** Directory for the aggregate ledger. Defaults under the system temp dir. */
+  readonly aggregateJournalDir?: string
 }
 
 export const Config = z.object({
@@ -73,6 +86,32 @@ export function apply(ctx: Context, config: SpendGuardConfig): void {
   }
   const states = new WeakMap<Session, SpendState>()
   const ledgers = new WeakMap<Session, BudgetLedger>()
+
+  // Aggregate accounting (audit S2/M1): one durable ledger shared by every
+  // session in this process, charged with the same deltas the per-session
+  // ledger sees. Optional — deployments opt in with aggregateCeilingTokens.
+  const aggregateCeiling = config.aggregateCeilingTokens
+  let aggregateLedger: BudgetLedger | undefined
+  let aggregateBillable = 0
+  // One exhaustion notice per session (same UX as the per-session ceiling):
+  // each refused session learns WHY once, then rejections are silent.
+  const aggregateNotified = new WeakSet<Session>()
+  if (aggregateCeiling !== undefined) {
+    if (!Number.isFinite(aggregateCeiling) || aggregateCeiling <= 0) {
+      throw new Error('spend-guard: aggregateCeilingTokens must be a positive finite number')
+    }
+    const aggregateDir = config.aggregateJournalDir ?? join(tmpdir(), 'xlaunch-spend-guard-aggregate')
+    aggregateLedger = BudgetLedger.open(aggregateDir, aggregateCeiling)
+    aggregateBillable = aggregateLedger.spent()
+  }
+
+  const chargeAggregate = (sample: number, session: Session): void => {
+    if (aggregateLedger === undefined) return
+    aggregateBillable += sample
+    if (aggregateBillable > aggregateLedger.spent()) {
+      aggregateLedger.spend(aggregateBillable - aggregateLedger.spent(), `aggregate ${String(session.id)}`)
+    }
+  }
 
   const stateFor = (session: Session): SpendState => {
     let state = states.get(session)
@@ -122,12 +161,14 @@ export function apply(ctx: Context, config: SpendGuardConfig): void {
     // predecessor's sample instead of stacking on it. The `session/event`
     // dispatch can observe one settlement more than once (validation and
     // publication stages); an identical sample for the same slot is idempotent.
+    let chargedDelta: number
     if (state.last !== null && state.last.turn === turn && state.last.step === step) {
       if (state.last.billableSample === sample) return
-      const delta = sample - state.last.billableSample
+      chargedDelta = sample - state.last.billableSample
       state.last = { turn, step, billableSample: sample }
-      state.billable = Math.max(0, state.billable + delta)
+      state.billable = Math.max(0, state.billable + chargedDelta)
     } else {
+      chargedDelta = sample
       state.last = { turn, step, billableSample: sample }
       state.billable += sample
     }
@@ -135,10 +176,29 @@ export function apply(ctx: Context, config: SpendGuardConfig): void {
     if (state.billable > ledgerFor(session).spent()) {
       ledgerFor(session).spend(state.billable - ledgerFor(session).spent(), `session ${String(session.id)}`)
     }
+    // The aggregate charges the SAME last-wins delta, so retries never
+    // double-count against the harness-wide ceiling either.
+    chargeAggregate(chargedDelta, session)
   })
 
   ctx.on('agent/pre-step', async ({ agent }: { agent: Agent }, next): Promise<PreStepDecision> => {
     const session = agent.session
+    // Aggregate ceiling FIRST, before any per-session early return (audit
+    // S2/M1): it bounds harness-wide spend, so it must refuse even a session
+    // whose own budget is untouched — that is the whole point of a fresh
+    // per-session budget multiplying real spend. The one-notice latch keeps
+    // the refusal from appending on every rejected step.
+    if (aggregateLedger !== undefined && aggregateCeiling !== undefined && aggregateBillable >= aggregateCeiling) {
+      if (!aggregateNotified.has(session)) {
+        aggregateNotified.add(session)
+        appendNotice(
+          session,
+          `Aggregate token budget exhausted: all sessions under this harness home together reached the ${String(aggregateCeiling)} billable-token ceiling, so further model calls are refused harness-wide. Clear the aggregate spend journal to resume.`,
+          'aggregate spend ceiling reached',
+        )
+      }
+      return { kind: 'reject' }
+    }
     const state = states.get(session)
     // No accounting yet (first step, no assistant message): nothing to
     // enforce and nothing to warn about — delegate immediately.
