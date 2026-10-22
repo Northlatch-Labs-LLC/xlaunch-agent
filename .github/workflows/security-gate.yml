@@ -1,0 +1,48 @@
+name: dependency and static security gate
+
+# Audit-finding prevention (Phase 2 step 17): a new production dependency
+# with a known high/critical advisory fails the PR before merge, and a
+# weekly CodeQL sweep catches code-level patterns the dependency scan
+# cannot see. Related: AUDIT-0.3.0-beta.4.md, docs/release-trusted-publishing.md.
+
+on:
+  pull_request:
+  schedule:
+    - cron: '0 6 * * 1' # weekly, Monday 06:00 UTC
+
+permissions:
+  contents: read
+  security-events: write
+
+jobs:
+  audit-production:
+    name: pnpm audit (production deps)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Enable the pinned pnpm
+        run: |
+          corepack enable
+          corepack prepare pnpm@11.7.0 --activate
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+      - name: Production dependency audit
+        # HIGH is the gate: moderate findings are tracked, not blocking.
+        run: pnpm audit --prod --audit-level=high
+
+  codeql:
+    name: CodeQL (javascript-typescript)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: github/codeql-action/init@v3
+        with:
+          languages: javascript-typescript
+          # First-party code only; vendor/ is third-party by licence.
+          paths-ignore: |
+            vendor
+            dist
+      - uses: github/codeql-action/analyze@v3
