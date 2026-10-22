@@ -26,6 +26,8 @@ export const TASK_WAIT_TIMEOUT = 'TASK_WAIT_TIMEOUT'
 
 /** Default maximum number of active jobs in one exact-owner bucket. */
 const DEFAULT_MAX_CONCURRENT_TASKS_PER_OWNER = 10
+/** Default retention for terminal (reported) job records before reaping. */
+const DEFAULT_TERMINAL_RETENTION_MS = 60 * 60 * 1000
 
 /** Configuration for the process-local job registry. */
 export interface Config {
@@ -34,6 +36,14 @@ export interface Config {
    * omission defaults to 10.
    */
   maxConcurrentJobsPerOwner?: number
+  /**
+   * How long a terminal (reported) job record — including its retained
+   * output — stays in the registry before reaping, in milliseconds
+   * (audit S4/R4: the store previously never deleted terminal records, so a
+   * long-lived host accumulated every historical job for its lifetime).
+   * Defaults to 1 hour; 0 disables reaping.
+   */
+  terminalRetentionMs?: number
 }
 
 /** The registry's mutable per-job record (never handed out — see {@link LocalJobRegistry.snapshot}). */
@@ -95,10 +105,17 @@ export class LocalJobRegistry extends JobRegistry {
       .min(1)
       .max(Number.MAX_SAFE_INTEGER)
       .default(DEFAULT_MAX_CONCURRENT_TASKS_PER_OWNER),
+    terminalRetentionMs: z.number()
+      .step(1)
+      .min(0)
+      .max(Number.MAX_SAFE_INTEGER)
+      .default(DEFAULT_TERMINAL_RETENTION_MS),
   })
 
   /** Schemastery-defaulted active-job limit. */
   private readonly maxConcurrentJobsPerOwner: number
+  /** Schemastery-defaulted terminal-record retention. 0 disables reaping. */
+  private readonly terminalRetentionMs: number
   private store = new Map<JobId, TrackedTask>()
   private counters = new Map<string, number>()
   /**
@@ -124,6 +141,7 @@ export class LocalJobRegistry extends JobRegistry {
     super(ctx)
     // Schemastery validates and fills the default before constructing the service.
     this.maxConcurrentJobsPerOwner = (config as Required<Config>).maxConcurrentJobsPerOwner
+    this.terminalRetentionMs = (config as Required<Config>).terminalRetentionMs
     this.selfCtx = ctx
     ctx.effect(() => () => this.disposeAll(), 'jobs teardown')
   }
@@ -190,6 +208,7 @@ export class LocalJobRegistry extends JobRegistry {
   }
 
   list(caller?: Agent): JobSnapshot[] {
+    this.reapExpired()
     const session = caller?.id
     return [...this.store.values()]
       .filter(job => job.owner === undefined || job.owner.id === session)
@@ -426,6 +445,7 @@ export class LocalJobRegistry extends JobRegistry {
     for (const resolveWait of waitResolvers) resolveWait()
     job.markSettled()
     this.notifyChanged(job.owner)
+    this.reapExpired()
     if (this.listenersClosed) return
     for (const listener of this.listenersFor(job.owner)) {
       try {
@@ -461,6 +481,27 @@ export class LocalJobRegistry extends JobRegistry {
       await this.disposeOwned(owner)
     }, 'jobs.ownerCleanup()')
     this.ownerCleanups.set(owner, detach)
+  }
+
+  /**
+   * Reap terminal job records whose retention window has passed (audit
+   * S4/R4): the store previously never deleted terminal records, so a
+   * long-lived host accumulated every historical job — including its
+   * retained output — for the process lifetime. Reported-and-expired rows
+   * are dropped with a change notice per affected owner; 0 retention
+   * disables reaping entirely.
+   */
+  private reapExpired(): void {
+    if (this.terminalRetentionMs === 0) return
+    const cutoff = Date.now() - this.terminalRetentionMs
+    const emptied = new Set<Agent | undefined>()
+    for (const [id, job] of this.store) {
+      if (!isTerminal(job.status) || !job.reported) continue
+      if (job.finishedAt === undefined || job.finishedAt > cutoff) continue
+      this.store.delete(id)
+      emptied.add(job.owner)
+    }
+    for (const owner of emptied) this.notifyChanged(owner)
   }
 
   /** Cancel, await terminal records, and drop every job owned by one exact agent lifecycle. */
