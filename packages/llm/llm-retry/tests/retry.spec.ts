@@ -396,7 +396,7 @@ describe('provider-routed retry policy', () => {
     expect(rejectedAgent.session.snapshotEvents().some(event => event.type === 'llm/retry')).toBe(false)
   })
 
-  it('uses local jittered backoff when always mode receives an over-cap Retry-After', async () => {
+  it('honors an over-cap Retry-After up to 60x the ceiling in always mode (audit S4/R7)', async () => {
     vi.useFakeTimers()
     const adapter = new ScriptedAdapter([
       new LlmError('wait too long', 'AUTH', { providerRetryAfterMs: 10 }),
@@ -414,9 +414,10 @@ describe('provider-routed retry policy', () => {
     const scheduled = waitForRetry(context, agent, 1)
 
     agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
-    expect((await scheduled).data.delayMs).toBe(3)
+    // 10ms ≤ maxDelayMs×60 (240ms): the provider's requested wait is honored.
+    expect((await scheduled).data.delayMs).toBe(10)
     const idle = waitForIdle(context, agent)
-    await vi.advanceTimersByTimeAsync(3)
+    await vi.advanceTimersByTimeAsync(10)
     await idle
 
     expect(adapter.requests).toHaveLength(2)

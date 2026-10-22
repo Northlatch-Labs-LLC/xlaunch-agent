@@ -229,7 +229,11 @@ export function apply(ctx: Context, config: Config = {}, internals: RetryInterna
       && failure.providerRetryAfterMs > 0) {
       if (failure.providerRetryAfterMs > policy.maxDelayMs) {
         if (policy.mode === 'normal') return next()
-        delayMs = localDelay(policy, retry, random)
+        // `always` mode (audit S4/R7): honor the provider's requested wait,
+        // capped at a generous multiple of the policy ceiling — hammering a
+        // provider that answered "no capacity until +5 min" every maxDelayMs
+        // (default 10s) is up to 30× faster than asked, unboundedly.
+        delayMs = Math.min(failure.providerRetryAfterMs, policy.maxDelayMs * 60)
       } else {
         delayMs = failure.providerRetryAfterMs
       }
