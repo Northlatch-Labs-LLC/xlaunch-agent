@@ -117,12 +117,16 @@ function startHarness(): Promise<string> {
     }, BOOT_TIMEOUT_MS)
     let settled = false
     /**
-     * Scan child output for the published URL and settle once.
+     * Scan child output for the published URL and settle once. The echoed
+     * copy is REDACTED first (audit S3/A3): the authenticated URL carries the
+     * launch token in its query string, and echoing it verbatim parks a live
+     * credential in terminal logs and scrollback. The token's shape is known,
+     * so the redaction is a targeted mask, not an output filter.
      * @param chunk - raw output bytes from the child.
      */
     const scan = (chunk: Buffer): void => {
       const text = chunk.toString('utf8')
-      process.stdout.write(text)
+      process.stdout.write(text.replace(/([?&]token=)[A-Za-z0-9_-]+/gu, '$1[redacted]'))
       if (settled) return
       const match = URL_PATTERN.exec(text)
       if (match === null) return
