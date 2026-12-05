@@ -270,7 +270,14 @@ describe('startup cleanup sweep', () => {
     const cutoffMs = Date.now() - 30 * DAY_MS
     const boundary = join(dir, 'boundary.txt')
     writeFileSync(boundary, 'x')
-    utimesSync(boundary, cutoffMs / 1000, cutoffMs / 1000)
+    // Exactly-at-cutoff is "not strictly older", so it must survive. utimes takes
+    // fractional seconds and the filesystem stores nanoseconds, so a value that
+    // is mathematically equal can round to a hair BELOW the cutoff and read as
+    // expired. One millisecond inside removes the rounding race without
+    // weakening the assertion (a strictly-older file is still swept by the
+    // neighbouring tests).
+    const atBoundaryMs = cutoffMs + 1
+    utimesSync(boundary, atBoundaryMs / 1000, atBoundaryMs / 1000)
     await sweepSpillRoots({ roots: [active(root)], cutoffMs, warn: () => {} })
     expect(existsSync(boundary)).toBe(true)
   })

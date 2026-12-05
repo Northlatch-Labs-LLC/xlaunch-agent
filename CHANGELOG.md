@@ -10,10 +10,13 @@ A security release: every shipped artifact before it (the desktop app, the on-di
 
 ### Added
 - fs-sandbox: sensitive-read fence refusing credential-shaped targets in every mode except danger-full-access (`FS_SANDBOX_DENIED`; `XLAUNCH_REDACT_SENSITIVE_READS=0` opts out).
-- session-telemetry: `secretShapeRule`, a record-waterfall rule masking common key shapes.
+- session-telemetry: `secretShapeRule`, a ready-made record-waterfall rule masking credential-shaped substrings. Xlaunch ships no telemetry backend and mounts no rules by design (doctrine: no collection code paths); a deployment that adds a backend mounts the rule explicitly.
 - spend-guard: optional `aggregateCeilingTokens` across every session in the process.
 - CI: dependency and static security gate (pnpm audit at high; weekly CodeQL).
 - Memory: `write` requires an `evidence` argument (enforced in the executor; the evidence is stored at the top of the entry); `delete` action removes an entry; the UI card renders writes as `edit` and deletes as `delete` (previously every action rendered as a read).
+
+### Security
+- Dependency audit 33 → 0 (`pnpm audit --prod`). Floors raised to the advisories' patched versions: cross-spawn ≥7.1.1 <8 (8.x is ESM-only and breaks the MCP SDK's require), undici ≥7.30.1, ws ≥8.23.0, zod ≥4.6.6, body-parser ≥2.4.0, vite ≥6.4.4 <7, happy-dom ≥21.0.4, hono ≥4.13.16, @hono/node-server ≥2.1.6, fast-uri ≥4.2.3. The generator's type-model snapshot is refreshed for the new zod path (version string only). The previously documented floor of 2026-10-19 had gone stale as advisories moved.
 
 ### Fixed
 - Desktop shell: only http(s) off-origin URLs reach the OS browser; off-origin top-level navigation is denied; the launch token is redacted in echoed output.
