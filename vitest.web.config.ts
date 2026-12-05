@@ -1,6 +1,6 @@
 import tsconfigPaths from 'vite-tsconfig-paths'
 import { defineConfig } from 'vitest/config'
-import { standardDecoratorPlugin, vitestExecArgv } from './vitest.shared.ts'
+import { importMetaResolvePlugin, standardDecoratorPlugin, vitestExecArgv } from './vitest.shared.ts'
 
 // Web browser lane: real host entry points, built-client interaction snapshots,
 // and replayed keyless e2e scenarios outside the unit/e2e includes. Linux PR CI
@@ -19,7 +19,7 @@ export default defineConfig({
   // workspace imports to source like every other lane.
   plugins: [
     tsconfigPaths({ projects: ['./tsconfig.base.json'] }),
-    standardDecoratorPlugin(),
+    importMetaResolvePlugin(), standardDecoratorPlugin(),
   ],
   test: {
     execArgv: vitestExecArgv,
