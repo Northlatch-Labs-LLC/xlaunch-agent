@@ -1,5 +1,6 @@
 /**
- * Enforce the MIT license declaration for repository-owned `@xlaunch/*` npm packages;
+ * Enforce the proprietary (UNLICENSED) declaration for repository-owned `@xlaunch/*`
+ * npm packages — Xlaunch is proprietary software (LICENSE, commit 4b0e2bd);
  * vendored and native workspaces keep their upstream license families.
  * @module scripts/verify-xlaunch-package-licenses
  */
@@ -16,7 +17,7 @@ const SEPARATELY_LICENSED_AREAS = ['vendor/', 'native/']
 export interface XlaunchPackageLicenseReport {
   /** Number of XLAUNCH package manifests checked. */
   packageCount: number
-  /** Repository-relative diagnostics for non-MIT declarations. */
+  /** Repository-relative diagnostics for non-UNLICENSED declarations. */
   failures: string[]
 }
 
@@ -55,7 +56,7 @@ function printable(value: unknown): string {
 /**
  * Check every XLAUNCH npm package declared by the repository workspace.
  * @param root - absolute repository root containing the workspace package.json.
- * @returns the checked package count and every non-MIT declaration.
+ * @returns the checked package count and every non-UNLICENSED declaration.
  */
 export function inspectXlaunchPackageLicenses(root: string): XlaunchPackageLicenseReport {
   let packageCount = 0
@@ -69,9 +70,9 @@ export function inspectXlaunchPackageLicenses(root: string): XlaunchPackageLicen
     if (typeof name !== 'string' || !XLAUNCH_PACKAGE_NAME.test(name)) continue
 
     packageCount++
-    if (manifest.license !== 'MIT') {
+    if (manifest.license !== 'UNLICENSED') {
       failures.push(
-        `${normalizedFile}: ${name} must declare "license": "MIT"; found ${printable(manifest.license)}.`,
+        `${normalizedFile}: ${name} must declare "license": "UNLICENSED"; found ${printable(manifest.license)}.`,
       )
     }
   }
@@ -82,12 +83,12 @@ export function inspectXlaunchPackageLicenses(root: string): XlaunchPackageLicen
 if (process.argv[1] && import.meta.filename === resolve(process.argv[1])) {
   const report = inspectXlaunchPackageLicenses(ROOT)
   if (report.failures.length > 0) {
-    process.stderr.write('verify-xlaunch-package-licenses: non-MIT XLAUNCH package declarations found:\n')
+    process.stderr.write('verify-xlaunch-package-licenses: non-UNLICENSED XLAUNCH package declarations found:\n')
     for (const failure of report.failures) process.stderr.write(`  ${failure}\n`)
     process.exitCode = 1
   } else {
     process.stdout.write(
-      `verify-xlaunch-package-licenses: ${String(report.packageCount)} XLAUNCH package(s) checked; all declare MIT.\n`,
+      `verify-xlaunch-package-licenses: ${String(report.packageCount)} XLAUNCH package(s) checked; all declare UNLICENSED.\n`,
     )
   }
 }

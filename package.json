@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/root",
   "version": "0.3.0-beta.4",
-  "license": "MIT",
+  "license": "UNLICENSED",
   "private": true,
   "type": "module",
   "packageManager": "pnpm@11.7.0",

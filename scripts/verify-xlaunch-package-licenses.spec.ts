@@ -21,7 +21,7 @@ function createWorkspace(): string {
   roots.push(root)
   writeManifest(root, 'package.json', {
     name: '@xlaunch/root',
-    license: 'MIT',
+    license: 'UNLICENSED',
     workspaces: ['apps/*', 'packages/*/*', 'vendor/*'],
   })
   return root
@@ -30,7 +30,7 @@ function createWorkspace(): string {
 describe('XLAUNCH package license gate', () => {
   it('checks every @xlaunch/* workspace manifest while ignoring vendored and native families', () => {
     const root = createWorkspace()
-    writeManifest(root, 'apps/cli/package.json', { name: '@xlaunch/cli', license: 'MIT' })
+    writeManifest(root, 'apps/cli/package.json', { name: '@xlaunch/cli', license: 'UNLICENSED' })
     writeManifest(root, 'packages/core/agent/package.json', {
       name: '@xlaunch/agent',
       license: 'BSD-3-Clause',
@@ -47,7 +47,7 @@ describe('XLAUNCH package license gate', () => {
     expect(inspectXlaunchPackageLicenses(root)).toEqual({
       packageCount: 3,
       failures: [
-        'packages/core/agent/package.json: @xlaunch/agent must declare "license": "MIT"; found "BSD-3-Clause".',
+        'packages/core/agent/package.json: @xlaunch/agent must declare "license": "UNLICENSED"; found "BSD-3-Clause".',
       ],
     })
   })
@@ -57,7 +57,7 @@ describe('XLAUNCH package license gate', () => {
     writeManifest(root, 'packages/core/agent/package.json', { name: '@xlaunch/agent' })
 
     expect(inspectXlaunchPackageLicenses(root).failures).toEqual([
-      'packages/core/agent/package.json: @xlaunch/agent must declare "license": "MIT"; found undefined.',
+      'packages/core/agent/package.json: @xlaunch/agent must declare "license": "UNLICENSED"; found undefined.',
     ])
   })
 })
