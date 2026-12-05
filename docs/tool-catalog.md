@@ -39,6 +39,8 @@ This table connects model-visible tool names to the plugin package and service s
 | `@xlaunch/tool-todo` | `todo_write` | `ctx.tools`, `owning Agent session` | `tool/call`, `todo/write`, `tool/result` | - | todo_write is session-owned state; UIs render the latest todo/write event as a checklist. `allowParallelInProgress` is required with no default, so the catalog states its choice: `true`, whose description invites several `in_progress` items. A deployment choosing `false` receives the same tool with a description asking for exactly one active task. |
 | `@xlaunch/tool-workflow` | `workflow` | `ctx.tools`, `ctx.workflowEngine`, `ctx.systemPrompt`, `a calling Agent (exec.agent parents the script children)` | `tool/call`, `tool/result` | - | - |
 | `@xlaunch/tool-web` | `web_fetch`, `web_search` | `ctx.tools`, `ctx.web`, `ctx.systemPrompt` | `tool/call`, `tool/result` | - | web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps. |
+| `@xlaunch/tool-memory` | `memory` | `ctx.tools`, `ctx.memory`, `owning Agent session with a workspace cwd` | `tool/call`, `memory index + entry files on disk`, `tool/result` | - | list/read/write/delete over the workspace memory directory; write refuses an entry with no evidence argument. |
+| `@xlaunch/tool-repo-map` | `repo_map` | `ctx.tools`, `ctx.fs`, `owning Agent session with a workspace cwd` | `tool/call`, `tool/result` | - | repo_map returns a breadth-first, maxBytes-bounded orientation map of the workspace; it injects no prompt section. |
 
 <a id="xlaunchtool-ask-user"></a>
 
@@ -1945,3 +1947,70 @@ Search the web for current information. Provide 1–4 queries in the required qu
 Source: [`packages/web/tool-web/src/index.ts`](../packages/web/tool-web/src/index.ts)
 
 web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps.
+
+<a id="xlaunchtool-memory"></a>
+
+## `@xlaunch/tool-memory`
+
+### `memory`
+
+Persistent workspace memory across sessions. list: see remembered entries. read: full text of one entry. write: save a durable fact (decision, constraint, verified fact) for future sessions — must name its evidence. delete: remove an entry that proved wrong or stale.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "action": {
+      "type": "string",
+      "description": "One of 'list', 'read', 'write', 'delete'."
+    },
+    "id": {
+      "type": "string",
+      "description": "Entry id — required for 'read' and 'delete'."
+    },
+    "summary": {
+      "type": "string",
+      "description": "One-line summary for the index — required for 'write'."
+    },
+    "content": {
+      "type": "string",
+      "description": "Full entry text — required for 'write'."
+    },
+    "evidence": {
+      "type": "string",
+      "description": "What verifies this fact (a command output, file:line, or the user's explicit statement) — required for 'write'; the write is refused without it."
+    }
+  },
+  "required": [
+    "action"
+  ]
+}
+```
+
+Source: [`packages/memory/tool-memory/src/index.ts`](../packages/memory/tool-memory/src/index.ts)
+
+list/read/write/delete over the workspace memory directory; write refuses an entry with no evidence argument.
+
+<a id="xlaunchtool-repo-map"></a>
+
+## `@xlaunch/tool-repo-map`
+
+### `repo_map`
+
+One-call orientation map of this workspace: directories and notable files as a budgeted tree, breadth-first, most relevant structure first. Call this before searching when you first touch an unfamiliar workspace; follow with glob/grep for anything specific.
+
+```json
+{
+  "type": "object",
+  "properties": {
+    "subdirectory": {
+      "type": "string",
+      "description": "Optional subdirectory to map instead of the workspace root."
+    }
+  }
+}
+```
+
+Source: [`packages/fs/tool-repo-map/src/index.ts`](../packages/fs/tool-repo-map/src/index.ts)
+
+repo_map returns a breadth-first, maxBytes-bounded orientation map of the workspace; it injects no prompt section.

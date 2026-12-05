@@ -43,6 +43,9 @@ import * as ToolAskUser from '@xlaunch/tool-ask-user'
 import * as ToolBash from '@xlaunch/tool-bash'
 import * as ToolPwsh from '@xlaunch/tool-pwsh'
 import * as ToolBashPersistent from '@xlaunch/tool-bash-persistent'
+import * as MemoryService from '@xlaunch/memory'
+import * as ToolMemory from '@xlaunch/tool-memory'
+import * as ToolRepoMap from '@xlaunch/tool-repo-map'
 import * as ToolPwshPersistent from '@xlaunch/tool-pwsh-persistent'
 import CordisHostRunner from '@xlaunch/cordis-host-runner'
 import * as ToolCordis from '@xlaunch/tool-cordis'
@@ -549,6 +552,32 @@ const TOOL_PACKAGES: ToolPackage[] = [
     },
     note:
       'web_search and web_fetch keep provider selection behind ctx.web so model-visible schemas stay stable across backend swaps.',
+  },
+  {
+    pkg: '@xlaunch/tool-memory',
+    dir: 'tool-memory',
+    source: 'packages/memory/tool-memory/src/index.ts',
+    requires: ['ctx.tools', 'ctx.memory', 'owning Agent session with a workspace cwd'],
+    writes: ['tool/call', 'memory index + entry files on disk', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(MemoryService.default)
+      await ctx.plugin(ToolMemory)
+    },
+    note:
+      'list/read/write/delete over the workspace memory directory; write refuses an entry with no evidence argument.',
+  },
+  {
+    pkg: '@xlaunch/tool-repo-map',
+    dir: 'tool-repo-map',
+    source: 'packages/fs/tool-repo-map/src/index.ts',
+    requires: ['ctx.tools', 'ctx.fs', 'owning Agent session with a workspace cwd'],
+    writes: ['tool/call', 'tool/result'],
+    async mount(ctx) {
+      await ctx.plugin(LocalFileSystem)
+      await ctx.plugin(ToolRepoMap)
+    },
+    note:
+      'repo_map returns a breadth-first, maxBytes-bounded orientation map of the workspace; it injects no prompt section.',
   },
 ]
 
