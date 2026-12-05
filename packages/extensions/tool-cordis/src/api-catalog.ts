@@ -370,6 +370,43 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
     ],
   },
   {
+    key: 'arenaController',
+    summary: 'Host service backing the generated `ctx.remote.arena` namespace.',
+    description: 'Host service backing the generated `ctx.remote.arena` namespace.',
+    methods: [
+      {
+        signature: '@Remote(\'start\') // Remote handlers must stay async: the wire proxy maps handler throws onto // rejections, and a sync throw bypasses that path (see the start-refusal // spec). They intentionally contain no await — the round runs detached. // oxlint-disable-next-line require-await -- Remote wire contract, see above. async start(request: ArenaStartRequest): Promise<ArenaStateValue>',
+        description: 'Start a match: mint the model state and fan out the angles round.',
+        parameters: [{ name: 'request', description: 'the brief, the parenting agent id, and the optional roster subset.' }],
+        returns: 'the initial snapshot.',
+      },
+      {
+        signature: '@Remote(\'state\') async state(): Promise<ArenaStateValue>',
+        description: 'The watching snapshot.',
+        parameters: [],
+        returns: 'the current model state and pending flags.',
+      },
+      {
+        signature: '@Remote(\'eliminate\') async eliminate(request: ArenaEliminateRequest): Promise<ArenaStateValue>',
+        description: 'Remove a competitor mid-match (the operator\'s kill). Any run the competitor still has in flight is disposed — cancelled, not orphaned.',
+        parameters: [{ name: 'request', description: 'the competitor to remove.' }],
+        returns: 'the snapshot after removal.',
+      },
+      {
+        signature: '@Remote(\'judge\') // Same wire contract as start: async for proxy rejection mapping. // oxlint-disable-next-line require-await -- Remote wire contract, see start. async judge(request: ArenaJudgeRequest): Promise<ArenaRecordValue>',
+        description: 'Judge the winner and close the match.',
+        parameters: [{ name: 'request', description: 'the winning competitor.' }],
+        returns: 'the durable record for the caller to persist, with per-competitor stats.',
+      },
+      {
+        signature: '@Remote(\'stop\') async stop(_request: ArenaStopRequest): Promise<ArenaStateValue>',
+        description: 'Stop the running match: dispose every in-flight child and clear the match. The operator\'s full stop, distinct from elimination.',
+        parameters: [{ name: '_request', description: 'the stop request; carries no payload today (the stop is unconditional) and is accepted so the Remote signature stays uniform.' }],
+        returns: 'the cleared snapshot.',
+      },
+    ],
+  },
+  {
     key: 'attachments',
     summary: 'Immutable binary attachment service.',
     description: 'Immutable binary attachment service. Implementations validate bytes before publishing a reference.',
@@ -1226,6 +1263,12 @@ export const SERVICE_API: readonly ServiceApiEntry[] = [
         description: 'Write one entry: body file, then index line. Enforces the total-byte budget by evicting oldest-indexed entries (never the one just written). The summary becomes the index line and should carry the information the model needs to decide whether to read the full body.',
         parameters: [{ name: 'cwd', description: 'the workspace cwd memory is anchored to.' }, { name: 'input', description: 'the entry content and source facts.' }],
         returns: 'the written entry.',
+      },
+      {
+        signature: 'async delete(cwd: string, id: string): Promise<boolean>',
+        description: 'Delete one entry: its body file and its index line. Hand-written header and foreign lines are kept, exactly as on write. Deleting an unknown id is a no-op so a stale id from an old session cannot fail a later one.',
+        parameters: [{ name: 'cwd', description: 'the workspace cwd memory is anchored to.' }, { name: 'id', description: 'the entry id from {@link list}.' }],
+        returns: 'true when an entry was removed.',
       },
     ],
   },
@@ -3649,6 +3692,58 @@ export const TYPE_API: readonly TypeApiEntry[] = [
   {
     name: 'ApprovalRequestEvent',
     declaration: 'export interface ApprovalRequestEvent {\n    readonly agent: Agent;\n    readonly toolName: string;\n    readonly callId?: ToolCallId;\n    readonly reason?: string;\n    readonly signal?: AbortSignal;\n}',
+  },
+  {
+    name: 'ArenaCompetitor',
+    declaration: 'export interface ArenaCompetitor {\n    readonly id: string;\n    readonly persona: ArenaPersonaId;\n    readonly label: string;\n}',
+  },
+  {
+    name: 'ArenaCompetitorStats',
+    declaration: 'export interface ArenaCompetitorStats {\n    readonly competitor: ArenaCompetitor;\n    readonly rounds: number;\n    readonly chars: number;\n    readonly stopReasons: readonly string[];\n}',
+  },
+  {
+    name: 'ArenaEliminateRequest',
+    declaration: 'export interface ArenaEliminateRequest {\n    readonly competitor: string;\n}',
+  },
+  {
+    name: 'ArenaJudgeRequest',
+    declaration: 'export interface ArenaJudgeRequest {\n    readonly winner: string;\n}',
+  },
+  {
+    name: 'ArenaMatch',
+    declaration: 'export interface ArenaMatch {\n    readonly id: string;\n    readonly brief: string;\n    readonly roster: readonly ArenaCompetitor[];\n    readonly phase: ArenaPhase;\n    readonly winner?: string;\n    readonly rounds: readonly ArenaRoundResult[];\n    readonly eliminated: Readonly<Record<string, ArenaPhase>>;\n}',
+  },
+  {
+    name: 'ArenaPersonaId',
+    declaration: 'export type ArenaPersonaId = typeof ARENA_PERSONAS[number];',
+  },
+  {
+    name: 'ArenaPhase',
+    declaration: 'export type ArenaPhase = \'angles\' | \'critique\' | \'final\' | \'done\';',
+  },
+  {
+    name: 'ArenaRecordValue',
+    declaration: 'export interface ArenaRecordValue {\n    readonly record: string;\n    readonly match: ArenaMatch;\n    readonly stats: readonly ArenaCompetitorStats[];\n}',
+  },
+  {
+    name: 'ArenaRoundResult',
+    declaration: 'export interface ArenaRoundResult {\n    readonly phase: ArenaPhase;\n    readonly submissions: readonly ArenaSubmission[];\n}',
+  },
+  {
+    name: 'ArenaStartRequest',
+    declaration: 'export interface ArenaStartRequest {\n    readonly brief: string;\n    readonly parentAgentId: string;\n    readonly personas?: readonly string[];\n}',
+  },
+  {
+    name: 'ArenaStateValue',
+    declaration: 'export interface ArenaStateValue {\n    readonly match: ArenaMatch | null;\n    readonly pending: readonly string[];\n    readonly active: boolean;\n    readonly failure?: string;\n}',
+  },
+  {
+    name: 'ArenaStopRequest',
+    declaration: 'export interface ArenaStopRequest {\n}',
+  },
+  {
+    name: 'ArenaSubmission',
+    declaration: 'export interface ArenaSubmission {\n    readonly competitor: string;\n    readonly text: string;\n    readonly stopReason?: string;\n}',
   },
   {
     name: 'AskUserQuestionAnswer',
