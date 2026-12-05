@@ -2617,7 +2617,7 @@ describe('live buffer bound (audit S4/R1) — isolated composition', () => {
     // reports through the enqueue's observer, naming the dropped count.
     await scheduler.wait(300)
     expect(failures.length).toBeGreaterThan(0)
-    const message = String((failures[0] as Error).message)
+    const message = (failures[0] as Error).message
     expect(message).toContain('dropped by the buffer bound')
     expect(message).toContain('2000') // 12000 - 10000 dropped oldest
     failures.length = 0

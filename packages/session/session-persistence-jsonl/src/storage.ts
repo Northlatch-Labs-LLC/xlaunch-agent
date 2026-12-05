@@ -368,7 +368,7 @@ export class JsonlSessionHandle implements SessionHandle {
         this.drainPaused = false
         return
       }
-      this.drainLive().catch((reportError) => {
+      this.drainLive().catch((reportError: unknown) => {
         this.lastBackgroundFailureReporter?.(reportError)
       })
     }, DRAIN_RETRY_PAUSED_MS)
