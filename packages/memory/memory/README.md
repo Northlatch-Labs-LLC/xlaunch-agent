@@ -24,10 +24,10 @@ Memory follows the project, not the user: the same workspace recalled from any s
   name: '@xlaunch/memory'
 ```
 
-Mount alongside `@xlaunch/tool-memory` when agents should remember across sessions. Configuration: `maxTotalBytes` (minimum 512).
+Mount alongside `@xlaunch/tool-memory` when agents should remember across sessions. Configuration: `maxTotalBytes` (minimum 512). The service API is `list`, `read`, `write`, `delete`; `write` and `delete` both preserve hand-written header and foreign lines in `MEMORY.md` verbatim (`tests/index-preservation.spec.ts` pins this).
 
 ## Known Limitations and Deferred Work
 
 - One memory directory per workspace; there is no cross-project memory and no user-global memory.
-- Entries are append-only from the model's perspective; editing or deleting a specific entry is a person-with-an-editor operation (the files are plain markdown on purpose).
+- `delete` removes an entry (body and index line) but the model cannot edit one in place: a correction is a new entry that supersedes the old, then a `delete` of the old. Editing an entry's text is a person-with-an-editor operation (the files are plain markdown on purpose).
 - Eviction is oldest-indexed-first, not relevance-ranked; the index ordering is the eviction priority.

@@ -222,6 +222,35 @@ export class MemoryService extends Service {
     )
     return entry
   }
+
+  /**
+   * Delete one entry: its body file and its index line. Hand-written header and
+   * foreign lines are kept, exactly as on write. Deleting an unknown id is a
+   * no-op so a stale id from an old session cannot fail a later one.
+   * @param cwd - the workspace cwd memory is anchored to.
+   * @param id - the entry id from {@link list}.
+   * @returns true when an entry was removed.
+   */
+  async delete(cwd: string, id: string): Promise<boolean> {
+    if (!/^[\w-]+$/u.test(id)) return false
+    const dir = this.dirOf(cwd)
+    const indexPath = join(dir, MEMORY_INDEX_NAME)
+    let current: ReturnType<typeof parseIndex>
+    try {
+      current = parseIndex(await readFile(indexPath, 'utf8'))
+    } catch {
+      return false
+    }
+    if (!current.lines.some(line => line.id === id)) return false
+    await rm(join(dir, ENTRIES_DIR, `${id}.md`), { force: true })
+    const header = current.header.length > 0 ? current.header : ['# Workspace memory', '']
+    await writeFile(
+      indexPath,
+      [...header, ...current.lines.filter(line => line.id !== id).map(renderIndexLine), ...current.foreign, ''].join('\n'),
+      'utf8',
+    )
+    return true
+  }
 }
 
 export default MemoryService

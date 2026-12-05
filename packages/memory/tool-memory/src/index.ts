@@ -43,7 +43,7 @@ function renderCatalog(cwd: string): UserMessage {
       text: [
         '<system-reminder>',
         `Persistent workspace memory is available at ${cwd}/.xlaunch/memory (MEMORY.md is the index).`,
-        'Use the `memory` tool: `list` to see what this workspace already knows, `read` for a full entry, `write` to save a durable fact for future sessions in this workspace.',
+        'Use the `memory` tool: `list` to see what this workspace already knows, `read` for a full entry, `write` to save a durable fact for future sessions (it must name its evidence), `delete` to remove one that proved wrong or stale.',
         'Remember: project decisions, non-obvious constraints, and verified facts that would otherwise be re-derived. Do not remember transient state, secrets, or anything the user asked you not to persist. A memory entry should be readable standalone and name its evidence.',
         '</system-reminder>',
       ].join('\n'),
@@ -61,12 +61,13 @@ function renderCatalog(cwd: string): UserMessage {
 export function apply(ctx: Context): void {
   const memoryTool = defineTool({
     name: 'memory',
-    description: 'Persistent workspace memory across sessions. list: see remembered entries. read: full text of one entry. write: save a durable fact (decision, constraint, verified fact) for future sessions in this workspace.',
+    description: 'Persistent workspace memory across sessions. list: see remembered entries. read: full text of one entry. write: save a durable fact (decision, constraint, verified fact) for future sessions — must name its evidence. delete: remove an entry that proved wrong or stale.',
     parameters: {
-      action: { type: 'string', required: true, description: "One of 'list', 'read', 'write'." },
-      id: { type: 'string', description: "Entry id — required for 'read'." },
+      action: { type: 'string', required: true, description: "One of 'list', 'read', 'write', 'delete'." },
+      id: { type: 'string', description: "Entry id — required for 'read' and 'delete'." },
       summary: { type: 'string', description: "One-line summary for the index — required for 'write'." },
       content: { type: 'string', description: "Full entry text — required for 'write'." },
+      evidence: { type: 'string', description: "What verifies this fact (a command output, file:line, or the user's explicit statement) — required for 'write'; the write is refused without it." },
     },
     output: {
       schema: {
@@ -96,17 +97,28 @@ export function apply(ctx: Context): void {
       if (args.action === 'write') {
         if (typeof args.summary !== 'string' || args.summary.trim().length === 0) throw new Error("write requires a one-line 'summary'")
         if (typeof args.content !== 'string' || args.content.trim().length === 0) throw new Error("write requires the full 'content'")
+        // Enforcement, not advice: an entry with no evidence is exactly the
+        // hallucinated-"verified fact" shape that made the operator delete a
+        // prior memory system. The executor refuses it here.
+        if (typeof args.evidence !== 'string' || args.evidence.trim().length === 0) throw new Error("write requires 'evidence': what verifies this fact (command output, file:line, or the user's explicit statement)")
         const entry = await ctx.memory.write(cwd, {
           summary: args.summary,
-          content: args.content,
+          content: `Evidence: ${args.evidence.trim()}\n\n${args.content}`,
           sourceSession: exec.agent === undefined ? 'unknown' : exec.agent.session.id,
         })
         return { text: `Remembered as ${entry.id}: ${entry.summary}` }
       }
-      throw new Error(`unknown memory action ${JSON.stringify(args.action)}; expected list, read, or write`)
+      if (args.action === 'delete') {
+        if (typeof args.id !== 'string' || args.id.length === 0) throw new Error("delete requires the entry 'id'")
+        const removed = await ctx.memory.delete(cwd, args.id)
+        return { text: removed ? `Deleted memory entry ${args.id}` : `No memory entry "${args.id}" to delete` }
+      }
+      throw new Error(`unknown memory action ${JSON.stringify(args.action)}; expected list, read, write, or delete`)
     },
     presentCall(args) {
-      return { card: 'generic', title: `Memory ${args.action}`.trim(), kind: 'read', rawInput: args.action }
+      const mutating = args.action === 'write' || args.action === 'delete'
+      const kind = args.action === 'delete' ? 'delete' : mutating ? 'edit' : 'read'
+      return { card: 'generic', title: `Memory ${args.action}`.trim(), kind, rawInput: args.action }
     },
   })
   ctx.tools.register(memoryTool)

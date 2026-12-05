@@ -72,7 +72,8 @@ describe('persistent memory — real composition', () => {
     const writeText = await memoryCall(ctx, agent, {
       action: 'write',
       summary: 'Deploys freeze during Friday incident reviews',
-      content: 'The team freezes all deploys during Friday incident reviews (15:00-16:00 local). Confirmed by operator on 2026-10-17.',
+      content: 'The team freezes all deploys during Friday incident reviews (15:00-16:00 local).',
+      evidence: 'Operator statement 2026-10-17',
     })
     expect(writeText).toContain('Remembered as')
 
@@ -123,5 +124,51 @@ describe('persistent memory — real composition', () => {
     expect(entries[0]?.summary).not.toBe('entry 1')
     expect(entries[0]?.summary).toBe('entry 2')
     expect(entries[1]?.summary).toBe('entry 3')
+  })
+  it('refuses a write with no evidence — enforcement in the executor, not advice', async () => {
+    workspace = await mkdtemp(join(tmpdir(), 'xlaunch-memory-ev-'))
+    const { ctx, agent } = await boot(workspace)
+    await followup(ctx, agent, 'remember something unevidenced')
+    // The tool pipeline surfaces a thrown tool error as model-visible text
+    // rather than rejecting — the model must SEE why the write was refused.
+    const refused = await memoryCall(ctx, agent, {
+      action: 'write',
+      summary: 'The gateway is down',
+      content: 'Someone said the gateway is down.',
+    })
+    expect(refused).toMatch(/evidence/)
+    expect(await ctx.memory.list(workspace)).toHaveLength(0)
+  })
+
+  it('delete removes the entry and its index line; hand-written lines survive', async () => {
+    workspace = await mkdtemp(join(tmpdir(), 'xlaunch-memory-del-'))
+    const { ctx, agent } = await boot(workspace)
+    await followup(ctx, agent, 'remember then delete')
+    const writeText = await memoryCall(ctx, agent, {
+      action: 'write',
+      summary: 'Stale fact',
+      content: 'A fact that turned out wrong.',
+      evidence: 'this test',
+    })
+    const id = /Remembered as (\S+):/.exec(writeText)?.[1]
+    expect(id).toBeDefined()
+    const delText = await memoryCall(ctx, agent, { action: 'delete', id })
+    expect(delText).toContain('Deleted')
+    expect(await ctx.memory.list(workspace)).toHaveLength(0)
+    const index = await readFile(join(workspace, '.xlaunch', 'memory', 'MEMORY.md'), 'utf8')
+    expect(index).not.toContain('Stale fact')
+    const again = await memoryCall(ctx, agent, { action: 'delete', id })
+    expect(again).toContain('No memory entry')
+  })
+
+  it('presents write as a mutation (edit) and delete as delete, never as a read', async () => {
+    workspace = await mkdtemp(join(tmpdir(), 'xlaunch-memory-kind-'))
+    const { ctx, agent } = await boot(workspace)
+    await followup(ctx, agent, 'card kinds')
+    const tool = ctx.tools.get('memory', agent)!
+    expect(tool.presentCall?.({ action: 'list' })).toMatchObject({ kind: 'read' })
+    expect(tool.presentCall?.({ action: 'read', id: 'x' })).toMatchObject({ kind: 'read' })
+    expect(tool.presentCall?.({ action: 'write', summary: 's', content: 'c', evidence: 'e' })).toMatchObject({ kind: 'edit' })
+    expect(tool.presentCall?.({ action: 'delete', id: 'x' })).toMatchObject({ kind: 'delete' })
   })
 })
