@@ -178,6 +178,12 @@ export default defineConfig({
           name: 'process-bound',
           execArgv: vitestExecArgv,
           pool: 'forks',
+          // The project built for real git / subprocess / boot specs ran them at
+          // the 5 s default: testTimeout was set on 'thread-safe' only, so the
+          // "not a budget they can meet reliably" comment described a timeout
+          // this project never had. change-scope (5 git-spawning tests) timed
+          // out under full-suite load while passing 72/72 alone.
+          testTimeout: 30_000,
           setupFiles: ['./scripts/test-proxy-environment.ts', './scripts/test-invariants.ts'],
           include: processBoundTests,
           exclude: [
