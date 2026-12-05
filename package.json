@@ -135,6 +135,7 @@
     "release:verify": "tsx scripts/release/verify.ts",
     "release:pack": "tsx scripts/release/pack.ts",
     "release:pack-bundled-cli": "tsx scripts/release/pack-bundled-cli.ts",
+    "release:pack-harness-bundle": "tsx scripts/release/pack-bundled-cli.ts --as @xlaunch/harness --out dist/npm-harness-bundled",
     "release:verify-packed-install": "tsx scripts/release/verify-packed-install.ts",
     "release:publish": "tsx scripts/release/publish.ts",
     "xlaunch": "node --import tsx/esm apps/cli/src/bin.ts",

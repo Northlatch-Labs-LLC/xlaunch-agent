@@ -128,7 +128,14 @@ function fetchAndStageVariant(bundleRoot: string, name: string, version: string)
  * @param options - resolved option values.
  * @returns the staging directory, package version, and bundled names.
  */
-function stageBundle(options: { from: string; payload: string }): { stage: string; version: string; bundled: string[] } {
+interface StagedBundle {
+  stage: string
+  version: string
+  bundled: string[]
+  name: string
+}
+
+function stageBundle(options: { from: string; payload: string; as: string }): StagedBundle {
   const tarball = findCliTarball(options.from)
   const closure = join(resolve(options.payload), 'node_modules')
   if (!existsSync(closure)) {
@@ -232,9 +239,17 @@ function stageBundle(options: { from: string; payload: string }): { stage: strin
   // node_modules from any npm pack; the tarball is written by tar below with
   // default include rules.
   delete (manifest as Record<string, unknown>).files
+  // Publish under the sanctioned name when asked; the cli stays inside as the
+  // bin target, so `xlaunch` on PATH is unchanged for the installer.
+  if (options.as !== manifest.name) {
+    const seedName: string = manifest.name
+    const { [seedName]: selfRange, ...rest } = manifest.dependencies
+    manifest.dependencies = selfRange === undefined ? rest : { [options.as]: selfRange, ...rest }
+    manifest.name = options.as
+  }
   writeFileSync(join(root, 'package.json'), `${JSON.stringify(manifest, null, 2)}\n`)
 
-  return { stage, version: manifest.version, bundled: manifest.bundleDependencies }
+  return { stage, version: manifest.version, bundled: manifest.bundleDependencies, name: manifest.name }
 }
 
 /**
@@ -248,9 +263,9 @@ function stageBundle(options: { from: string; payload: string }): { stage: strin
  * @param bundled - the bundled package names, for the content check.
  * @returns the packed tarball path.
  */
-function packBundle(stage: string, out: string, version: string, bundled: readonly string[]): string {
+function packBundle(stage: string, out: string, name: string, version: string, bundled: readonly string[]): string {
   mkdirSync(out, { recursive: true })
-  const tarball = join(out, `xlaunch-cli-${version}.tgz`)
+  const tarball = join(out, `${name.replace('@', '').replace('/', '-')}-${version}.tgz`)
   // Registry-safe tar: plain ustar (no PAX extended headers), no extended
   // attributes, and no AppleDouble `._` metadata entries — the npm registry's
   // upload validator rejects any tarball entry outside `package/`, and macOS
@@ -285,12 +300,17 @@ const { values } = parseArgs({
     from: { type: 'string', default: DEFAULT_FROM },
     payload: { type: 'string', default: DEFAULT_PAYLOAD },
     out: { type: 'string', default: DEFAULT_OUTPUT },
+    // The sanctioned npm publish (operator decision 2026-10-17) is ONE tarball named
+    // @xlaunch/harness, built from this same boot-proven payload tree. The seed
+    // stays @xlaunch/cli (it owns bin/xlaunch); `--as` renames the published
+    // manifest so the bundle is produced by a script, not a /tmp hand-build.
+    as: { type: 'string', default: '@xlaunch/cli' },
   },
 })
 
-const bundle = stageBundle({ from: values.from, payload: values.payload })
+const bundle = stageBundle({ from: values.from, payload: values.payload, as: values.as })
 try {
-  const tarball = packBundle(bundle.stage, resolve(values.out), bundle.version, bundle.bundled)
+  const tarball = packBundle(bundle.stage, resolve(values.out), bundle.name, bundle.version, bundle.bundled)
   const bytes = statSync(tarball).size
   console.log(`bundled ${bundle.bundled.length + 1} packages into ${basename(tarball)} (${(bytes / 1024 / 1024).toFixed(1)} MB)`)
   console.log(`publish with: npm publish ${tarball} --tag next`)
