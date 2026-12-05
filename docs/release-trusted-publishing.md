@@ -1,3 +1,5 @@
+> **HISTORICAL — superseded 2026-10-17.** This runbook describes the trusted-publisher (OIDC) and granular publish path. It is NOT the sanctioned release path and must not be followed or automated. The operator's standing decision (commits `ec12e29`, `e3a0813`; `.xlaunch/memory/entries/npm-release-convention.md`): the **only** npm publish is the single `@xlaunch/harness` tarball, built by hand and published from the operator's own terminal with browser 2FA — no automation tokens, no trusted publisher, no granular packages. Every registry write is an explicit per-action operator approval. `.github/workflows/npm-publish.yml` is likewise historical. Retained for the incident record only.
+
 # Trusted publishing (OIDC) — npm release runbook
 
 The EOTP publish loop (open the browser URL, re-run until 242 members land) is the stopgap. This is the durable replacement: GitHub Actions trusted publishing, where npmjs.org authenticates the workflow run itself. No npm tokens exist to leak, and 2FA-on-write never engages because nothing interactive runs.

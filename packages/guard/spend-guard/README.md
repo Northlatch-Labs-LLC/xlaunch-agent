@@ -78,19 +78,19 @@ The REAL-composition spec drives a real agent loop with a scripted adapter whose
 
 #### What the model sees
 
-At the warn fraction, one durable user-side notice:
+A durable user-side notice at the warn fraction, and a refusal with its reason at the ceiling — both name the numbers so the model can act on them.
+
+##### Budget notice as the model reads it
 
 ```markdown
 Token budget notice: this session has consumed 45 billable tokens of its 40 ceiling (113%). Wrap up efficiently; at the ceiling further model calls are refused.
 ```
 
-At the ceiling, the step is refused and a durable notice explains:
+##### Ceiling refusal as the model reads it
 
 ```markdown
 Token budget exhausted: this session reached its 40 billable-token ceiling, so further model calls are refused. Save your work and end the session; a new session starts with a fresh budget.
 ```
-
-Both are plugin-source notices — visible context, never instructions the model must obey.
 
 #### Token effect
 

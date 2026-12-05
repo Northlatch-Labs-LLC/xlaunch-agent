@@ -4,6 +4,7 @@ on:
   push:
     branches:
       - main
+      - main-release
   pull_request:
 
 # Keyed on the ref so every branch and pull request cancels its own superseded

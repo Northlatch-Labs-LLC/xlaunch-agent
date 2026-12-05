@@ -4,9 +4,7 @@ Xlaunch (`xlaunch`) is an AI agent that runs on your own computer. Give it a job
 
 It ships a Web UI, a TypeScript SDK, and an ACP server, all assembled from the same `@xlaunch/*` plugin packages. It is built on an **everything-is-a-plugin** architecture and powered by the third-party [Cordis](https://github.com/cordiverse/cordis) framework, whose design is described in [_A Programming Paradigm for Spatiotemporal Composability_](https://arxiv.org/abs/2608.25512).
 
-Xlaunch is a commercial product of Northlatch Labs LLC. It is proprietary
-software: internal production deployment, redistribution, and commercial use
-require a written licence — see [LICENSE](LICENSE).
+Xlaunch is a commercial product of Northlatch Labs LLC. It is proprietary software: internal production deployment, redistribution, and commercial use require a written licence — see [LICENSE](LICENSE).
 
 ## Install
 
@@ -69,7 +67,6 @@ For agents, follow [AGENTS.md](AGENTS.md).
 
 ## License
 
-Proprietary — © 2026 Northlatch Labs LLC. All rights reserved; see [LICENSE](LICENSE).
-The source-vendored libraries under `vendor/` remain under their own upstream licences.
+Proprietary — © 2026 Northlatch Labs LLC. All rights reserved; see [LICENSE](LICENSE). The source-vendored libraries under `vendor/` remain under their own upstream licences.
 
 Third-party dependencies and their licenses are disclosed in [THIRD_PARTY_NOTICES.md](THIRD_PARTY_NOTICES.md).

@@ -64,6 +64,12 @@ The handler reads one `sessionProjections.snapshot(session, ['tokenUsage'])` cut
 
 The rendered accounting block above, as the command's success text — plain lines, stable labels, exact integers.
 
+##### The accounting block
+
+```markdown
+Session cost: input 12,340 tok · output 3,210 tok · cached 9,800 tok
+```
+
 #### Token effect
 
 One short report per invocation; zero standing cost when unused.

@@ -1,24 +1,79 @@
-# 0.3.0-beta.2
-
-## Added
-
-- **Steering wheels**: MCP client mount with a managed `mcp-servers` plane and the MCP settings surface in the web workbench; settings views redact fail-closed — every key the schema does not declare is omitted from redacted views, while declared secrets stay preserved across all write paths.
-- **Eval system** (`@xlaunch/evals`): 51-task internal golden suite across ten categories with declarative, whitelist-only checks; mock/live drivers behind one seam with evidence-catalog model routing; `xlaunch-evals canary|run|alarm|report` CLI; committed mock baseline (51/51) and a regression alarm proven to fire on degraded scorecards and stay quiet on baselines; nightly workflow with a hermetic lane, a gateway-credential live lane (`XLAUNCH_API_KEY`), and a PR canary gate.
-
-## Fixed
-
-- The web e2e lane is green: schedule tools returned to their opt-in overlay, the declared-reasoning gateway mount, pane/label contracts, and same-class stale goldens refreshed with justification.
-- Live driver fails closed when a turn does not end completed; runner exits by execution success, not pass rate.
-
-## Durable (W4 core, behind a flag-free seam)
-
-- `@xlaunch/durable`: crash-safe append-only journal with torn-tail recovery, exactly-once admission, hard-ceiling budget ledger, and a step checkpointer — SIGKILL-chaos tested for zero lost work and zero duplicate side effects.
-
 # Changelog
 
 All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [0.3.0-beta.5] - unreleased
+
+A security release: every shipped artifact before it (the desktop app, the on-disk tarballs, the npm granular beta.4, the installed CLI) predates the 2026-10-21 audit fixes below.
+
+### Added
+- fs-sandbox: sensitive-read fence refusing credential-shaped targets in every mode except danger-full-access (`FS_SANDBOX_DENIED`; `XLAUNCH_REDACT_SENSITIVE_READS=0` opts out).
+- session-telemetry: `secretShapeRule`, a record-waterfall rule masking common key shapes.
+- spend-guard: optional `aggregateCeilingTokens` across every session in the process.
+- CI: dependency and static security gate (pnpm audit at high; weekly CodeQL).
+- Memory: `write` requires an `evidence` argument (enforced in the executor; the evidence is stored at the top of the entry); `delete` action removes an entry; the UI card renders writes as `edit` and deletes as `delete` (previously every action rendered as a read).
+
+### Fixed
+- Desktop shell: only http(s) off-origin URLs reach the OS browser; off-origin top-level navigation is denied; the launch token is redacted in echoed output.
+- subprocess: the abort listener is retired at spawn settlement (no SIGTERM to a recycled pid's process group).
+- webhook-github: replay dedup on (source, deliveryId); replays answer 202 without dispatch.
+- session-persistence: live-event buffer bounded at 10,000 (oldest dropped, loss logged) and paused drains retry every 5 s.
+- jobs: terminal records reaped after `terminalRetentionMs` (default 1 h; undelivered kept).
+- llm-retry: over-cap Retry-After honored up to 60x maxDelayMs in always mode; zstd header probe capped at 8 MB.
+- Memory index: hand-written header and foreign lines in MEMORY.md survive a model write (the README and JSDoc always promised this; the code did not).
+- License gate asserts UNLICENSED (259 packages; was asserting MIT and failing with 258); root package.json declares UNLICENSED.
+- Test infrastructure: `import.meta.resolve` works under the vitest module runner (`importMetaResolvePlugin`), unblocking ~170 load failures across 7 packages.
+- CHANGELOG: the beta.2 entry sat above the title and is now a proper entry; beta.3 and beta.4 were never documented and are added below.
+
+## [0.3.0-beta.4] - 2026-10-19
+
+### Added
+- Arena: staged subagent competition (model, host controller, workbench tab), with a professional pass adding real cancellation, stop-remote, and an untrusted-content boundary.
+- Desktop shell hardening: single instance, session-aware quit guard, persistent zoom, window-state memory, native menu, system-titlebar theme.
+- ui-layout projects any-session-running onto a data-app-busy contract.
+
+### Changed
+- LICENSE: Xlaunch is relicensed from MIT to proprietary (all rights reserved, Northlatch Labs LLC). 258 first-party package manifests declare UNLICENSED; the 9 vendored Cordis packages under vendor/ remain MIT; Landlock stays BSD-3-Clause. Already-published versions keep their MIT grant permanently.
+- Dependency audit remediated pnpm audit from 96 findings to 1; Node pinned to 22.23.3; security floors added in pnpm-workspace.yaml overrides.
+
+### Fixed
+- Sidebar version badge shows version only; the traffic-light band is reserved.
+- Arena: start match from the real session id; scrollable roster cards; client namespace wired; 27 oxlint errors resolved so main-release lints clean.
+
+## [0.3.0-beta.3] - 2026-10-17
+
+### Added
+- Workspace map tool (`repo_map`) and plan → fan-out → merge coordinator guidance beside every delegation tool.
+- Persistent workspace memory plus delegation-timing guidance.
+- `/cost` command: session token accounting from the shared fold.
+- spend-guard: a hard per-session token ceiling wired to durable spend.
+- Prompt-cache breakpoints on anthropic-messages routes and per-session cache keys; `cachePolicy` through gateway settings; prompt-cache hit-ratio telemetry.
+- Evals: token accounting per task and a token-budget regression gate.
+- Prefix-stability lint as a CI gate.
+
+### Changed
+- `@xlaunch/durable` is publishable (was private, which produced an uninstallable spend-guard tarball); payload Landlock platform packages ride as optional.
+
+### Fixed
+- Sidebar shows the live brand word; the turn status says Thinking.
+
+## [0.3.0-beta.2] - 2026-10-13
+
+### Added
+
+- **Steering wheels**: MCP client mount with a managed `mcp-servers` plane and the MCP settings surface in the web workbench; settings views redact fail-closed — every key the schema does not declare is omitted from redacted views, while declared secrets stay preserved across all write paths.
+- **Eval system** (`@xlaunch/evals`): 51-task internal golden suite across ten categories with declarative, whitelist-only checks; mock/live drivers behind one seam with evidence-catalog model routing; `xlaunch-evals canary|run|alarm|report` CLI; committed mock baseline (51/51) and a regression alarm proven to fire on degraded scorecards and stay quiet on baselines; nightly workflow with a hermetic lane, a gateway-credential live lane (`XLAUNCH_API_KEY`), and a PR canary gate.
+
+### Fixed
+
+- The web e2e lane is green: schedule tools returned to their opt-in overlay, the declared-reasoning gateway mount, pane/label contracts, and same-class stale goldens refreshed with justification.
+- Live driver fails closed when a turn does not end completed; runner exits by execution success, not pass rate.
+
+### Durable (W4 core, behind a flag-free seam)
+
+- `@xlaunch/durable`: crash-safe append-only journal with torn-tail recovery, exactly-once admission, hard-ceiling budget ledger, and a step checkpointer — SIGKILL-chaos tested for zero lost work and zero duplicate side effects.
 
 ## [0.3.0-beta.1] - 2026-10-12
 
@@ -41,8 +96,6 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 - Node 26: the tool-subagent-control suite disposes test contexts before their session-lock file handles are GC-finalized, fixing `ERR_INVALID_STATE` under the full unit suite.
 - The config catalog is regenerated from the generator (it had drifted and was hand-edited), and the Cordis API catalog covers the `StreamChunk` thoughtSignature field.
 - Contended slow tests (the Oxlint fix-retry spawn and the 23-grammar lazy load) get realistic per-test budgets for full-suite fork contention.
-
-## [Unreleased]
 
 ## [0.2.0-beta.2] - 2026-09-27
 
@@ -91,6 +144,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 - Browser use and computer use leave the core; they return as add-ons. Skill deletion doubles as the uninstall remote.
 
-[Unreleased]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/xlaunch-v0.2.0-beta.2...HEAD
+[Unreleased]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/xlaunch-v0.3.0-beta.4...HEAD
+[0.3.0-beta.4]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/xlaunch-v0.3.0-beta.3...xlaunch-v0.3.0-beta.4
+[0.3.0-beta.3]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/xlaunch-v0.3.0-beta.2...xlaunch-v0.3.0-beta.3
+[0.3.0-beta.2]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/xlaunch-v0.3.0-beta.1...xlaunch-v0.3.0-beta.2
+[0.3.0-beta.1]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/xlaunch-v0.2.0-beta.2...xlaunch-v0.3.0-beta.1
 [0.2.0-beta.2]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/xlaunch-v0.2.0-beta.1...xlaunch-v0.2.0-beta.2
 [0.2.0-beta.1]: https://github.com/Northlatch-Labs-LLC/xlaunch-agent/compare/161acda7e3d5e13beb702f74e3124a55515d0fa1...xlaunch-v0.2.0-beta.1
