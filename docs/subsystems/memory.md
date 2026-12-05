@@ -44,6 +44,16 @@ async read(cwd: string, id: string): Promise<string | undefined>
  * @returns the written entry.
  */
 async write(cwd: string, input: { summary: string; content: string; sourceSession: string }): Promise<MemoryEntry>
+
+/**
+ * Delete one entry: its body file and its index line. Hand-written header and
+ * foreign lines are kept, exactly as on write. Deleting an unknown id is a
+ * no-op so a stale id from an old session cannot fail a later one.
+ * @param cwd - the workspace cwd memory is anchored to.
+ * @param id - the entry id from {@link list}.
+ * @returns true when an entry was removed.
+ */
+async delete(cwd: string, id: string): Promise<boolean>
 ```
 
 Source: [`packages/memory/memory/src/index.ts`](../../packages/memory/memory/src/index.ts)

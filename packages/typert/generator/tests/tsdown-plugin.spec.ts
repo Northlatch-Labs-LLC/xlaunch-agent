@@ -48,10 +48,19 @@ const discovered = vi.hoisted(() => vi.fn(() => [
   { package: '@fixture/remote-only', root: 'packages/remote-only', faces: ['host'] },
 ]))
 
+// generateInBatches (added 2026-10-19, 31514f9: one whole-workspace program
+// OOMed at 4-12 GB) yields the SAME per-package artifacts as `generate`,
+// restricted to the packages asked for. The mock filters the one fixture so
+// both paths assert against a single source of truth.
+const generatedInBatches = vi.hoisted(
+  () => vi.fn((packages: readonly string[]) => generated().filter(a => packages.includes(a.package))),
+)
+
 vi.mock('../src/workspace.ts', () => ({
   WorkspaceTypertGenerator: class {
     discover = discovered
     generate = generated
+    generateInBatches = generatedInBatches
   },
 }))
 
@@ -61,6 +70,7 @@ const roots: string[] = []
 afterEach(() => {
   discovered.mockClear()
   generated.mockClear()
+  generatedInBatches.mockClear()
   for (const root of roots.splice(0)) rmSync(root, { recursive: true, force: true })
 })
 
@@ -191,8 +201,13 @@ describe('typertPlugin', () => {
 
     expect(discovered).toHaveBeenCalledOnce()
     expect(discovered).toHaveBeenCalledWith(['host'])
-    expect(generated).toHaveBeenCalledOnce()
-    expect(generated).toHaveBeenCalledWith(
+    // Since 31514f9 the WORKSPACE prepass builds the model through bounded
+    // programs (generateInBatches), because one whole-workspace program OOMed
+    // at 4-12 GB. `generate` still serves the per-package transform hook (the
+    // generator's own package here); the prepass itself must go through the
+    // batched path, once, over exactly the filtered package list.
+    expect(generatedInBatches).toHaveBeenCalledOnce()
+    expect(generatedInBatches).toHaveBeenCalledWith(
       ['@xlaunch/tools', '@fixture/remote-only'],
       ['host'],
     )

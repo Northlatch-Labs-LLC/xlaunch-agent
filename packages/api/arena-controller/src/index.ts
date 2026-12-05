@@ -267,6 +267,8 @@ export class ArenaController extends TypertRemoteService {
   /**
    * Stop the running match: dispose every in-flight child and clear the
    * match. The operator's full stop, distinct from elimination.
+   * @param _request - the stop request; carries no payload today (the stop is
+   *   unconditional) and is accepted so the Remote signature stays uniform.
    * @returns the cleared snapshot.
    */
   @Remote('stop')

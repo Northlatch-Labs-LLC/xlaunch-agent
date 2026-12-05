@@ -277,8 +277,6 @@ analyze(input: string): TrustFinding[]
 neutralize(input: string): NeutralizeResult
 ```
 
-Types: [NeutralizeResult](../../packages/guard/web-trust/README.md) · [TrustFinding](../../packages/guard/web-trust/README.md)
-
 Source: [`packages/guard/web-trust/src/index.ts`](../../packages/guard/web-trust/src/index.ts)
 
 <a id="cordis-events"></a>

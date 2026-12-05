@@ -43,6 +43,7 @@ export { REGION_BEGIN, REGION_END }
  */
 export const SERVICE_PAGE: Record<string, string> = {
   agentLoop: 'core.md',
+  arenaController: 'arena.md',
   webTrust: 'extensions.md',
   memory: 'memory.md',
   filesController: 'filesystem.md',
@@ -238,9 +239,9 @@ export const EVENT_WALK_EXEMPTIONS: Record<string, string> = {
  * appear on more than one page.
  */
 export const LINK_MAP: Readonly<Record<string, string>> = {
-  TrustFinding: 'web-trust.md',
+  TrustFinding: 'extensions.md',
   MemoryEntry: 'memory.md',
-  NeutralizeResult: 'web-trust.md',
+  NeutralizeResult: 'extensions.md',
   Agent: 'core.md',
   AgentCancelCause: 'core.md',
   AgentFactory: 'core.md',
@@ -683,6 +684,12 @@ export const TYPE_LINK_EXEMPTIONS: Readonly<Record<string, string>> = {
   InsertReferenceRequest: 'event-local request contract is owned by packages/client/ui-input-trigger/src/types.ts',
   ConsumeTokenRequest: 'event-local request contract is owned by packages/client/ui-input-trigger/src/types.ts',
   InsertTextRequest: 'event-local request contract is owned by packages/client/ui-input-trigger/src/types.ts',
+  ArenaEliminateRequest: 'Remote wire contract is owned by packages/api/arena-controller/src/types.ts',
+  ArenaJudgeRequest: 'Remote wire contract is owned by packages/api/arena-controller/src/types.ts',
+  ArenaRecordValue: 'Remote wire contract is owned by packages/api/arena-controller/src/types.ts',
+  ArenaStartRequest: 'Remote wire contract is owned by packages/api/arena-controller/src/types.ts',
+  ArenaStateValue: 'Remote wire contract is owned by packages/api/arena-controller/src/types.ts',
+  ArenaStopRequest: 'Remote wire contract is owned by packages/api/arena-controller/src/types.ts',
   ConnectionStatus: 'supervised connection lifecycle is owned by packages/mcp/mcp-client/src/connection.ts',
   FilesListRequest: 'Remote wire contract is owned by packages/api/files-controller/src/types.ts',
   FilesListValue: 'Remote wire contract is owned by packages/api/files-controller/src/types.ts',
