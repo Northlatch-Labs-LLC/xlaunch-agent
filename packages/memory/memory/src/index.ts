@@ -74,7 +74,7 @@ interface IndexLine extends MemoryEntry {
  * parse are preserved verbatim on rewrite — foreign content in the index is
  * user data, never garbage to delete.
  * @param text - the index file content.
- * @returns parsed lines plus the unpreserved header lines.
+ * @returns parsed entry lines plus the header and foreign lines to render back verbatim on rewrite.
  */
 function parseIndex(text: string): { header: string[]; lines: IndexLine[]; foreign: string[] } {
   const header: string[] = []
@@ -185,8 +185,18 @@ export class MemoryService extends Service {
     await writeFile(join(entriesDir, `${id}.md`), input.content, 'utf8')
 
     const indexPath = join(dir, MEMORY_INDEX_NAME)
-    const current = await this.list(cwd)
-    let lines = [...current, entry]
+    // Read the index ONCE and keep every part of it: the entry lines drive
+    // eviction, while the header and foreign lines are the operator's own
+    // content and are rendered back verbatim (the contract in parseIndex's
+    // JSDoc and the README). Rebuilding from a hardcoded header here is what
+    // silently erased hand-written notes on every model write.
+    let current = { header: [] as string[], lines: [] as MemoryEntry[], foreign: [] as string[] }
+    try {
+      current = parseIndex(await readFile(indexPath, 'utf8'))
+    } catch {
+      // no index yet — first write creates one
+    }
+    let lines = [...current.lines, entry]
     // Enforce the budget: index line bytes + entry body bytes, evicting
     // oldest first. The just-written entry is never evicted — if it alone
     // exceeds the budget, the write still lands and future evictions make
@@ -204,7 +214,12 @@ export class MemoryService extends Service {
       await rm(join(entriesDir, `${evicted.id}.md`), { force: true })
     }
     lines = lines.filter(line => line.id !== entry.id || line.writtenAt === entry.writtenAt)
-    await writeFile(indexPath, ['# Workspace memory', '', ...lines.map(renderIndexLine), ''].join('\n'), 'utf8')
+    const header = current.header.length > 0 ? current.header : ['# Workspace memory', '']
+    await writeFile(
+      indexPath,
+      [...header, ...lines.map(renderIndexLine), ...current.foreign, ''].join('\n'),
+      'utf8',
+    )
     return entry
   }
 }
