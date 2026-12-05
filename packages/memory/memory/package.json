@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/memory",
   "description": "Persistent workspace memory service: a byte-budgeted markdown memory directory with a MEMORY.md index, entries carrying source-session links",
-  "version": "0.3.0-beta.4",
+  "version": "0.3.0-beta.5",
   "publishConfig": {
     "access": "public"
   },

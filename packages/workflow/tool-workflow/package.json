@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/tool-workflow",
   "description": "Model-facing workflow tool: run a JavaScript orchestration script over ctx.workflowEngine",
-  "version": "0.3.0-beta.4",
+  "version": "0.3.0-beta.5",
   "publishConfig": {
     "access": "public"
   },

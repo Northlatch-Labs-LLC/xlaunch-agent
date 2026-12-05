@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/api-arena-controller",
   "description": "Host Arena Remote owner: runs one staged subagent match over the configured provider for the workbench Arena tab",
-  "version": "0.3.0-beta.4",
+  "version": "0.3.0-beta.5",
   "publishConfig": {
     "access": "public"
   },

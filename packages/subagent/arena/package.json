@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/arena",
   "description": "Pure match model for staged subagent competition: roster, rounds, operator judging, and the durable match record",
-  "version": "0.3.0-beta.4",
+  "version": "0.3.0-beta.5",
   "publishConfig": {
     "access": "public"
   },
