@@ -31,4 +31,5 @@ jobs:
         env: { XLAUNCH_SUBPROCESS_TRACE: '1' }
         run: pnpm vitest run packages/shell/bash-local/tests/executor.spec.ts --reporter=verbose --no-file-parallelism 2>&1 | grep -E 'xl-trace|✓|×|FAIL|AssertionError|RAN_OK|exit=' | head -80
       - name: Run the subprocess-local spec the same way
-        run: pnpm vitest run packages/subprocess/subprocess-local/tests/local.spec.ts --reporter=verbose --no-file-parallelism 2>&1 | tail -60
+        env: { XLAUNCH_SUBPROCESS_TRACE: '1' }
+        run: pnpm vitest run packages/subprocess/subprocess-local/tests/local.spec.ts --reporter=verbose --no-file-parallelism 2>&1 | grep -E 'xl-trace|×|→ ' | head -40

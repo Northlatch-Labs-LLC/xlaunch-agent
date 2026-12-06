@@ -393,6 +393,7 @@ function directOutcome(
         // KILLED, which can never reach that unlink. A pre-bootstrap death cannot
         // be signalled (nothing has the command's pid yet), so a SIGNALLED exit
         // with the request still present is always a kill of a launched command.
+        if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] exit signal=${String(signal)} exitCode=${String(exitCode)} requestExists=${String(existsSync(files.requestPath))} startupErr=${String(existsSync(files.startupErrorPath))}\n`)
         if (signal === null && existsSync(files.requestPath)) {
           rejectOutcome(new Error('subprocess scope exited before its bootstrap consumed the launch request'))
           return
