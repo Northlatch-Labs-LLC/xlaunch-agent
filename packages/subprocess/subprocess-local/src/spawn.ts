@@ -534,6 +534,10 @@ export function bindManagedProcess(
     rangeExitObservation ??= (async () => {
       await launch.owner.waitForExit()
       rangeExitObserved = true
+      // The range is gone: any signal still in flight is stale (the escalation
+      // timer can fire after exit wins the race) and must not colour a
+      // cleanly-settled outcome.
+      requestedSignal = undefined
       if (graceTimer !== undefined) clearTimeout(graceTimer)
       graceTimer = undefined
       spec.signal?.removeEventListener('abort', onAbort)
@@ -545,8 +549,16 @@ export function bindManagedProcess(
     return rangeExitObservation
   }
 
+  // The last signal this handle SENT to its managed range. On Linux the launch
+  // process sits inside the unit it kills ('--kill-whom=all'), so the wrapper
+  // can exit CLEANLY (signal null) on some setups while the command was in
+  // fact terminated by that signal. Callers — kill(), abort, timeout — key on
+  // the signal, so the settled outcome reports what was actually sent.
+  let requestedSignal: 'SIGTERM' | 'SIGKILL' | undefined
+
   const kill = (sig: 'SIGTERM' | 'SIGKILL', cancellationReason?: unknown): void => {
     if (rangeExitObserved) return
+    requestedSignal = sig
     launch.owner.signal(sig, cancellationReason)
   }
 
@@ -595,6 +607,9 @@ export function bindManagedProcess(
     }
     const settle = (outcome: SubprocessOutcome): void => {
       if (settled) return
+      if (outcome.signal === null && requestedSignal !== undefined) {
+        outcome = { ...outcome, signal: requestedSignal }
+      }
       settled = true
       retireAbortListener()
       // Only harness-collected pipes are force-closed at the drain boundary;
