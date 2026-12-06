@@ -242,6 +242,11 @@ class SystemdScopeOwner implements BoundProcessOwner {
     if (!this.direct.running() && existsSync(this.files.requestPath)) {
       return false
     }
+    // A published startup error means the runner consumed the request (so the
+    // file is gone) and then failed before exec — e.g. an invalid cwd. The unit
+    // never existed and nothing is running; the range is finished. Without this
+    // the poll fell through to 'still active' and waitForExit never resolved.
+    if (existsSync(this.files.startupErrorPath)) return false
     if (this.killFailure !== undefined) throw this.killFailure
     return true
   }
