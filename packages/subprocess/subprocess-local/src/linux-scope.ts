@@ -175,14 +175,12 @@ class SystemdScopeOwner implements BoundProcessOwner {
     private readonly runSync: typeof spawnSync,
     private readonly query: (command: string, args: readonly string[]) => Promise<SystemctlResult>,
     private readonly sleep: (delayMs: number, signal?: AbortSignal) => Promise<void>,
-    private readonly onSignalRequested?: () => void,
   ) {}
 
   signal(signal: 'SIGTERM' | 'SIGKILL'): void {
     if (this.stopped) return
     this.observeRequestConsumption()
     const directFallbackRequired = this.establishment === 'pending'
-    if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] signal() pending=${String(this.establishment === 'pending')}\n`)
     if (directFallbackRequired && this.direct.running()) this.direct.signal(signal)
     const result = this.runSync(this.systemctl, [
       '--user',
@@ -195,8 +193,6 @@ class SystemdScopeOwner implements BoundProcessOwner {
     if (result.error === undefined && result.status === 0) {
       // The unit existed to be signalled: the command had launched. (A missing
       // unit — pre-establishment cancellation — fails here and never sets it.)
-      if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write('[xl-trace] systemctl kill OK -> launched\n')
-      this.onSignalRequested?.()
       if (signal === 'SIGKILL') this.killFailure = undefined
       return
     }
@@ -370,7 +366,6 @@ function scopeArgs(unitBase: string, invocation: RunnerInvocation, argv: readonl
 function directOutcome(
   child: ReturnType<typeof spawn>,
   files: LinuxLaunchFiles,
-  established: () => boolean,
 ): Promise<SubprocessOutcome> {
   return new Promise((resolveOutcome, rejectOutcome) => {
     let settled = false
@@ -389,15 +384,11 @@ function directOutcome(
           return
         }
         // The runner consumes (unlinks) the launch request before exec'ing the
-        // command, but a KILLED runner never reaches that unlink, so the file
-        // survives a perfectly normal kill of an established scope. Treating
-        // that as a bootstrap failure rejected every terminated run on Linux.
-        // Discriminator: a signalled exit of an ESTABLISHED scope means the
-        // command ran and was killed — resolve. Anything else with the request
-        // still present means the scope died before consuming it — reject
-        // (the pre-establishment cancellation spec pins exactly this).
-        if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] directOutcome exit signal=${String(signal)} established=${String(established())} requestExists=${String(existsSync(files.requestPath))}\n`)
-        if (!(signal !== null && established()) && existsSync(files.requestPath)) {
+        // command, so an established scope has no request file — until it is
+        // KILLED, which can never reach that unlink. A pre-bootstrap death cannot
+        // be signalled (nothing has the command's pid yet), so a SIGNALLED exit
+        // with the request still present is always a kill of a launched command.
+        if (signal === null && existsSync(files.requestPath)) {
           rejectOutcome(new Error('subprocess scope exited before its bootstrap consumed the launch request'))
           return
         }
@@ -468,12 +459,9 @@ export function prepareLinuxTerminalScope(
     resolveOutcome: (outcome) => {
       const startup = readLinuxStartupError(files.startupErrorPath)
       if (startup !== undefined) throw deserializeRunnerError(startup.error)
-      // Same rule as directOutcome: a signalled exit of an ESTABLISHED scope is
-      // a kill of a running command, not a bootstrap failure — the runner never
-      // reaches its unlink when it is killed. Only an unestablished or
-      // unsignalled exit with the request still present is a bootstrap failure.
-      const established = bound?.established ?? false
-      if (!(outcome.signal !== null && established) && existsSync(files.requestPath)) {
+      // Same rule as directOutcome: a signalled exit with the request still
+      // present is a kill of a launched command, never a bootstrap failure.
+      if (outcome.signal === null && existsSync(files.requestPath)) {
         throw new Error('terminal scope exited before its bootstrap consumed the launch request')
       }
       return outcome
@@ -513,17 +501,6 @@ export function launchLinuxScope(
     cleanupLinuxLaunchFiles(files)
     throw error
   }
-  // Ground truth for "the command had launched": the direct child was alive at
-  // the instant a kill was requested. `establishment` lags — it only flips when
-  // an observation poll runs, and a kill fired microseconds after spawn (a
-  // disposal) beats the first poll every time.
-  // Ground truth for "the command had launched": the direct child was alive at
-  // the instant a kill was requested. `establishment` lags — it only flips when
-  // an observation poll runs, and a kill fired microseconds after spawn (a
-  // disposal) beats the first poll every time.
-  // Ground truth for "the command had launched": systemctl confirmed the unit
-  // existed when signalled. `establishment` lags behind observation polls.
-  let killedWhileRunning = false
   const owner = new SystemdScopeOwner(
     `${unitBase}.scope`,
     files,
@@ -535,13 +512,13 @@ export function launchLinuxScope(
     internals.spawnSync ?? spawnSync,
     internals.systemctlQuery ?? querySystemctl,
     internals.sleep ?? sleepWithAbort,
-    () => { killedWhileRunning = true },
+
   )
   return {
     stdin: child.stdin,
     stdout: child.stdout,
     stderr: child.stderr,
-    direct: directOutcome(child, files, () => killedWhileRunning),
+    direct: directOutcome(child, files),
     owner,
   }
 }

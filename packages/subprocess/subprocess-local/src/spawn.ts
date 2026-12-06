@@ -611,7 +611,6 @@ export function bindManagedProcess(
     }
     const settle = (outcome: SubprocessOutcome): void => {
       const sent = rangeExitObserved ? requestedSignalAtExit : requestedSignal
-      if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] settle signal=${String(outcome.signal)} sent=${String(sent)} rangeExit=${String(rangeExitObserved)} req=${String(requestedSignal)} atExit=${String(requestedSignalAtExit)}\n`)
       if (settled) return
       if (outcome.signal === null && sent !== undefined) {
         outcome = { ...outcome, signal: sent }
