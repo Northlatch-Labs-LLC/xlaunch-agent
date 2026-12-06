@@ -215,11 +215,11 @@ describe('Linux scope establishment and quiescence', () => {
     // was absent — contradictory; the kill mock now fails like a real one.)
     expect(child.kills).toEqual(['SIGTERM'])
     expect(spawnSync).not.toHaveBeenCalled()
-    // A child that reports a SIGNALLED exit was running the command, so the
-    // launch resolves as a kill — a pre-bootstrap death cannot be signalled.
-    // (The rejection that used to be asserted here asked the mock for a
-    // signalled exit of a process that had never been launched.)
-    const direct = expect(result.direct).resolves.toEqual({ exitCode: null, signal: 'SIGTERM' })
+    // The request file is the launch discriminator: the runner unlinks it
+    // before exec, so its presence at exit means nothing ran (the runner died
+    // mid-setup — a kill that landed before exec, or an invalid cwd). A signal
+    // on such an exit is the kill of the runner, not of a command.
+    const direct = expect(result.direct).rejects.toThrow('before its bootstrap consumed')
     child.exit(null, 'SIGTERM')
     await direct
     await expect(waiting).resolves.toBeUndefined()

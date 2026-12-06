@@ -388,13 +388,12 @@ function directOutcome(
           rejectOutcome(deserializeRunnerError(startup.error))
           return
         }
-        // The runner consumes (unlinks) the launch request before exec'ing the
-        // command, so an established scope has no request file — until it is
-        // KILLED, which can never reach that unlink. A pre-bootstrap death cannot
-        // be signalled (nothing has the command's pid yet), so a SIGNALLED exit
-        // with the request still present is always a kill of a launched command.
-        if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] exit signal=${String(signal)} exitCode=${String(exitCode)} requestExists=${String(existsSync(files.requestPath))} startupErr=${String(existsSync(files.startupErrorPath))}\n`)
-        if (signal === null && existsSync(files.requestPath)) {
+        // The runner consumes (unlinks) the launch request BEFORE exec'ing the
+        // command, so the request file is the launch discriminator: still
+        // present at exit means the runner died before exec (an invalid cwd, a
+        // kill that landed mid-setup) and nothing ran — a bootstrap failure;
+        // gone means the command ran, and a signal then is its kill.
+        if (existsSync(files.requestPath)) {
           rejectOutcome(new Error('subprocess scope exited before its bootstrap consumed the launch request'))
           return
         }
@@ -465,9 +464,9 @@ export function prepareLinuxTerminalScope(
     resolveOutcome: (outcome) => {
       const startup = readLinuxStartupError(files.startupErrorPath)
       if (startup !== undefined) throw deserializeRunnerError(startup.error)
-      // Same rule as directOutcome: a signalled exit with the request still
-      // present is a kill of a launched command, never a bootstrap failure.
-      if (outcome.signal === null && existsSync(files.requestPath)) {
+      // Same rule as directOutcome: the request file present at exit means the
+      // runner died before exec; gone means the command ran.
+      if (existsSync(files.requestPath)) {
         throw new Error('terminal scope exited before its bootstrap consumed the launch request')
       }
       return outcome
