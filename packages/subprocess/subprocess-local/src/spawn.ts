@@ -618,8 +618,11 @@ export function bindManagedProcess(
       spec.signal?.removeEventListener('abort', onAbort)
     }
     const settle = (outcome: SubprocessOutcome): void => {
-      if (settled) return
       const sent = rangeExitObserved ? requestedSignalAtExit : requestedSignal
+      if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) {
+        process.stderr.write(`[xl-trace] ${describe(spec)} settle ENTER signal=${String(outcome.signal)} settled=${String(settled)}\n`)
+      }
+      if (settled) return
       if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) {
         process.stderr.write(`[xl-trace] ${describe(spec)} settle outcome.signal=${String(outcome.signal)} sent=${String(sent)} rangeExitObserved=${String(rangeExitObserved)} requested=${String(requestedSignal)} atExit=${String(requestedSignalAtExit)}\n`)
       }
@@ -635,6 +638,7 @@ export function bindManagedProcess(
       resolve(outcome)
     }
     const fail = (error: unknown): void => {
+      if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] ${describe(spec)} FAIL ${String(error).slice(0, 80)}\n`)
       settled = true
       retireAbortListener()
       terminate()
@@ -645,6 +649,7 @@ export function bindManagedProcess(
       reject(error)
     }
     launch.direct.then((outcome) => {
+      if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] ${describe(spec)} direct.resolved signal=${String(outcome.signal)} exit=${String(outcome.exitCode)} settled=${String(settled)}\n`)
       if (stdoutClosed === undefined && stderrClosed === undefined) {
         settle(outcome)
         return
