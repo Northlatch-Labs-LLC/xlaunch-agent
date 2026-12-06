@@ -438,24 +438,35 @@ export function prepareLinuxTerminalScope(
   const invocation = internals.runnerInvocation ?? spawnRunnerInvocation()
   const files = createLinuxLaunchFiles({ cwd: spec.cwd, env: targetEnv })
   const unitBase = unitStem('xlaunch-terminal')
+  // The owner is bound lazily; capture it so resolveOutcome can ask whether the
+  // scope ever established (see directOutcome for the same rule).
+  let bound: SystemdScopeOwner | undefined
   return {
     command: internals.systemdRun ?? 'systemd-run',
     args: scopeArgs(unitBase, invocation, spec.argv),
     cwd: process.cwd(),
     env: runnerEnvironment(files.requestPath, invocation),
-    bindOwner: direct => new SystemdScopeOwner(
-      `${unitBase}.scope`,
-      files,
-      direct,
-      internals.systemctl ?? 'systemctl',
-      internals.spawnSync ?? spawnSync,
-      internals.systemctlQuery ?? querySystemctl,
-      internals.sleep ?? sleepWithAbort,
-    ),
+    bindOwner: (direct) => {
+      bound = new SystemdScopeOwner(
+        `${unitBase}.scope`,
+        files,
+        direct,
+        internals.systemctl ?? 'systemctl',
+        internals.spawnSync ?? spawnSync,
+        internals.systemctlQuery ?? querySystemctl,
+        internals.sleep ?? sleepWithAbort,
+      )
+      return bound
+    },
     resolveOutcome: (outcome) => {
       const startup = readLinuxStartupError(files.startupErrorPath)
       if (startup !== undefined) throw deserializeRunnerError(startup.error)
-      if (existsSync(files.requestPath)) {
+      // Same rule as directOutcome: a signalled exit of an ESTABLISHED scope is
+      // a kill of a running command, not a bootstrap failure — the runner never
+      // reaches its unlink when it is killed. Only an unestablished or
+      // unsignalled exit with the request still present is a bootstrap failure.
+      const established = bound?.established ?? false
+      if (!(outcome.signal !== null && established) && existsSync(files.requestPath)) {
         throw new Error('terminal scope exited before its bootstrap consumed the launch request')
       }
       return outcome
