@@ -146,6 +146,15 @@ export default defineConfig({
     // Node stability; process-bound suites stay separate for inventory control.
     projects: [
       {
+      // JSX mode must be explicit. vite-tsconfig-paths feeds esbuild only the
+      // compilerOptions of the ONE project it is given (tsconfig.base.json, the
+      // HOST base, which has no `jsx` key), while `*.client.spec.tsx` files are
+      // covered by tsconfig.client.json (`jsx: react-jsx`). Whether esbuild saw
+      // react-jsx depended on WHICH vite instance vite-tsconfig-paths bound to —
+      // a peer-resolution coin flip (vite 8.x carried jsx through; 6.x does not).
+      // A lockfile re-resolution flipped it and 5 client specs died with
+      // "React is not defined". Pin the transform so it never depends on that.
+      esbuild: { jsx: 'automatic' },
         plugins: [pathsPlugin(), importMetaResolvePlugin(), standardDecoratorPlugin()],
         test: {
           name: 'thread-safe',
@@ -173,6 +182,15 @@ export default defineConfig({
         },
       },
       {
+      // JSX mode must be explicit. vite-tsconfig-paths feeds esbuild only the
+      // compilerOptions of the ONE project it is given (tsconfig.base.json, the
+      // HOST base, which has no `jsx` key), while `*.client.spec.tsx` files are
+      // covered by tsconfig.client.json (`jsx: react-jsx`). Whether esbuild saw
+      // react-jsx depended on WHICH vite instance vite-tsconfig-paths bound to —
+      // a peer-resolution coin flip (vite 8.x carried jsx through; 6.x does not).
+      // A lockfile re-resolution flipped it and 5 client specs died with
+      // "React is not defined". Pin the transform so it never depends on that.
+      esbuild: { jsx: 'automatic' },
         plugins: [pathsPlugin(), importMetaResolvePlugin(), standardDecoratorPlugin()],
         test: {
           name: 'process-bound',
