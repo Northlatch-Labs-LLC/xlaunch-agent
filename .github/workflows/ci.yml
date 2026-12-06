@@ -111,6 +111,15 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Specs load BUILT entries: the Linux subprocess scope resolves
+      # @xlaunch/subprocess-local/runner from lib/, and the sandbox tests load
+      # @xlaunch/sandbox-windows-acl/lib/runner.js. lib/ is gitignored, so a
+      # developer's tree has it from an earlier build and a fresh CI checkout
+      # does not — 16 specs then fail at bootstrap ("subprocess scope exited
+      # before its bootstrap consumed the launch request"). Build first.
+      - name: Build library (host face)
+        run: pnpm run build:lib:host
+
       # `pnpm run test` is `vitest run` over the repo's own include list
       # (.spec.{ts,tsx}); the e2e suites live in a separate config
       # (vitest.e2e.config.ts) and run only through `pnpm run test:e2e`, so
