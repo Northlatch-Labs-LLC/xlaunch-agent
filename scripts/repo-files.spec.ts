@@ -33,6 +33,23 @@ describe('uniqueRepoFiles', () => {
     expect(files.map(f => f.abs)).toEqual([join(root, 'link-dir', 'doc.md')])
   })
 
+  it('expands ** across a symlinked file without entering it (Node 22.19 fs.globSync bug)', () => {
+    const root = fixture()
+    // The form that crashed CI: a ** walk that reaches a file symlink.
+    const files = uniqueRepoFiles(root, ['**/doc.md'], () => false)
+    expect(files.map(f => f.abs)).toEqual([join(root, 'link-dir', 'doc.md')])
+  })
+
+  it('never enters node_modules or follows a symlinked directory cycle under **', () => {
+    const root = fixture()
+    mkdirSync(join(root, 'node_modules', 'pkg'), { recursive: true })
+    writeFileSync(join(root, 'node_modules', 'pkg', 'doc.md'), '# ignored\n', 'utf8')
+    mkdirSync(join(root, 'a'), { recursive: true })
+    symlinkSync(join('..', 'a'), join(root, 'a', 'loop')) // cycle: a/loop -> a
+    const files = uniqueRepoFiles(root, ['**/doc.md'], () => false)
+    expect(files.map(f => f.abs)).toEqual([join(root, 'link-dir', 'doc.md')])
+  })
+
   it('drops a glob match that treats a file as a directory instead of throwing ENOTDIR', () => {
     const root = fixture()
     // The Linux-shaped overshoot: the real match plus a descent INTO the file.
