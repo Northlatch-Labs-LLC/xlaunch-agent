@@ -21,7 +21,8 @@ jobs:
           echo "systemd user manager:"; systemctl --user show --property=Version --value 2>&1 | head -2
           echo "systemd-run:"; command -v systemd-run; systemd-run --user --scope --quiet --collect --expand-environment=no --unit=xlaunch-diag-$$ -- systemctl --user show xlaunch-diag-$$.scope --property=ActiveState --value; echo "probe exit=$?"
           echo "uname: $(uname -a)"; nproc; free -m | head -2
-      - name: Run ONE failing spec, verbose, no concurrency
-        run: pnpm vitest run packages/shell/bash-local/tests/executor.spec.ts --reporter=verbose --no-file-parallelism 2>&1 | tail -80
+      - name: Run ONE failing spec, verbose, no concurrency, TRACED
+        env: { XLAUNCH_SUBPROCESS_TRACE: '1' }
+        run: pnpm vitest run packages/shell/bash-local/tests/executor.spec.ts --reporter=verbose --no-file-parallelism 2>&1 | grep -E 'xl-trace|✓|×|FAIL|AssertionError' | head -60
       - name: Run the subprocess-local spec the same way
         run: pnpm vitest run packages/subprocess/subprocess-local/tests/local.spec.ts --reporter=verbose --no-file-parallelism 2>&1 | tail -60

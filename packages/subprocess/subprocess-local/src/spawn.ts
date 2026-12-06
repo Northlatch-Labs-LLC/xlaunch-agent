@@ -534,6 +534,7 @@ export function bindManagedProcess(
     rangeExitObservation ??= (async () => {
       await launch.owner.waitForExit()
       rangeExitObserved = true
+      if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] rangeExitObserved requested=${String(requestedSignal)}\n`)
       // The range is gone, so a LATER signal would be stale (the escalation
       // timer can fire after a natural exit wins the race) and must not colour
       // a cleanly-settled outcome. A signal this handle already SENT is not
@@ -563,6 +564,7 @@ export function bindManagedProcess(
   const kill = (sig: 'SIGTERM' | 'SIGKILL', cancellationReason?: unknown): void => {
     if (rangeExitObserved) return
     requestedSignal = sig
+    if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] kill ${sig} rangeExitObserved=${String(rangeExitObserved)}\n`)
     launch.owner.signal(sig, cancellationReason)
   }
 
@@ -612,6 +614,9 @@ export function bindManagedProcess(
     const settle = (outcome: SubprocessOutcome): void => {
       if (settled) return
       const sent = rangeExitObserved ? requestedSignalAtExit : requestedSignal
+      if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) {
+        process.stderr.write(`[xl-trace] settle outcome.signal=${String(outcome.signal)} sent=${String(sent)} rangeExitObserved=${String(rangeExitObserved)} requested=${String(requestedSignal)} atExit=${String(requestedSignalAtExit)}\n`)
+      }
       if (outcome.signal === null && sent !== undefined) {
         outcome = { ...outcome, signal: sent }
       }
