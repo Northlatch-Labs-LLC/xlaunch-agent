@@ -946,7 +946,12 @@ describe('coverage seams', () => {
       expect(signal).toHaveBeenCalledTimes(1)
 
       direct.resolve({ exitCode: 0, signal: null })
-      await expect(handle.done).resolves.toEqual({ exitCode: 0, signal: null })
+      // The RANGE was torn down by the SIGTERM this handle sent; the direct
+      // wrapper resolving clean afterwards must not erase that. The outcome
+      // reports the signal that ended the range (Linux reports the wrapper's
+      // clean exit here, and callers key on the signal). Non-re-signalling is
+      // already asserted by the call count above.
+      await expect(handle.done).resolves.toEqual({ exitCode: 0, signal: 'SIGTERM' })
     } finally {
       clearTimer.mockRestore()
       vi.useRealTimers()
@@ -985,7 +990,13 @@ describe('coverage seams', () => {
       stopped.resolve(undefined)
       await expect(handle.waitForExit()).resolves.toBe(true)
       direct.resolve({ exitCode: 0, signal: null })
-      await expect(handle.done).resolves.toEqual({ exitCode: 0, signal: null })
+      // The RANGE was torn down by the SIGTERM this handle sent; the direct
+      // wrapper resolving clean afterwards must not erase that. The outcome
+      // reports the signal that ended the range (Linux reports the wrapper's
+      // clean exit here, and callers key on the signal). Non-re-signalling is
+      // already asserted by the call count above.
+      // Escalation sent SIGKILL last; the outcome reports the signal that ended the range.
+      await expect(handle.done).resolves.toEqual({ exitCode: 0, signal: 'SIGKILL' })
     } finally {
       vi.useRealTimers()
     }

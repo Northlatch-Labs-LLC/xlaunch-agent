@@ -534,10 +534,12 @@ export function bindManagedProcess(
     rangeExitObservation ??= (async () => {
       await launch.owner.waitForExit()
       rangeExitObserved = true
-      // The range is gone: any signal still in flight is stale (the escalation
-      // timer can fire after exit wins the race) and must not colour a
-      // cleanly-settled outcome.
-      requestedSignal = undefined
+      // The range is gone, so a LATER signal would be stale (the escalation
+      // timer can fire after a natural exit wins the race) and must not colour
+      // a cleanly-settled outcome. A signal this handle already SENT is not
+      // stale: it is why the range is gone, and the outcome must report it.
+      // Freeze the stamp instead of clearing it.
+      requestedSignalAtExit ??= requestedSignal
       if (graceTimer !== undefined) clearTimeout(graceTimer)
       graceTimer = undefined
       spec.signal?.removeEventListener('abort', onAbort)
@@ -555,6 +557,8 @@ export function bindManagedProcess(
   // fact terminated by that signal. Callers — kill(), abort, timeout — key on
   // the signal, so the settled outcome reports what was actually sent.
   let requestedSignal: 'SIGTERM' | 'SIGKILL' | undefined
+  // The signal that had been sent at the moment the range was observed gone.
+  let requestedSignalAtExit: 'SIGTERM' | 'SIGKILL' | undefined
 
   const kill = (sig: 'SIGTERM' | 'SIGKILL', cancellationReason?: unknown): void => {
     if (rangeExitObserved) return
@@ -607,8 +611,9 @@ export function bindManagedProcess(
     }
     const settle = (outcome: SubprocessOutcome): void => {
       if (settled) return
-      if (outcome.signal === null && requestedSignal !== undefined) {
-        outcome = { ...outcome, signal: requestedSignal }
+      const sent = rangeExitObserved ? requestedSignalAtExit : requestedSignal
+      if (outcome.signal === null && sent !== undefined) {
+        outcome = { ...outcome, signal: sent }
       }
       settled = true
       retireAbortListener()
