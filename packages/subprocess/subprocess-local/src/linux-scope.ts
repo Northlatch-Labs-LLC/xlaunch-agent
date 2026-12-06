@@ -370,7 +370,7 @@ function directOutcome(
     child.once('exit', (exitCode, signal) => {
       if (settled) return
       settled = true
-      if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] direct child exit code=${String(exitCode)} signal=${String(signal)} pid=${String(child.pid)}\n`)
+      if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] direct child exit code=${String(exitCode)} signal=${String(signal)} pid=${String(child.pid)} requestStillExists=${String(existsSync(files.requestPath))} startupErr=${String(existsSync(files.startupErrorPath))}\n`)
       try {
         const startup = readLinuxStartupError(files.startupErrorPath)
         if (startup !== undefined) {

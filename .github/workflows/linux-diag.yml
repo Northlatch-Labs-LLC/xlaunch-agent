@@ -29,6 +29,6 @@ jobs:
           timeout 5 systemd-run --user --scope --quiet --collect --expand-environment=no --unit=xl-probe2-$$ -- sleep 1 ; echo "exit=$?"
       - name: Run ONE failing spec, verbose, no concurrency, TRACED
         env: { XLAUNCH_SUBPROCESS_TRACE: '1' }
-        run: pnpm vitest run packages/shell/bash-local/tests/executor.spec.ts --reporter=verbose --no-file-parallelism 2>&1 | grep -E 'xl-trace|✓|×|FAIL|AssertionError' | head -60
+        run: pnpm vitest run packages/shell/bash-local/tests/executor.spec.ts --reporter=verbose --no-file-parallelism 2>&1 | grep -E 'xl-trace|✓|×|FAIL|AssertionError|RAN_OK|exit=' | head -80
       - name: Run the subprocess-local spec the same way
         run: pnpm vitest run packages/subprocess/subprocess-local/tests/local.spec.ts --reporter=verbose --no-file-parallelism 2>&1 | tail -60
