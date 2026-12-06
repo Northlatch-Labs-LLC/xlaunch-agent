@@ -182,6 +182,7 @@ class SystemdScopeOwner implements BoundProcessOwner {
     if (this.stopped) return
     this.observeRequestConsumption()
     const directFallbackRequired = this.establishment === 'pending'
+    if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] signal() pending=${String(this.establishment === 'pending')}\n`)
     if (directFallbackRequired && this.direct.running()) this.direct.signal(signal)
     const result = this.runSync(this.systemctl, [
       '--user',
@@ -194,6 +195,7 @@ class SystemdScopeOwner implements BoundProcessOwner {
     if (result.error === undefined && result.status === 0) {
       // The unit existed to be signalled: the command had launched. (A missing
       // unit — pre-establishment cancellation — fails here and never sets it.)
+      if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write('[xl-trace] systemctl kill OK -> launched\n')
       this.onSignalRequested?.()
       if (signal === 'SIGKILL') this.killFailure = undefined
       return
@@ -394,6 +396,7 @@ function directOutcome(
         // command ran and was killed — resolve. Anything else with the request
         // still present means the scope died before consuming it — reject
         // (the pre-establishment cancellation spec pins exactly this).
+        if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] directOutcome exit signal=${String(signal)} established=${String(established())} requestExists=${String(existsSync(files.requestPath))}\n`)
         if (!(signal !== null && established()) && existsSync(files.requestPath)) {
           rejectOutcome(new Error('subprocess scope exited before its bootstrap consumed the launch request'))
           return
