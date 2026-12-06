@@ -223,6 +223,11 @@ class SystemdScopeOwner implements BoundProcessOwner {
     }
   }
 
+  /** Whether the launch request was ever consumed, i.e. the scope established and the command started. */
+  get established(): boolean {
+    return this.establishment === 'established'
+  }
+
   private observeRequestConsumption(): void {
     if (this.establishment === 'pending' && !existsSync(this.files.requestPath)) {
       this.establishment = 'established'
@@ -359,6 +364,7 @@ function scopeArgs(unitBase: string, invocation: RunnerInvocation, argv: readonl
 function directOutcome(
   child: ReturnType<typeof spawn>,
   files: LinuxLaunchFiles,
+  established: () => boolean,
 ): Promise<SubprocessOutcome> {
   return new Promise((resolveOutcome, rejectOutcome) => {
     let settled = false
@@ -370,14 +376,21 @@ function directOutcome(
     child.once('exit', (exitCode, signal) => {
       if (settled) return
       settled = true
-      if (process.env.XLAUNCH_SUBPROCESS_TRACE !== undefined) process.stderr.write(`[xl-trace] direct child exit code=${String(exitCode)} signal=${String(signal)} pid=${String(child.pid)} requestStillExists=${String(existsSync(files.requestPath))} startupErr=${String(existsSync(files.startupErrorPath))}\n`)
       try {
         const startup = readLinuxStartupError(files.startupErrorPath)
         if (startup !== undefined) {
           rejectOutcome(deserializeRunnerError(startup.error))
           return
         }
-        if (existsSync(files.requestPath)) {
+        // The runner consumes (unlinks) the launch request before exec'ing the
+        // command, but a KILLED runner never reaches that unlink, so the file
+        // survives a perfectly normal kill of an established scope. Treating
+        // that as a bootstrap failure rejected every terminated run on Linux.
+        // Discriminator: a signalled exit of an ESTABLISHED scope means the
+        // command ran and was killed — resolve. Anything else with the request
+        // still present means the scope died before consuming it — reject
+        // (the pre-establishment cancellation spec pins exactly this).
+        if (!(signal !== null && established()) && existsSync(files.requestPath)) {
           rejectOutcome(new Error('subprocess scope exited before its bootstrap consumed the launch request'))
           return
         }
@@ -498,7 +511,7 @@ export function launchLinuxScope(
     stdin: child.stdin,
     stdout: child.stdout,
     stderr: child.stderr,
-    direct: directOutcome(child, files),
+    direct: directOutcome(child, files, () => owner.established),
     owner,
   }
 }
