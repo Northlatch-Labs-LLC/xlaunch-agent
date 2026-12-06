@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/mcp-client",
   "description": "MCP client bridge: connects to MCP servers and registers their tools on ctx.tools",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -25,7 +25,7 @@
     "lib/index.js",
     "lib/types/**/*.d.ts"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "peerDependencies": {
     "@xlaunch/attachment": "workspace:^",

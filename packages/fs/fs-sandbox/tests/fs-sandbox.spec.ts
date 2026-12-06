@@ -1,7 +1,9 @@
 /**
  * Tests for the sandbox-enforcing filesystem backend: the per-call policy fence
  * on write/edit (read-only denies, workspace-write contains, danger-full-access
- * passes through), reads always passing through, the capability fact, and the
+ * passes through), the sensitive-read fence (credential-shaped paths refused in
+ * fenced modes, symlink-resolved, opt-out honored; ordinary files unaffected),
+ * the capability fact, and the
  * containment matrix — `..` traversal, absolute paths outside, and symlink
  * escapes (a symlinked directory inside the workspace pointing out, and a new
  * file created under one). The fence is exercised on a real filesystem: a
@@ -82,10 +84,72 @@ describe('read-only', () => {
     expect(await readFile(path, 'utf8')).toBe('original')
   })
 
-  it('allows reads (every mode permits reading)', async () => {
+  it('allows ordinary reads (workspace files are never fenced)', async () => {
     const path = join(workspace, 'readable.txt')
     await writeFile(path, 'hello')
     expect(await fs.readText(await target(path))).toBe('hello')
+  })
+
+  it('allows reads of ordinary dotfiles (the fence is shape-targeted, not a blanket)', async () => {
+    const path = join(workspace, '.toolrc')
+    await writeFile(path, 'setting=1')
+    expect(await fs.readText(await target(path))).toBe('setting=1')
+  })
+})
+
+describe('the sensitive-read fence (credential material is refused in fenced modes)', () => {
+  beforeEach(() => boot('workspace-write'))
+
+  it('denies reading a credential store inside the workspace — containment does not grant it', async () => {
+    const path = join(workspace, '.credentials.yaml')
+    await writeFile(path, 'gateway_token: secret')
+    await expect(fs.readText(await target(path))).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  })
+
+  it('denies reading a .env inside the workspace, leaving no read residue', async () => {
+    const path = join(workspace, '.env')
+    await writeFile(path, 'API_KEY=sk-secret')
+    await expect(fs.readText(await target(path))).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+    expect(await readFile(path, 'utf8')).toBe('API_KEY=sk-secret')
+  })
+
+  it('denies byte reads of key material too', async () => {
+    const path = join(workspace, 'server.pem')
+    await writeFile(path, '-----BEGIN CERTIFICATE-----')
+    await expect(fs.readBytes(await target(path), undefined, 1024)).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  })
+
+  it('denies reads outside the workspace (the fence applies before containment matters)', async () => {
+    await writeFile(join(outside, '.env'), 'TOP_SECRET=1')
+    await expect(fs.readText(await target(join(outside, '.env')))).rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  })
+
+  it('closes the symlink bypass: a workspace symlink to the credential store is refused on the resolved path', async () => {
+    const store = join(base, '.credentials.yaml')
+    await writeFile(store, 'gateway_token: secret')
+    await symlink(store, join(workspace, 'innocent-name.txt'))
+    await expect(fs.readText(await target(join(workspace, 'innocent-name.txt'))))
+      .rejects.toMatchObject({ code: 'FS_SANDBOX_DENIED' })
+  })
+
+  it('an explicit deployment opt-out restores pass-through reads', async () => {
+    const previous = process.env.XLAUNCH_REDACT_SENSITIVE_READS
+    try {
+      process.env.XLAUNCH_REDACT_SENSITIVE_READS = '0'
+      const path = join(workspace, '.credentials.yaml')
+      await writeFile(path, 'gateway_token: secret')
+      expect(await fs.readText(await target(path))).toBe('gateway_token: secret')
+    } finally {
+      if (previous === undefined) delete process.env.XLAUNCH_REDACT_SENSITIVE_READS
+      else process.env.XLAUNCH_REDACT_SENSITIVE_READS = previous
+    }
+  })
+
+  it('danger-full-access delegates unfenced (the operator accepted everything)', async () => {
+    await boot('danger-full-access')
+    const path = join(workspace, '.credentials.yaml')
+    await writeFile(path, 'gateway_token: secret')
+    expect(await fs.readText(await target(path))).toBe('gateway_token: secret')
   })
 })
 

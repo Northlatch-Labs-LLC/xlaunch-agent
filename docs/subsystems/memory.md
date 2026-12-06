@@ -12,6 +12,42 @@ This is not a general file API. The only paths it touches are the ones the instr
 
 Generated from source by `scripts/gen-cordis-catalog.ts` (verified fresh by `pnpm run verify-cordis-catalog` in doc-sync; regenerate with `pnpm run gen-cordis-catalog`) — the language sides differ only in locale-specific paired document paths. Signature blocks use a `ts cordis-catalog` fence and keep the original source JSDoc; dispatch modes are defined in the [primer](../cordis-primer.md#dispatch-modes), and the framework-inherited `ctx` API lives in [cordis-api/inherited.md](../cordis-api/inherited.md).
 
+<a id="ctxmemory--memoryservice"></a>
+
+### `ctx.memory` — `MemoryService`
+
+The persistent workspace memory service. Registered as `ctx.memory`; all operations are anchored to a workspace cwd and are safe to call concurrently per entry (each write is one atomic file + one index rewrite).
+
+```ts cordis-catalog
+/**
+ * List every entry, index order (oldest write first).
+ * @param cwd - the workspace cwd memory is anchored to.
+ * @returns the entries; empty when no memory exists yet.
+ */
+async list(cwd: string): Promise<MemoryEntry[]>
+
+/**
+ * Read one entry's full body.
+ * @param cwd - the workspace cwd memory is anchored to.
+ * @param id - the entry id from {@link list}.
+ * @returns the entry text, or undefined when the id is unknown.
+ */
+async read(cwd: string, id: string): Promise<string | undefined>
+
+/**
+ * Write one entry: body file, then index line. Enforces the total-byte
+ * budget by evicting oldest-indexed entries (never the one just written).
+ * The summary becomes the index line and should carry the information the
+ * model needs to decide whether to read the full body.
+ * @param cwd - the workspace cwd memory is anchored to.
+ * @param input - the entry content and source facts.
+ * @returns the written entry.
+ */
+async write(cwd: string, input: { summary: string; content: string; sourceSession: string }): Promise<MemoryEntry>
+```
+
+Source: [`packages/memory/memory/src/index.ts`](../../packages/memory/memory/src/index.ts)
+
 <a id="ctxmemorycontroller--memorycontroller"></a>
 
 ### `ctx.memoryController` — `MemoryController`

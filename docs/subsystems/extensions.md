@@ -254,6 +254,33 @@ Types: [Agent](core.md)
 
 Source: [`packages/extensions/cordis-host-runner/src/index.ts`](../../packages/extensions/cordis-host-runner/src/index.ts)
 
+<a id="ctxwebtrust--webtrust"></a>
+
+### `ctx.webTrust` — `WebTrust`
+
+The concrete service: pure, stateless, published as `ctx.webTrust`.
+
+```ts cordis-catalog
+/**
+ * Analyze untrusted text for injection-shaped content without rewriting it.
+ * @param input - the raw text to scan.
+ * @returns every finding, one per matched span, deduped globally.
+ */
+analyze(input: string): TrustFinding[]
+
+/**
+ * Rewrite injection-shaped spans into inert bracketed markers, preserving
+ * length and surrounding layout so offsets computed on the raw text hold.
+ * @param input - the raw text to neutralize.
+ * @returns the neutralized text with its findings, identity when nothing matched.
+ */
+neutralize(input: string): NeutralizeResult
+```
+
+Types: [NeutralizeResult](web-trust.md) · [TrustFinding](web-trust.md)
+
+Source: [`packages/guard/web-trust/src/index.ts`](../../packages/guard/web-trust/src/index.ts)
+
 <a id="cordis-events"></a>
 
 ### `cordis/*` events

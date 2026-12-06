@@ -85,7 +85,8 @@ export function OfficialBrandMark({ size }: SidebarBrandMarkOwnerProps) {
 }
 
 /**
- * Render the official name beside the mark: the brand's live word.
+ * Render the official name beside the mark: the brand's live word, the same
+ * dynamic naming the conversation hero carries.
  *
  * The word lets go, dips and is rebuilt as the next one — launch, agent,
  * work — while the mark beside it holds its pulse. The X is the apex brand;
@@ -95,25 +96,10 @@ export function OfficialBrandMark({ size }: SidebarBrandMarkOwnerProps) {
  * accessible identity).
  */
 export function OfficialBrandName() {
-  // The readable product name, set in the word ink. The live block word
-  // ("agent" drawn in the mark's grid) is decorative and illegible at sidebar
-  // sizes — a person must read "Xlaunch" where the product names itself.
-  return (
-    <span
-      style={{
-        display: 'inline-flex',
-        alignItems: 'center',
-        fontSize: '17px',
-        fontWeight: 600,
-        letterSpacing: '0.04em',
-        lineHeight: '24px',
-        whiteSpace: 'nowrap',
-        color: BRAND_INK.word,
-      }}
-    >
-      Xlaunch
-    </span>
-  )
+  // The sidebar name seat is a 24px line (SidebarRoot.module.css .brandName):
+  // the live word draws at that height, and the static still frame renders
+  // the same word for reduced motion and pre-canvas first paint.
+  return <LiveBrand part="word" height={24} still={<XlaunchWord height={24} />} />
 }
 
 /**

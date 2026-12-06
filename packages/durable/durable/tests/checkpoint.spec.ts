@@ -47,7 +47,7 @@ describe('checkpointer', () => {
     expect(result).toEqual({ value: 5, replayed: false })
     ckpt.close()
     const reopened = Checkpointer.open(dir)
-    expect(reopened.completedOutcome<number>('s')).toBe(5)
+    expect(reopened.completedOutcome('s')).toBe(5)
     reopened.close()
   })
 

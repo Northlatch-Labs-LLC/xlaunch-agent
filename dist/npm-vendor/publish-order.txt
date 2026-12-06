@@ -1,0 +1,9 @@
+xlaunch-cosmokit-1.8.3.tgz
+xlaunch-cordis-plugin-loader-1.0.3.tgz
+xlaunch-cordis-plugin-include-1.0.7.tgz
+xlaunch-cordis-4.0.2.tgz
+xlaunch-cordis-plugin-group-1.0.2.tgz
+xlaunch-schemastery-3.18.2.tgz
+xlaunch-cordis-plugin-timer-1.1.4.tgz
+xlaunch-cordis-plugin-hmr-1.0.17.tgz
+xlaunch-cordis-plugin-logger-console-1.0.2.tgz

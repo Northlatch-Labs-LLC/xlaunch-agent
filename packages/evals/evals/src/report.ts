@@ -28,5 +28,22 @@ export function renderScorecard(scorecard: Scorecard): string {
       lines.push(`  ${category.padEnd(width)}  ${String(tally.passed)}/${String(tally.total)} (${categoryRate})`)
     }
   }
+  const usage = scorecard.usageByCategory
+  if (usage !== undefined && Object.keys(usage).length > 0) {
+    lines.push('usageByCategory (provider-reported tokens; input excludes cache reads):')
+    const width = Math.max(...Object.keys(usage).map(category => category.length))
+    for (const [category, tally] of Object.entries(usage).sort(([a], [b]) => a.localeCompare(b))) {
+      const billable = tally.inputTokens + tally.outputTokens
+      const perRun = tally.runsCounted === 0 ? 0 : billable / tally.runsCounted
+      const inputTotal = tally.inputTokens + tally.cacheReadTokens
+      const hitRatio = inputTotal === 0 ? undefined : tally.cacheReadTokens / inputTotal
+      lines.push(
+        `  ${category.padEnd(width)}  input ${String(tally.inputTokens)}  output ${String(tally.outputTokens)}`
+        + `  cache-read ${String(tally.cacheReadTokens)}  cache-write ${String(tally.cacheWriteTokens)}`
+        + `  billable/run ${perRun.toFixed(0)} (${String(tally.runsCounted)} runs)`
+        + `  cache-hit ${hitRatio === undefined ? 'n/a' : `${(hitRatio * 100).toFixed(1)}%`}`,
+      )
+    }
+  }
   return lines.join('\n')
 }

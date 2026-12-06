@@ -25,6 +25,7 @@ import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { resolveXlaunchHome } from '@xlaunch/home-paths'
 import { Xlaunch } from '@xlaunch/sdk-client'
+import { runUsageFromEvents } from './usage.ts'
 import type { Driver, DriverRun, TaskManifest } from './types.ts'
 
 /**
@@ -292,11 +293,12 @@ export class LiveDriver implements Driver {
         })
         const result = await harness.run(task.prompt)
         const stepsUsed = maxStep(result.events)
+        const usage = runUsageFromEvents(result.events)
         const turnFailure = liveTurnFailure(result.events)
         if (turnFailure !== undefined) {
           const retryDelayMs = liveCapacityRetryDelayMs(turnFailure, attempt, Date.now())
           if (retryDelayMs === undefined) {
-            return { ok: false, error: turnFailure, stepsUsed, finalResponse: result.finalResponse }
+            return { ok: false, error: turnFailure, stepsUsed, finalResponse: result.finalResponse, usage }
           }
           await delay(retryDelayMs)
           continue
@@ -307,9 +309,10 @@ export class LiveDriver implements Driver {
             error: `live run used ${String(stepsUsed)} steps but constraints.maxSteps is ${String(task.constraints.maxSteps)}`,
             stepsUsed,
             finalResponse: result.finalResponse,
+            usage,
           }
         }
-        return { ok: true, stepsUsed, finalResponse: result.finalResponse }
+        return { ok: true, stepsUsed, finalResponse: result.finalResponse, usage }
       }
     } catch (error: unknown) {
       return {

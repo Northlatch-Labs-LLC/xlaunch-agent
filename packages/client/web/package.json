@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/client-web",
   "description": "Web boot kernel: static module table, Cordis loader, framework-free boot page, and UI-renderer handoff",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -21,7 +21,7 @@
     "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "devDependencies": {
     "@xlaunch/cordis-plugin-loader": "workspace:^",

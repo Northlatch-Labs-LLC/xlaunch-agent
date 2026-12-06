@@ -28,6 +28,7 @@ import type {
 import type { BoundProcessOwner, ManagedProcessLaunch } from './managed-owner.ts'
 import { waitWithAbort } from './managed-owner.ts'
 import { linuxProcessGroupHasLiveMembers } from './process-inspector.ts'
+import { TASKKILL_TIMEOUT_MS } from './windows-inspector.ts'
 
 type SpawnProcess = (
   program: string,
@@ -313,10 +314,12 @@ export function taskkillProcessTree(pid: number | undefined): void {
   if (pid === undefined || pid <= 0) return
   // Outcome deliberately unchecked: an already-absent tree (status 128), exit
   // races, and a missing taskkill binary (spawnSync reports, never throws) are
-  // as tolerable here as ESRCH is for a POSIX group signal.
+  // as tolerable here as ESRCH is for a POSIX group signal — including a
+  // timeout kill at TASKKILL_TIMEOUT_MS.
   spawnSync('taskkill', ['/PID', String(pid), '/T', '/F'], {
     stdio: 'ignore',
     windowsHide: true,
+    timeout: TASKKILL_TIMEOUT_MS,
   })
 }
 
@@ -581,9 +584,19 @@ export function bindManagedProcess(
 
   const done = new Promise<SubprocessOutcome>((resolve, reject) => {
     let pipeDrainTimer: ReturnType<typeof setTimeout> | undefined
+    // Retire the abort listener at settlement. A caller that only awaits `done`
+    // (never observeRangeExit/waitForExit) leaves the listener armed on the
+    // shared turn/session signal; a later abort would then run
+    // terminateWithReason against a dead tree, and after pid recycling the
+    // group-kill could reach an UNRELATED process group (audit S4/R2). Once
+    // this spawn has settled, abort has nothing left to terminate.
+    const retireAbortListener = (): void => {
+      spec.signal?.removeEventListener('abort', onAbort)
+    }
     const settle = (outcome: SubprocessOutcome): void => {
       if (settled) return
       settled = true
+      retireAbortListener()
       // Only harness-collected pipes are force-closed at the drain boundary;
       // a 'pipe'-mode stream belongs to the caller and closes with the child.
       stopCollectors()
@@ -592,6 +605,7 @@ export function bindManagedProcess(
     }
     const fail = (error: unknown): void => {
       settled = true
+      retireAbortListener()
       terminate()
       stopCollectors()
       cleanup()

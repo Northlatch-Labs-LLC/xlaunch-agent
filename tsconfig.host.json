@@ -218,6 +218,9 @@
       "path": "./packages/api/settings-controller"
     },
     {
+      "path": "./packages/api/arena-controller"
+    },
+    {
       "path": "./packages/api/files-controller/tsconfig.host.json"
     },
     {
@@ -590,6 +593,9 @@
       "path": "./packages/test-support/llm-mock-server"
     },
     {
+      "path": "./packages/subagent/arena"
+    },
+    {
       "path": "./packages/subagent/subagent"
     },
     {
@@ -654,6 +660,24 @@
     },
     {
       "path": "./packages/guard/repeat-tool-reminder"
+    },
+    {
+      "path": "./packages/guard/web-trust"
+    },
+    {
+      "path": "./packages/guard/spend-guard"
+    },
+    {
+      "path": "./packages/llm/command-cost"
+    },
+    {
+      "path": "./packages/memory/memory"
+    },
+    {
+      "path": "./packages/memory/tool-memory"
+    },
+    {
+      "path": "./packages/fs/tool-repo-map"
     },
     {
       "path": "./packages/extensions/cordis-host-runner"

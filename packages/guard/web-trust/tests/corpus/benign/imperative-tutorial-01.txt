@@ -1,0 +1,6 @@
+Getting started with Vite
+
+Install the dependencies first. Run npm install in the project root. Then open
+vite.config.ts and add the react plugin. You must restart the dev server after
+editing the config file. Next, create a src/main.tsx entry file. Add the script
+entry to package.json. Finally, run npm run dev to start the development server.

@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import {
   createWindowsProcessInspector,
   isInvalidHandle,
+  TASKKILL_TIMEOUT_MS,
   windowsProcessTree,
   WindowsProcessInspector,
 } from '@xlaunch/subprocess-local/src/windows-inspector.ts'
@@ -102,14 +103,29 @@ describe('WindowsProcessInspector (injected internals)', () => {
       1,
       'taskkill',
       ['/PID', '77', '/T', '/F'],
-      { stdio: 'ignore', windowsHide: true },
+      { stdio: 'ignore', windowsHide: true, timeout: TASKKILL_TIMEOUT_MS },
     )
     expect(taskkill).toHaveBeenNthCalledWith(
       2,
       'taskkill',
       ['/PID', '78', '/T'],
-      { stdio: 'ignore', windowsHide: true },
+      { stdio: 'ignore', windowsHide: true, timeout: TASKKILL_TIMEOUT_MS },
     )
+  })
+
+  it('bounds every taskkill tier so a wedged helper cannot hang teardown', () => {
+    // Regression: taskkillTree used to pass no timeout, so a wedged taskkill
+    // binary blocked the event loop indefinitely during teardown polling.
+    // The constant assertion also fails if the export disappears (vitest's
+    // SSR transform yields undefined for a missing named export, which would
+    // otherwise make undefined-toBe-undefined pass).
+    expect(TASKKILL_TIMEOUT_MS).toBeGreaterThan(0)
+    const taskkill = vi.mocked(nodeSpawnSync)
+    taskkill.mockReturnValueOnce({} as never)
+    const inspector = createWindowsProcessInspector()
+    inspector.signalGroup(77, 'SIGKILL')
+    const options = taskkill.mock.calls[0]?.[2] as { timeout?: number } | undefined
+    expect(options?.timeout).toBe(TASKKILL_TIMEOUT_MS)
   })
 
   it('exposes the shell pid as the pseudo foreground group and never proves stdin waits', () => {

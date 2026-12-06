@@ -64,6 +64,21 @@ describe('SidebarRoot.module.css', () => {
     expect(declarations('.collapsed .newSession')?.get('width')).toBe('36px')
   })
 
+  it('reserves the hiddenInset traffic-light band through titlebar variables', () => {
+    // Expanded: the leading inset clears the macOS traffic lights that the
+    // desktop frame overlays onto the row's leading edge. The max() keeps a
+    // sensible default (4px) in a plain browser that sets no variable.
+    expect(declarations('.logoRow')?.get('padding-left')).toBe(
+      'max(4px, var(--xlaunch-titlebar-leading, 4px))',
+    )
+    // Collapsed rail: the toggle dodges below the light cluster vertically —
+    // the 56px rail is narrower than the lights' own span, so a horizontal
+    // reserve cannot clear them there.
+    expect(declarations('.collapsed .logoRow')?.get('margin-top')).toBe(
+      'var(--xlaunch-titlebar-rail-drop, 0px)',
+    )
+  })
+
   it('keeps the slotted brand row at the full artwork height', () => {
     expect(declarations('.brandIdentity')?.get('height')).toBe('24px')
     expect(declarations('.brandName')?.get('height')).toBe('24px')

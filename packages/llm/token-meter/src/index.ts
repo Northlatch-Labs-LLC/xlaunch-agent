@@ -41,6 +41,7 @@ export type * from './types.ts'
 // projection-unit modules, so their SessionProjectionStateMap augmentations load
 // in aggregate programs that only import the package root.
 export type * from './usage-projection.ts'
+export { cacheHitRatio } from './usage-projection.ts'
 export type * from './breakdown-projection.ts'
 
 /**

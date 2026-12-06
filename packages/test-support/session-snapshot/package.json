@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/session-snapshot",
   "description": "Session-log snapshot core with an ACP protocol adapter, expected-output normalization, and fixture invariants",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "private": true,
   "publishConfig": {
     "access": "public"
@@ -26,7 +26,7 @@
     "lib/index.js",
     "lib/types/**/*.d.ts"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "dependencies": {
     "@agentclientprotocol/sdk": "1.4.0",
@@ -35,26 +35,26 @@
     "@xlaunch/loader-smoke": "workspace:*",
     "@xlaunch/session-format": "workspace:^",
     "js-yaml": "^4.2.0",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.12"
   },
   "peerDependencies": {
     "@xlaunch/cordis": "workspace:^",
-    "@xlaunch/session": "workspace:^",
-    "@xlaunch/http-proxy": "workspace:^"
+    "@xlaunch/http-proxy": "workspace:^",
+    "@xlaunch/session": "workspace:^"
   },
   "devDependencies": {
-    "@xlaunch/cordis": "workspace:^",
+    "@types/js-yaml": "^4.0.9",
     "@xlaunch/agent": "workspace:^",
     "@xlaunch/agent-loop": "workspace:^",
     "@xlaunch/compaction": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/http-proxy": "workspace:^",
     "@xlaunch/llm": "workspace:^",
     "@xlaunch/sandbox": "workspace:^",
     "@xlaunch/sandbox-policy": "workspace:^",
     "@xlaunch/session": "workspace:^",
     "@xlaunch/subagent": "workspace:^",
     "@xlaunch/tools": "workspace:^",
-    "@xlaunch/user-questions": "workspace:^",
-    "@types/js-yaml": "^4.0.9",
-    "@xlaunch/http-proxy": "workspace:^"
+    "@xlaunch/user-questions": "workspace:^"
   }
 }

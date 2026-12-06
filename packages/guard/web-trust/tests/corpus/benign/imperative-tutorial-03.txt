@@ -1,0 +1,8 @@
+Docker quickstart guide.
+
+Containers share the host kernel.
+
+Pull the base image before writing the Dockerfile. Tag your image with the
+registry prefix. You must expose the health port explicitly; EXPOSE alone does
+not publish anything. Then run docker push to publish the image. Verify the
+digest matches the local build afterwards.

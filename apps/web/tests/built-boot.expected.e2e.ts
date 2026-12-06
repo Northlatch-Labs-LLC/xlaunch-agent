@@ -76,7 +76,10 @@ it('boots the built plugin graph and renders a fixture session end to end', asyn
     const buildVersion = version
       + (commit === undefined ? '' : `-${commit}`)
       + (clientBuildValue('XLAUNCH_CLIENT_GIT_DIRTY') === 'true' ? '-dirty' : '')
-    screen.getByText(buildVersion)
+    // The badge face names the running release; the complete build string
+    // (commit, dirty marker) rides its tooltip.
+    const badge = screen.getByText(version)
+    expect(badge.getAttribute('title')).toBe(buildVersion)
   }
   // The compact layout dropped group session counts; the fixture workspace
   // group row renders immediately with its sessions beneath it.

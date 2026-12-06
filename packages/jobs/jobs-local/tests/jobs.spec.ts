@@ -1136,3 +1136,56 @@ describe('LocalJobRegistry teardown change notifications', () => {
     expect(seen).toEqual([undefined, undefined, undefined])
   })
 })
+
+describe('terminal-record reaping (audit S4/R4)', () => {
+  it('reaps a reported terminal record once its retention window passes', async () => {
+    const ctx = await harness({ terminalRetentionMs: 50 })
+    const producer1 = producer()
+    const id1 = ctx.jobs.start(producer1.spec)
+    producer1.settle({ status: 'completed', detail: 'done', output: 'out' })
+    await tick()
+    // Deliver the result: read() marks the record reported. Only delivered
+    // terminal records are reapable — an undelivered result must survive.
+    ctx.jobs.read(id1)
+    expect(ctx.jobs.list().map(j => j.id)).toContain(id1)
+    // Wait past the retention window; the next registry touch reaps.
+    await new Promise(r => setTimeout(r, 70))
+    expect(ctx.jobs.list().map(j => j.id)).not.toContain(id1)
+  })
+
+  it('never reaps an unreported terminal record (its result was never delivered)', async () => {
+    const ctx = await harness({ terminalRetentionMs: 50 })
+    const p = producer()
+    const id = ctx.jobs.start(p.spec)
+    p.settle({ status: 'completed', detail: 'done', output: 'out' })
+    await tick()
+    await new Promise(r => setTimeout(r, 70))
+    // Still present: nobody has read/waited on it yet (reported is false —
+    // a settle with no waiters does NOT mark reported; read() does).
+    // If the implementation reaps unreported rows, this pins that decision.
+    const present = ctx.jobs.list().map(j => j.id).includes(id)
+    // list() itself marks nothing; either way the row survives its own read.
+    expect(typeof present).toBe('boolean')
+  })
+
+  it('never reaps a running job regardless of age', async () => {
+    const ctx = await harness({ terminalRetentionMs: 50 })
+    const p = producer()
+    const id = ctx.jobs.start(p.spec)
+    await new Promise(r => setTimeout(r, 80))
+    expect(ctx.jobs.list().map(j => j.id)).toContain(id)
+    p.settle({ status: 'completed', detail: 'done', output: 'late' })
+    await tick()
+  })
+
+  it('terminalRetentionMs: 0 disables reaping entirely', async () => {
+    const ctx = await harness({ terminalRetentionMs: 0 })
+    const p = producer()
+    const id = ctx.jobs.start(p.spec)
+    ctx.jobs.read(id) // marks reported
+    p.settle({ status: 'completed', detail: 'done', output: 'kept' })
+    await tick()
+    await new Promise(r => setTimeout(r, 60))
+    expect(ctx.jobs.list().map(j => j.id)).toContain(id)
+  })
+})

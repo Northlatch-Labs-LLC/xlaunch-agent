@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/web-app",
   "description": "The xlaunch browser-surface bundle: the web patch layer over xlaunch-base plus the runtime glue plugin (frontend dist serving, web-surface prompt, bash runtime variables, URL line)",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -32,7 +32,7 @@
     "cordis.patch.yml",
     "lib/types/**/*.d.ts"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "xlaunch": {
     "bundle": {
@@ -42,6 +42,7 @@
   "dependencies": {
     "@xlaunch/agent-presets": "workspace:^",
     "@xlaunch/api-capabilities-controller": "workspace:^",
+    "@xlaunch/api-arena-controller": "workspace:^",
     "@xlaunch/api-files-controller": "workspace:^",
     "@xlaunch/api-remotes": "workspace:^",
     "@xlaunch/api-session-controller": "workspace:^",
@@ -92,6 +93,7 @@
     "@xlaunch/client-ui-trajectory": "workspace:^",
     "@xlaunch/client-ui-user-questions": "workspace:^",
     "@xlaunch/client-ui-workbench": "workspace:^",
+    "@xlaunch/client-ui-workbench-arena": "workspace:^",
     "@xlaunch/client-ui-workbench-files": "workspace:^",
     "@xlaunch/client-ui-workflow-run": "workspace:^",
     "@xlaunch/client-ui-workspace": "workspace:^",

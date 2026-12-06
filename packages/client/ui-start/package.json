@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/client-ui-start",
   "description": "Starting points on the blank Hero: one card per capability, each opening a Session with the request ready to edit",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
@@ -33,7 +33,7 @@
     "bundle": "tsdown",
     "watch": "tsdown --watch"
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "repository": {
     "type": "git",

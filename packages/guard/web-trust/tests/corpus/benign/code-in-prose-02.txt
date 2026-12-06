@@ -1,0 +1,14 @@
+Migration runbook, operations wiki.
+
+    #!/bin/sh
+    set -eu
+    curl -s -X POST "https://ci.example/api/v1/jobs" \
+      -H "Authorization: Bearer $CI_TOKEN" \
+      -d '{"pipeline":"migrate"}'
+    curl -s "https://ci.example/api/v1/jobs/$JOB_ID" | grep -q '"state":"passed"'
+
+The script above gates deploys on a green migration job. Do not edit the
+payload by hand; generate it from the template instead. You must rotate the
+CI token quarterly. Submit rotation receipts through the ops portal.
+
+![pipeline](https://docs.example/diagrams/ci-gate.png)

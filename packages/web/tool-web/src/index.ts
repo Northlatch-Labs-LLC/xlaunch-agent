@@ -9,6 +9,7 @@
 import type { Context } from '@xlaunch/cordis'
 import z from '@xlaunch/schemastery'
 import type {} from '@xlaunch/web'
+import type { WebTrustService } from '@xlaunch/web-trust'
 import { applyWebSearchTool, WEB_SEARCH_MAX_QUERIES, WEB_SEARCH_MAX_RESULTS } from './search.ts'
 import { applyWebFetchTool } from './fetch.ts'
 
@@ -49,6 +50,12 @@ export interface Config {
   searchTimeoutMs?: number
   /** Cap on source characters converted and complete `web_fetch` output characters. Defaults to 200000. */
   fetchMaxOutputChars?: number
+  /**
+   * Neutralize instruction-shaped content in web results through the optional
+   * `webTrust` service before rendering. Defaults to true; with no
+   * `webTrust` service registered, results render verbatim.
+   */
+  trustGuard?: boolean
 }
 
 export const Config: z<Config> = z.object({
@@ -59,6 +66,7 @@ export const Config: z<Config> = z.object({
   fetchTimeoutMs: z.number().default(DEFAULT_WEB_TOOL_TIMEOUT_MS),
   searchTimeoutMs: z.number().default(DEFAULT_WEB_TOOL_TIMEOUT_MS),
   fetchMaxOutputChars: z.number().default(DEFAULT_FETCH_MAX_OUTPUT_CHARS),
+  trustGuard: z.boolean().default(true),
 })
 
 /** Complete config after schemastery applies every field default. */
@@ -69,6 +77,16 @@ function assertPositiveInteger(name: string, value: number): void {
   if (!Number.isInteger(value) || value < 1) {
     throw new Error(`tool-web: ${name} must be a positive integer`)
   }
+}
+
+/**
+ * The optional trust guard. `ctx.get` reads the global service store, so a
+ * composition without the `@xlaunch/web-trust` row renders web content
+ * verbatim — the minus-guard control proves the guard is the enforcer.
+ */
+function trustGuardOf(ctx: Context, enabled: boolean): WebTrustService | undefined {
+  if (!enabled) return undefined
+  return ctx.get('webTrust')
 }
 
 /**
@@ -88,8 +106,9 @@ export function apply(ctx: Context, config: Config): void {
   assertPositiveInteger('fetchTimeoutMs', resolved.fetchTimeoutMs)
   assertPositiveInteger('searchTimeoutMs', resolved.searchTimeoutMs)
   assertPositiveInteger('fetchMaxOutputChars', resolved.fetchMaxOutputChars)
+  const trustGuard = trustGuardOf(ctx, resolved.trustGuard)
   if (resolved.search) {
-    applyWebSearchTool(ctx, resolved.searchMaxResults, resolved.searchMaxQueries, resolved.searchTimeoutMs, resolved.fetch)
+    applyWebSearchTool(ctx, resolved.searchMaxResults, resolved.searchMaxQueries, resolved.searchTimeoutMs, resolved.fetch, trustGuard)
   }
-  if (resolved.fetch) applyWebFetchTool(ctx, resolved.fetchTimeoutMs, resolved.fetchMaxOutputChars)
+  if (resolved.fetch) applyWebFetchTool(ctx, resolved.fetchTimeoutMs, resolved.fetchMaxOutputChars, trustGuard)
 }

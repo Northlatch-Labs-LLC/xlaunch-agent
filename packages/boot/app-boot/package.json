@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/app-boot",
   "description": "Shared boot glue for the app bins: .env loading, fail-loud Loader guards, snapshot-aware config resolution, and the Loader boot sequence",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -25,7 +25,7 @@
     "lib/index.js",
     "lib/types/**/*.d.ts"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "dependencies": {
     "@xlaunch/atomic-write": "workspace:^",

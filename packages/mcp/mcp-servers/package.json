@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/mcp-servers",
   "description": "Host manager for the user's MCP servers: one @xlaunch/mcp-client per enabled entry of the mcp-servers settings section",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -42,7 +42,7 @@
     "lib/typert.remote-client.js",
     "lib/typert.remote-client.d.ts"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "peerDependencies": {
     "@xlaunch/cordis": "workspace:^",

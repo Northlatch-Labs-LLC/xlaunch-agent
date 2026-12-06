@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/durable",
   "description": "Crash-safe durability primitives: append-only journal with torn-tail recovery, exactly-once admission, and a hard-ceiling budget ledger",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -25,7 +25,6 @@
     "lib/index.js",
     "lib/types/**/*.d.ts"
   ],
-  "license": "MIT",
-  "author": "Northlatch Labs LLC",
-  "private": true
+  "license": "UNLICENSED",
+  "author": "Northlatch Labs LLC"
 }

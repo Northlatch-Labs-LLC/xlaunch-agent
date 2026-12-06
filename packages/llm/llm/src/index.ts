@@ -259,6 +259,13 @@ export interface RoutedWireRoute {
   models?: readonly RoutedModelProfile[]
   /** Retry policy this route owns; the registry captures it at registration. */
   retryPolicy?: RetryPolicyConfig
+  /**
+   * Prompt-cache breakpoint policy for protocols that take explicit cache
+   * markers (anthropic-messages). `'auto'` (default) applies stable-prefix
+   * breakpoints; `'off'` emits none. Protocols with implicit provider-side
+   * caching (openai-chat, gemini) ignore it.
+   */
+  cachePolicy?: 'auto' | 'off'
 }
 
 /** The endpoint facts one dispatch reads from its route, handed to the stream translation. */
@@ -269,6 +276,8 @@ export interface RoutedWireEndpoint {
   headers?: Record<string, string>
   /** Whole-request deadline in milliseconds. */
   timeoutMs: number
+  /** Route cache policy carried through to the protocol's body builder. */
+  cachePolicy?: 'auto' | 'off'
 }
 
 /** Everything a routed wire adapter reads at dispatch time, never captured at construction. */
@@ -443,6 +452,7 @@ export class RoutedWireAdapter<Route extends RoutedWireRoute> extends LlmAdapter
       baseURL: route.baseURL,
       ...route.headers === undefined ? {} : { headers: route.headers },
       timeoutMs: route.timeoutMs,
+      ...route.cachePolicy === undefined ? {} : { cachePolicy: route.cachePolicy },
     }
     yield* this.wiring.streamCall(options, endpoint, apiKey, this.deps.attachments, profile)
   }

@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/api-session-controller",
   "description": "Session Remote commands, cold reads, and live control transport",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -66,7 +66,7 @@
     "lib/typert.remote-client.js",
     "lib/typert.remote-client.d.ts"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "dependencies": {
     "@xlaunch/brand": "workspace:^",

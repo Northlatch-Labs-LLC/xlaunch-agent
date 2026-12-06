@@ -43,6 +43,8 @@ export { REGION_BEGIN, REGION_END }
  */
 export const SERVICE_PAGE: Record<string, string> = {
   agentLoop: 'core.md',
+  webTrust: 'extensions.md',
+  memory: 'memory.md',
   filesController: 'filesystem.md',
   hooksController: 'hooks.md',
   mcpServersController: 'mcp.md',
@@ -236,6 +238,9 @@ export const EVENT_WALK_EXEMPTIONS: Record<string, string> = {
  * appear on more than one page.
  */
 export const LINK_MAP: Readonly<Record<string, string>> = {
+  TrustFinding: 'web-trust.md',
+  MemoryEntry: 'memory.md',
+  NeutralizeResult: 'web-trust.md',
   Agent: 'core.md',
   AgentCancelCause: 'core.md',
   AgentFactory: 'core.md',

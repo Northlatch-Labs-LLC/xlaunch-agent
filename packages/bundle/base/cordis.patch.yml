@@ -111,6 +111,9 @@
         displayName: Xlaunch Gateway
         apiKeyEnv: XLAUNCH_API_KEY
         baseURL: !!js process.env.XLAUNCH_GATEWAY_URL ?? 'https://gateway.xlaunch.work/v1'
+        # Stable-prefix cache breakpoints on anthropic-messages routes: pin
+        # system, tools, and the conversation tail's last tool_result.
+        cachePolicy: auto
         models:
           - id: auto
             name: Auto
@@ -267,6 +270,21 @@
     - id: tool-skill
       name: '@xlaunch/tool-skill'
 
+    # Persistent workspace memory: byte-budgeted markdown memory directory with
+    # a durable one-time catalog and a model-facing list/read/write tool.
+    # Anchored to the session cwd, so memory follows the project, not the user.
+    - id: memory
+      name: '@xlaunch/memory'
+
+    - id: tool-memory
+      name: '@xlaunch/tool-memory'
+
+    # Workspace map: one deterministic budgeted orientation tree per call —
+    # the middle path between deep search and blind reads. Tool-invoked only;
+    # projects nothing into the durable prefix.
+    - id: tool-repo-map
+      name: '@xlaunch/tool-repo-map'
+
     - id: commands
       name: '@xlaunch/commands'
 
@@ -402,6 +420,26 @@
       config:
         thresholds: [3, 5, 8]
         argumentsPreviewChars: 500
+
+    # Neutralizes instruction-shaped content inside untrusted web tool results
+    # before it reaches the model. tool-web consumes this service optionally
+    # (trustGuard: true default); removing this row leaves web content verbatim.
+    - id: web-trust
+      name: '@xlaunch/web-trust'
+
+    # Token-budget guard: warns at 80% of a generous per-session ceiling and
+    # stops the loop at it. The ceiling is deliberately high — an operator
+    # bound is opt-in by lowering it; the guard never surprises a healthy
+    # session.
+    - id: spend-guard
+      name: '@xlaunch/spend-guard'
+      config:
+        ceilingTokens: 2000000
+        warnFraction: 0.8
+
+    # The /cost chat command: session token + cache accounting, no model call.
+    - id: command-cost
+      name: '@xlaunch/command-cost'
 
     # The shared base enables the stable model-facing web_search and web_fetch
     # tools. The Web app disables this host row and composes both tools per agent

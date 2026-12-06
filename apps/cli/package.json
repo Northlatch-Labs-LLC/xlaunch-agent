@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/cli",
   "description": "xlaunch CLI: profile boot, plugin management, and the browser UI alias",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -26,7 +26,7 @@
       }
     ]
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "dependencies": {
     "@xlaunch/acp-app": "workspace:^",

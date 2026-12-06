@@ -79,6 +79,9 @@ function assertZstdHeaderFrame(plaintext: Buffer): void {
 }
 
 /** Loader schema for the JSONL artifact's physical encoding. */
+/** Cap on the header-only zstd probe: a header frame is one JSON line (audit S4/R8). */
+export const HEADER_PROBE_MAX_BYTES = 8 * 1024 * 1024
+
 export const JsonlCompressionSchema: z<JsonlCompression> = z.union([
   z.const('zstd'),
   z.const('none'),
@@ -1336,6 +1339,11 @@ class JsonlSessionPersistence extends SessionPersistence {
       signal?.throwIfAborted()
       let content = Buffer.alloc(0)
       const chunk = Buffer.alloc(8192)
+      // Audit S4/R8: a header frame is one JSON line, so a few MB is generous.
+      // Without a cap, a huge or hostile first frame made this loop buffer the
+      // whole frame range and re-scan the entire prefix per 8 KiB chunk (O(n²),
+      // unbounded memory) on every stat/list/open.
+      let scannedBytes = 0
       for (;;) {
         signal?.throwIfAborted()
         const { bytesRead } = await handle.read(chunk, 0, chunk.length, null)
@@ -1343,6 +1351,10 @@ class JsonlSessionPersistence extends SessionPersistence {
         if (bytesRead === 0) return undefined
         signal?.throwIfAborted()
         content = Buffer.concat([content, chunk.subarray(0, bytesRead)])
+        scannedBytes += bytesRead
+        if (scannedBytes > HEADER_PROBE_MAX_BYTES) {
+          throw new Error('corrupt Zstandard session log: first frame exceeds the header probe budget')
+        }
         signal?.throwIfAborted()
         const first = scanZstdFrames(content, 1).frames[0]
         signal?.throwIfAborted()

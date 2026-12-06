@@ -73,15 +73,15 @@ describe('official browser-brand plugin', () => {
 
   it('draws the mark and the word apart, so no surface carries two Xs', () => {
     // jsdom has no 2D context, so each seat renders its still artwork: the
-    // same geometry the canvas takes over. The sidebar word is the readable
-    // product name — a person reads "Xlaunch" where the product names
-    // itself — so it carries no drawing at all, and the X appears only once.
+    // same geometry the canvas takes over. The sidebar word is the same live
+    // word the hero carries — "agent"/"launch"/"work" cycling in the mark's
+    // grid — so the X appears only once per surface.
     const name = render(<OfficialBrandName />)
-    expect(name.container.querySelector('svg')).toBeNull()
-    expect(name.container.textContent).toBe('Xlaunch')
+    const nameSvg = () => name.container.querySelector('svg')
+    expect(nameSvg()?.getAttribute('height')).toBe('24')
     // The word ink, #e4ece8 on a dark surface; jsdom keeps the light-dark form.
-    expect(name.container.firstElementChild?.getAttribute('style'))
-      .toContain('light-dark(rgb(10, 15, 12), rgb(228, 236, 232))')
+    expect(nameSvg()?.getAttribute('fill') ?? name.container.firstElementChild?.getAttribute('style'))
+      .toContain('light-dark')
     name.unmount()
 
     // jsdom has no 2D context, so the mark renders its still artwork: the

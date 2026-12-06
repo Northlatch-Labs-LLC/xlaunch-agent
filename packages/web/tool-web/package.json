@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/tool-web",
   "description": "Model-facing web tools (web_search, web_fetch) over the Xlaunch web capability seam (ctx.web)",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -25,14 +25,15 @@
     "lib/index.js",
     "lib/types/**/*.d.ts"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "peerDependencies": {
     "@xlaunch/cordis": "workspace:^",
     "@xlaunch/llm": "workspace:^",
     "@xlaunch/system-prompt": "workspace:^",
     "@xlaunch/tools": "workspace:^",
-    "@xlaunch/web": "workspace:^"
+    "@xlaunch/web": "workspace:^",
+    "@xlaunch/web-trust": "workspace:^"
   },
   "dependencies": {
     "@xlaunch/util-values": "workspace:^",
@@ -53,6 +54,7 @@
     "@xlaunch/web": "workspace:^",
     "@xlaunch/web-fetch-http": "workspace:^",
     "@xlaunch/web-search-exa": "workspace:^",
+    "@xlaunch/web-trust": "workspace:^",
     "@types/turndown": "^5.0.6"
   }
 }

@@ -21,14 +21,16 @@ export async function runTask(task: LoadedTask, driver: Driver): Promise<TaskRes
   const workspace = await createWorkspace(task.fixturesDir)
   try {
     const run = await driver.run(task.manifest, workspace)
+    const usage = run.usage === undefined ? {} : { usage: run.usage }
     if (!run.ok) {
-      return { id: task.manifest.id, category: task.manifest.category, passed: false, executed: false, error: run.error ?? 'driver failed' }
+      return { id: task.manifest.id, category: task.manifest.category, passed: false, executed: false, error: run.error ?? 'driver failed', ...usage }
     }
     const results = evaluateChecks(workspace, task.manifest.checks)
     const error = summarizeFailures(results)
-    return error === undefined
+    const outcome = error === undefined
       ? { id: task.manifest.id, category: task.manifest.category, passed: true, executed: true }
       : { id: task.manifest.id, category: task.manifest.category, passed: false, executed: true, error }
+    return { ...outcome, ...usage }
   } finally {
     await removeWorkspace(workspace)
   }

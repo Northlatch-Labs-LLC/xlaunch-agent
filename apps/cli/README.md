@@ -7,7 +7,7 @@ npm install -g @xlaunch/cli
 xlaunch web
 ```
 
-`xlaunch web` starts the Web UI at `http://127.0.0.1:3080` and opens it in your browser. On first run it asks for your Xlaunch Gateway address and key. Xlaunch needs Node.js 22.19 or newer. It is a product of Northlatch Labs LLC, released under the MIT licence.
+`xlaunch web` starts the Web UI at `http://127.0.0.1:3080` and opens it in your browser. On first run it asks for your Xlaunch Gateway address and key. Xlaunch needs Node.js 22.19 or newer. It is a commercial product of Northlatch Labs LLC; see [LICENSE](../../LICENSE).
 
 ## For developers
 

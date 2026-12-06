@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/base",
   "description": "The shared xlaunch core as a profile bundle: the first patch layer of base-backed profiles, inserting core rows over the empty profile root",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -27,7 +27,7 @@
     "cordis.patch.yml",
     "lib/types/**/*.d.ts"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "xlaunch": {
     "bundle": {
@@ -43,6 +43,7 @@
     "@xlaunch/attachment-local": "workspace:^",
     "@xlaunch/bash-sandbox": "workspace:^",
     "@xlaunch/command-compact": "workspace:^",
+    "@xlaunch/command-cost": "workspace:^",
     "@xlaunch/command-goal": "workspace:^",
     "@xlaunch/commands": "workspace:^",
     "@xlaunch/compaction-basic": "workspace:^",
@@ -60,6 +61,7 @@
     "@xlaunch/llm-gateway": "workspace:^",
     "@xlaunch/llm-retry": "workspace:^",
     "@xlaunch/mcp-servers": "workspace:^",
+    "@xlaunch/memory": "workspace:^",
     "@xlaunch/permission-presets": "workspace:^",
     "@xlaunch/plan-mode": "workspace:^",
     "@xlaunch/pwsh-sandbox": "workspace:^",
@@ -79,6 +81,7 @@
     "@xlaunch/skill": "workspace:^",
     "@xlaunch/skill-badge": "workspace:^",
     "@xlaunch/skill-filesystem": "workspace:^",
+    "@xlaunch/spend-guard": "workspace:^",
     "@xlaunch/spill-local": "workspace:^",
     "@xlaunch/spill-policy": "workspace:^",
     "@xlaunch/storage": "workspace:^",
@@ -96,8 +99,10 @@
     "@xlaunch/tool-fs-search": "workspace:^",
     "@xlaunch/tool-goal": "workspace:^",
     "@xlaunch/tool-jobs": "workspace:^",
+    "@xlaunch/tool-memory": "workspace:^",
     "@xlaunch/tool-pwsh": "workspace:^",
     "@xlaunch/tool-ralph": "workspace:^",
+    "@xlaunch/tool-repo-map": "workspace:^",
     "@xlaunch/tool-skill": "workspace:^",
     "@xlaunch/tool-subagent": "workspace:^",
     "@xlaunch/tool-subagent-control": "workspace:^",
@@ -112,6 +117,7 @@
     "@xlaunch/web": "workspace:^",
     "@xlaunch/web-fetch-http": "workspace:^",
     "@xlaunch/web-search-exa": "workspace:^",
+    "@xlaunch/web-trust": "workspace:^",
     "@xlaunch/workflow-worker-thread": "workspace:^"
   },
   "peerDependencies": {

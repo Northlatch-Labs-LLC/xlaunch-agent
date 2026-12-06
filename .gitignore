@@ -40,3 +40,6 @@ worktrees/
 .typert-*/
 icon.iconset/
 scores/
+
+# local archive zips
+*.zip

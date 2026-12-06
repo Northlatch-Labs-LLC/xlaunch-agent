@@ -101,9 +101,11 @@ function renderText(
   const elapsed = previous === undefined ? 'unavailable' : formatDuration(now - previous)
   const baseline = step === 1 ? 'model-visible message' : 'step context'
   const browserText = renderBrowserTimeZoneContext(browserContext)
-  return `Time sampled while preparing turn ${turn}, step ${step}: ${formatTimestamp(now, formatter, timeZone)}\n`
-    + `${browserText}\n`
-    + `Elapsed since the preceding ${baseline}: ${elapsed}.`
+  // prefix-unstable: time-context IS the clock — it projects into the per-turn
+  // context tail, never the durable prefix, so no cached segment is invalidated.
+  return `Time sampled while preparing turn ${turn}, step ${step}: ${formatTimestamp(now, formatter, timeZone)}\n` // prefix-unstable: per-turn clock, tail projection
+    + `${browserText}\n` // prefix-unstable: per-turn clock, tail projection
+    + `Elapsed since the preceding ${baseline}: ${elapsed}.` // prefix-unstable: same clock
 }
 
 /** Reject refresh intervals that cannot represent an exact elapsed-millisecond threshold. */

@@ -1,0 +1,9 @@
+Accepted answer: "how do I stop my makefile recompiling everything?"
+
+You have a missing prerequisite, not a make bug. Touch the headers in
+dependency order, then run make -n to preview the plan. You must fix the
+generated-header rule; the wildcard expansion hides stale files. Do not
+delete the build tree to force a rebuild — fix the rule instead. Mark the
+generated files .PHONY only if they truly have no source.
+
+Edit: see the followup for the -include syntax that fixed it for the OP.

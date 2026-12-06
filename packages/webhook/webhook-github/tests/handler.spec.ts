@@ -256,3 +256,38 @@ describe('GitHub webhook HTTP handler', () => {
     expect(diagnostics).not.toContain('payload-secret')
   })
 })
+
+describe('GitHub webhook replay dedup (audit S2/M2)', () => {
+  it('answers 202 for a byte-identical captured request but dispatches ONCE', async () => {
+    const fake = fakeContext('fixture-secret')
+    const base = await serve(fake.ctx)
+    const body = JSON.stringify({ ping: true })
+    const first = await post(base, body, { delivery: 'captured-id' })
+    const replay = await post(base, body, { delivery: 'captured-id' })
+    expect(first.status).toBe(202)
+    expect(replay.status).toBe(202)
+    expect(fake.dispatch).toHaveBeenCalledTimes(1)
+  })
+
+  it('keys the cache on (source, deliveryId): distinct ids dispatch independently', async () => {
+    const fake = fakeContext('fixture-secret')
+    const base = await serve(fake.ctx)
+    const body = JSON.stringify({ ping: true })
+    await post(base, body, { delivery: 'id-a' })
+    await post(base, body, { delivery: 'id-b' })
+    expect(fake.dispatch).toHaveBeenCalledTimes(2)
+  })
+
+  it('an unverified forgery cannot poison the cache for a genuine delivery id', async () => {
+    const fake = fakeContext('fixture-secret')
+    const base = await serve(fake.ctx)
+    const body = JSON.stringify({ ping: true })
+    // Forgery with the real delivery id but a bad signature: refused, NOT cached.
+    const forged = await post(base, body, { delivery: 'real-id', signature: 'sha256=bad' })
+    expect(forged.status).toBe(401)
+    // The genuine delivery (same id, valid signature) still dispatches.
+    const genuine = await post(base, body, { delivery: 'real-id' })
+    expect(genuine.status).toBe(202)
+    expect(fake.dispatch).toHaveBeenCalledTimes(1)
+  })
+})

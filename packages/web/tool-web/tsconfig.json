@@ -29,6 +29,9 @@
     },
     {
       "path": "../web"
+    },
+    {
+      "path": "../../guard/web-trust"
     }
   ]
 }

@@ -14,6 +14,7 @@ import sessionReferencesRemote from '@xlaunch/session-reference/remote'
 import subagentsRemote from '@xlaunch/subagent/remote'
 import sessionRemote from '@xlaunch/api-session-controller/remote'
 import workspaceRemote from '@xlaunch/api-workspace-controller/remote'
+import arenaRemote from '@xlaunch/api-arena-controller/remote'
 import filesRemote from '@xlaunch/api-files-controller/remote'
 import capabilitiesRemote from '@xlaunch/api-capabilities-controller/remote'
 import mcpServersRemote from '@xlaunch/mcp-servers/remote'
@@ -36,6 +37,7 @@ export type {} from '@xlaunch/api-session-controller/remote'
 export type * from '@xlaunch/api-session-controller/types'
 export type {} from '@xlaunch/api-workspace-controller/remote'
 export type * from '@xlaunch/api-workspace-controller/types'
+export type {} from '@xlaunch/api-arena-controller/remote'
 export type {} from '@xlaunch/api-files-controller/remote'
 export type {} from '@xlaunch/api-capabilities-controller/remote'
 export type {} from '@xlaunch/api-capabilities-controller/types'
@@ -157,7 +159,7 @@ export async function apply(ctx: Context): Promise<() => Promise<void>> {
     for (const contribution of [
       agentPresetsRemote, commandsRemote, settingsControllerRemote, goalsRemote, llmRemote, dynamicRemote,
       pluginInventoryRemote, messageFeedbackRemote, fileUploadsRemote, sessionReferencesRemote,
-      subagentsRemote, sessionRemote, workspaceRemote, filesRemote, capabilitiesRemote, mcpServersRemote,
+      subagentsRemote, sessionRemote, workspaceRemote, arenaRemote, filesRemote, capabilitiesRemote, mcpServersRemote,
     ]) {
       disposers.push(await ctx.remote.$mount(contribution))
     }

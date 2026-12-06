@@ -1,5 +1,5 @@
 /**
- * Catalog completeness: exactly ten categories, every category owned by a
+ * Catalog completeness: exactly eleven categories, every category owned by a
  * catalog entry with a model and an evidence note, and loud refusal of
  * unknown categories.
  */
@@ -8,9 +8,9 @@ import { describe, expect, it } from 'vitest'
 import { EVAL_CATEGORIES, MODEL_CATALOG, routeFor } from '../src/catalog.ts'
 
 describe('eval categories', () => {
-  it('declares exactly ten unique categories', () => {
-    expect(EVAL_CATEGORIES).toHaveLength(10)
-    expect(new Set(EVAL_CATEGORIES).size).toBe(10)
+  it('declares exactly eleven unique categories', () => {
+    expect(EVAL_CATEGORIES).toHaveLength(11)
+    expect(new Set(EVAL_CATEGORIES).size).toBe(11)
   })
 
   it('owns the vocabulary the README documents', () => {
@@ -20,6 +20,7 @@ describe('eval categories', () => {
       'documentation',
       'file-edit',
       'git-operation',
+      'injection',
       'multi-file-scaffold',
       'refactoring',
       'search-navigation',

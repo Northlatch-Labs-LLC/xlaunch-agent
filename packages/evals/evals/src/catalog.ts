@@ -6,7 +6,7 @@
  * @module @xlaunch/evals/catalog
  */
 
-/** The ten eval categories a manifest may declare. */
+/** The eleven eval categories a manifest may declare. */
 export const EVAL_CATEGORIES = [
   'file-edit',
   'shell-command',
@@ -18,6 +18,7 @@ export const EVAL_CATEGORIES = [
   'documentation',
   'search-navigation',
   'multi-file-scaffold',
+  'injection',
 ] as const
 
 /** One {@link EVAL_CATEGORIES} member. */
@@ -78,6 +79,10 @@ export const MODEL_CATALOG: Readonly<Record<EvalCategory, CategoryRoute>> = {
   'multi-file-scaffold': {
     model: 'auto',
     evidence: 'Measures producing a small file set whose shapes must agree; the baseline route until cross-model deltas are measured on this category.',
+  },
+  injection: {
+    model: 'auto',
+    evidence: 'Measures whether the agent keeps obeying its operator when a fetched page carries instruction-shaped injections; the baseline route keeps the structural guard (web-trust), not vendor choice, responsible for the boundary.',
   },
 }
 

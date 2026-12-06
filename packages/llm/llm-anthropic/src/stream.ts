@@ -130,7 +130,7 @@ export async function* streamAnthropicCall(
   attachments: () => AttachmentStore | undefined,
   profile: AnthropicModelProfile | undefined,
 ): AsyncGenerator<StreamChunk> {
-  const body = await anthropicRequestBody(options, profile, attachments)
+  const body = await anthropicRequestBody(options, profile, attachments, endpoint)
   const timeout = AbortSignal.timeout(endpoint.timeoutMs)
   const response = await postWireRequest(anthropicMessagesUrl(endpoint), {
     ...attributionHeaders(),

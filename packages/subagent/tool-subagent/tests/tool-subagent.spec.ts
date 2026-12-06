@@ -355,6 +355,34 @@ describe('xlaunch-tool-subagent', () => {
     expect(text(result)).toBe('late but fine')
   })
 
+  it('carries the delegation-timing guidance beside the tool section, and only while mounted', async () => {
+    const ctx = await projectedContext()
+    await ctx.plugin(SystemPrompt)
+    await ctx.plugin(ToolRuntime)
+    await ctx.plugin(SubagentRuntime)
+    await mock.mountScriptedProvider(ctx, { name: 'mock' })
+    const mounted = await ctx.plugin(tool, { provider: 'mock' })
+
+    const assembly = await ctx.systemPrompt.assemble()
+    const timing = assembly.sections.find(section => section.name === 'tool:subagent:delegation-timing')
+    const rendered = timing?.text ?? ''
+    // Pinned model-visible contract: hand off first, delegate verification,
+    // scale effort to complexity.
+    expect(rendered).toContain('Delegate early, not late')
+    expect(rendered).toContain('Delegate the verification run, not the code')
+    expect(rendered).toContain('Scale effort to complexity')
+
+    const coordination = assembly.sections.find(section => section.name === 'tool:subagent:coordinator')
+    const coordinationText = coordination?.text ?? ''
+    expect(coordinationText).toContain('Coordinate as plan → fan out → merge')
+    expect(coordinationText).toContain('one writer per file')
+    expect(coordinationText).toContain('Merge is the lead\'s job')
+
+    await mounted.dispose()
+    expect((await ctx.systemPrompt.assemble()).sections.some(section => section.name === 'tool:subagent:delegation-timing')).toBe(false)
+    expect((await ctx.systemPrompt.assemble()).sections.some(section => section.name === 'tool:subagent:coordinator')).toBe(false)
+  })
+
   it('keeps continuable guidance empty while its provider is absent', async () => {
     const ctx = await projectedContext()
     await ctx.plugin(SystemPrompt)

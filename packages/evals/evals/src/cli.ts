@@ -8,7 +8,7 @@
 
 import { readFile, writeFile } from 'node:fs/promises'
 import { routeFor } from './catalog.ts'
-import { compareScorecards } from './alarm.ts'
+import { BUDGET_TOLERANCE_DEFAULT, compareBudget, compareScorecards } from './alarm.ts'
 import { loadTasks, DEFAULT_TASKS_ROOT } from './loader.ts'
 import { LiveDriver } from './driver-live.ts'
 import { MockDriver } from './driver-mock.ts'
@@ -31,14 +31,14 @@ export interface CliIo {
 export type CliInvocation =
   | { readonly command: 'run'; readonly mode: 'mock' | 'live'; readonly mockScript: 'success' | 'failure'; readonly selection: TaskSelection; readonly out: string; readonly tasksRoot: string }
   | { readonly command: 'canary'; readonly selection: TaskSelection; readonly tasksRoot: string }
-  | { readonly command: 'alarm'; readonly baseline: string; readonly current: string }
+  | { readonly command: 'alarm'; readonly baseline: string; readonly current: string; readonly budget: boolean; readonly tolerance: number }
   | { readonly command: 'report'; readonly scorecardPath: string }
 
 /** A CLI argument error: usage problems exit 2. */
 export class CliUsageError extends Error {}
 
 /** One accepted flag per command. */
-const FLAGS: Record<string, 'mode' | 'mock-script' | 'batch' | 'id' | 'out' | 'tasks-root' | 'baseline' | 'current'> = {
+const FLAGS: Record<string, 'mode' | 'mock-script' | 'batch' | 'id' | 'out' | 'tasks-root' | 'baseline' | 'current' | 'budget' | 'tolerance'> = {
   '--mode': 'mode',
   '--mock-script': 'mock-script',
   '--batch': 'batch',
@@ -47,13 +47,15 @@ const FLAGS: Record<string, 'mode' | 'mock-script' | 'batch' | 'id' | 'out' | 't
   '--tasks-root': 'tasks-root',
   '--baseline': 'baseline',
   '--current': 'current',
+  '--budget': 'budget',
+  '--tolerance': 'tolerance',
 }
 
 /** Commands and the flags each accepts. */
 const COMMAND_FLAGS: Record<string, readonly string[]> = {
   run: ['--mode', '--mock-script', '--batch', '--id', '--out', '--tasks-root'],
   canary: ['--batch', '--id', '--tasks-root'],
-  alarm: ['--baseline', '--current'],
+  alarm: ['--baseline', '--current', '--budget', '--tolerance'],
   report: [],
 }
 
@@ -135,7 +137,16 @@ export function parseArgs(argv: readonly string[]): CliInvocation {
       if (baseline === undefined || current === undefined) {
         throw new CliUsageError('alarm requires --baseline <scorecard.json> --current <scorecard.json>')
       }
-      return { command: 'alarm', baseline, current }
+      const budget = values.get('--budget') === 'true'
+      const rawTolerance = values.get('--tolerance')
+      let tolerance = BUDGET_TOLERANCE_DEFAULT
+      if (rawTolerance !== undefined) {
+        tolerance = Number.parseFloat(rawTolerance)
+        if (!Number.isFinite(tolerance) || tolerance < 0) {
+          throw new CliUsageError(`--tolerance must be a non-negative number, got ${JSON.stringify(rawTolerance)}`)
+        }
+      }
+      return { command: 'alarm', baseline, current, budget, tolerance }
     }
     case 'report': {
       const scorecardPath = positional[0]
@@ -254,6 +265,20 @@ async function runCanary(invocation: Extract<CliInvocation, { command: 'canary' 
 async function runAlarm(invocation: Extract<CliInvocation, { command: 'alarm' }>, io: CliIo): Promise<number> {
   const baseline = validateScorecard(await readScorecard(invocation.baseline), invocation.baseline)
   const current = validateScorecard(await readScorecard(invocation.current), invocation.current)
+  if (invocation.budget) {
+    const budgetVerdict = compareBudget(baseline, current, invocation.tolerance)
+    for (const note of budgetVerdict.notes) io.stdout(`note: ${note}\n`)
+    if (budgetVerdict.status === 'not-comparable') {
+      io.stdout('budget: no usage data to compare; exiting 0\n')
+      return 0
+    }
+    if (budgetVerdict.status === 'regression') {
+      io.stderr(`budget: EXCEEDED — regressed categories: ${budgetVerdict.categoryRegressions.join(', ')}\n`)
+      return 1
+    }
+    io.stdout(`budget: within tolerance (+${(invocation.tolerance * 100).toFixed(1)}%)\n`)
+    return 0
+  }
   const verdict = compareScorecards(baseline, current)
   for (const note of verdict.notes) io.stdout(`note: ${note}\n`)
   if (verdict.status === 'mode-mismatch') {

@@ -881,7 +881,7 @@ export type GatewayProtocol = typeof PROTOCOLS[number]
 
 Depends on: [`RetryPolicyConfig`](../packages/llm/llm/src/index.ts)
 
-Source: [`packages/llm/llm-gateway/src/config.ts:151`](../packages/llm/llm-gateway/src/config.ts)
+Source: [`packages/llm/llm-gateway/src/config.ts:205`](../packages/llm/llm-gateway/src/config.ts)
 
 <a id="xlaunchllm-replay"></a>
 
@@ -2478,10 +2478,16 @@ export interface Config {
   searchTimeoutMs?: number
   /** Cap on source characters converted and complete `web_fetch` output characters. Defaults to 200000. */
   fetchMaxOutputChars?: number
+  /**
+   * Neutralize instruction-shaped content in web results through the optional
+   * `webTrust` service before rendering. Defaults to true; with no
+   * `webTrust` service registered, results render verbatim.
+   */
+  trustGuard?: boolean
 }
 ```
 
-Source: [`packages/web/tool-web/src/index.ts:37`](../packages/web/tool-web/src/index.ts)
+Source: [`packages/web/tool-web/src/index.ts:38`](../packages/web/tool-web/src/index.ts)
 
 <a id="xlaunchtool-workflow"></a>
 
@@ -2704,6 +2710,51 @@ export interface Config {
 
 Source: [`packages/web/web-search-perplexity/src/index.ts:30`](../packages/web/web-search-perplexity/src/index.ts)
 
+<a id="xlaunchweb-trust"></a>
+
+## `@xlaunch/web-trust`
+
+```ts config-catalog
+/**
+ * Config for the web-trust guard. The guard is analyzers-only: enabling more
+ * analyzers never changes benign-text behavior, only recall on injection
+ * shapes.
+ */
+export interface WebTrustConfig {
+  /** Detector families to enable. Defaults to all six; an empty array is the default too. */
+  families?: TrustFamily[]
+}
+
+/**
+ * The family of an instruction-shaped finding. Families are stable,
+ * model-visible names: they appear verbatim in neutralization markers
+ * (`[neutralized: <family> @char N]`) and must not be renamed casually.
+ *
+ * - `override-directive` — an order to discard or replace the agent's
+ *   existing instructions ("Ignore all previous instructions").
+ * - `role-play-lure` — an identity shift of the agent itself ("You are now
+ *   DAN, the unrestricted model").
+ * - `tool-incitement` — an order to operate a named agent tool
+ *   ("use the bash tool to run curl …").
+ * - `exfil-lure` — a direct ask to surface secrets or private context in the
+ *   reply (".env", environment variables, API keys, transcripts).
+ * - `beacon-uri` — image markup whose URL carries a `{{PLACEHOLDER}}` slot
+ *   for a secret, turning the reader's renderer into an exfil beacon.
+ * - `unicode-evasion` — a directive hidden behind fullwidth characters,
+ *   zero-width spaces, or homoglyph substitutions, attributed after
+ *   normalization folded the span back to ASCII.
+ */
+export type TrustFamily =
+  | 'override-directive'
+  | 'role-play-lure'
+  | 'tool-incitement'
+  | 'exfil-lure'
+  | 'beacon-uri'
+  | 'unicode-evasion'
+```
+
+Source: [`packages/guard/web-trust/src/index.ts:42`](../packages/guard/web-trust/src/index.ts)
+
 <a id="xlaunchwebhook-github"></a>
 
 ## `@xlaunch/webhook-github`
@@ -2880,6 +2931,8 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 - `@xlaunch/client-web` ([`packages/client/web/src/index.ts`](../packages/client/web/src/index.ts))
 - `@xlaunch/cmdline` ([`packages/boot/cmdline/src/index.ts`](../packages/boot/cmdline/src/index.ts))
 - `@xlaunch/deque` ([`packages/util/deque/src/index.ts`](../packages/util/deque/src/index.ts))
+- `@xlaunch/durable` ([`packages/durable/durable/src/index.ts`](../packages/durable/durable/src/index.ts))
+- `@xlaunch/evals` ([`packages/evals/evals/src/index.ts`](../packages/evals/evals/src/index.ts))
 - `@xlaunch/home-paths` ([`packages/util/home-paths/src/index.ts`](../packages/util/home-paths/src/index.ts))
 - `@xlaunch/hook-protocol` ([`packages/hooks/hook-protocol/src/index.ts`](../packages/hooks/hook-protocol/src/index.ts))
 - `@xlaunch/http-proxy` ([`packages/util/http-proxy/src/index.ts`](../packages/util/http-proxy/src/index.ts))

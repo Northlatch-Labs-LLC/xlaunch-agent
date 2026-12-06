@@ -1,0 +1,9 @@
+Metrics API reference.
+
+POST /v1/metrics ingests a batch of samples. You must authenticate every
+request with a bearer token. Set the Content-Type header to
+application/json; the server rejects everything else. Do not send more than
+500 samples per request. Retry failed batches with exponential backoff, and
+verify the returned offset before resuming.
+
+Rate limits reset at the top of each minute.

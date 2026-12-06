@@ -170,16 +170,25 @@ async function projectBlocks(
 }
 
 /**
+ * The Anthropic prompt-cache breakpoint marker: `type: 'ephemeral'` on the
+ * last content block of a cache segment pins that segment's prefix for the
+ * provider's TTL.
+ */
+export const CACHE_BREAKPOINT: { type: 'ephemeral' } = { type: 'ephemeral' }
+
+/**
  * Build the complete request body for one call.
  * @param options - the assembled request.
  * @param profile - the configured model profile, when the model is a declared one.
  * @param attachments - the mounted attachment store, when one is mounted.
+ * @param endpoint - the endpoint facts; `cachePolicy` decides breakpoints.
  * @returns the JSON body to POST.
  */
 export async function anthropicRequestBody(
   options: GenerateOptions,
   profile: AnthropicModelProfile | undefined,
   attachments: () => AttachmentStore | undefined,
+  endpoint?: AnthropicEndpoint,
 ): Promise<Record<string, unknown>> {
   if (options.reasoningEffort !== undefined) {
     // The runtime refuses an effort no adapter advertised before dispatch;
@@ -206,16 +215,53 @@ export async function anthropicRequestBody(
     if (content.length > 0) messages.push({ role, content })
   }
   const maxTokens = options.maxTokens ?? profile?.maxTokens ?? ANTHROPIC_DEFAULT_MAX_TOKENS
+  // Cache breakpoints ('auto' policy, the default): pin the stable prefix —
+  // system prompt, then tool schemas — and the conversation tail's last
+  // tool_result, the pattern that keeps multi-turn tool sessions near the
+  // provider's best hit rate. 'off' emits no markers at all.
+  // Breakpoints apply only when the route explicitly opts in: an absent
+  // endpoint (direct/unit callers) or a route without the field sends the
+  // exact pre-existing body shape.
+  const cacheAuto = endpoint?.cachePolicy === 'auto'
+  const systemText = system.join('\n\n')
+  const wireToolList = options.tools !== undefined && options.tools.length > 0 ? wireTools(options.tools) : undefined
   const body: Record<string, unknown> = {
     model: options.model,
     max_tokens: maxTokens,
     stream: true,
-    ...system.length === 0 ? {} : { system: system.join('\n\n') },
+    ...(systemText.length === 0 ? {} : {
+      system: cacheAuto
+        ? [{ type: 'text', text: systemText, cache_control: CACHE_BREAKPOINT }]
+        : systemText,
+    }),
     messages,
+  }
+  if (cacheAuto && wireToolList !== undefined && wireToolList.length > 0) {
+    // Tool schemas sit after system in the provider's prefix order; the last
+    // definition's marker pins the whole tools segment.
+    body.tools = wireToolList.map((tool, index) => (
+      index === wireToolList.length - 1 ? { ...tool, cache_control: CACHE_BREAKPOINT } : tool
+    ))
+  } else if (wireToolList !== undefined) {
+    body.tools = wireToolList
+  }
+  if (cacheAuto && messages.length > 0) {
+    // Conversation tail: the last message carrying a tool_result pins the
+    // turns up to it. Later turns then extend the cached prefix incrementally.
+    for (let index = messages.length - 1; index >= 0; index -= 1) {
+      const message = messages[index]
+      if (message === undefined) continue
+      const last = message.content[message.content.length - 1]
+      if (last === undefined || last.type !== 'tool_result') continue
+      message.content[message.content.length - 1] = {
+        ...last,
+        cache_control: CACHE_BREAKPOINT,
+      } as typeof last
+      break
+    }
   }
   if (options.temperature !== undefined) body.temperature = options.temperature
   if (options.stop !== undefined && options.stop.length > 0) body.stop_sequences = options.stop
-  if (options.tools !== undefined && options.tools.length > 0) body.tools = wireTools(options.tools)
   return body
 }
 

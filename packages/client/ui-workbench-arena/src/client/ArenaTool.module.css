@@ -1,0 +1,262 @@
+/* The Arena tool: tokens only, no literal colors (docs/web-styling.md). */
+
+.root {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+  min-height: 0;
+  height: 100%;
+  box-sizing: border-box;
+  overflow: hidden;
+  padding: 16px;
+  color: var(--xl-alias-label-primary);
+}
+
+.intro {
+  margin: 0;
+  color: var(--xl-alias-label-secondary);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.phase {
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.state {
+  color: var(--xl-alias-label-secondary);
+  font-size: 12px;
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 10px;
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 10px;
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 10px;
+  background: var(--xl-alias-surface-l1);
+}
+
+.card[data-eliminated] {
+  opacity: 0.55;
+}
+
+.cardHeader {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cardTitle {
+  margin: 0;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.pending,
+.eliminatedTag {
+  font-size: 10px;
+  padding: 1px 6px;
+  border-radius: 999px;
+  corner-shape: round;
+}
+
+.pending {
+  color: var(--xl-alias-label-primary-inverted);
+  background: var(--xl-alias-label-primary);
+}
+
+.eliminatedTag {
+  color: var(--xl-alias-label-secondary);
+  border: 0.5px solid var(--xl-alias-border-l2);
+}
+
+.eliminate {
+  margin-left: auto;
+  border: none;
+  background: transparent;
+  color: var(--xl-alias-label-secondary);
+  font-size: 11px;
+  cursor: pointer;
+  padding: 2px 4px;
+}
+
+.eliminate:hover {
+  color: var(--xl-alias-label-primary);
+  text-decoration: underline;
+}
+
+.submission {
+  margin: 0;
+  font-size: 11px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  max-height: 140px;
+  overflow-y: auto;
+  color: var(--xl-alias-label-secondary);
+}
+
+.judge {
+  align-self: flex-start;
+  border: none;
+  border-radius: 8px;
+  padding: 5px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  color: var(--xl-alias-label-primary-inverted);
+  background: var(--xl-alias-label-primary);
+}
+
+.briefLabel {
+  font-size: 12px;
+  color: var(--xl-alias-label-secondary);
+}
+
+.briefInput,
+.record {
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 8px;
+  padding: 8px;
+  font-family: inherit;
+  font-size: 13px;
+  background: var(--xl-alias-surface-l1);
+  color: var(--xl-alias-label-primary);
+}
+
+.briefInput {
+  min-height: 72px;
+  resize: vertical;
+}
+
+.record {
+  min-height: 120px;
+  font-family: var(--ds-font-family-code, monospace);
+  font-size: 11px;
+  white-space: pre;
+}
+
+.start {
+  align-self: flex-start;
+  border: none;
+  border-radius: 8px;
+  padding: 6px 14px;
+  font-size: 13px;
+  cursor: pointer;
+  color: var(--xl-alias-label-primary-inverted);
+  background: var(--xl-alias-label-primary);
+}
+
+.start:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+.error {
+  margin: 0;
+  color: var(--xl-alias-danger, #b3261e);
+  font-size: 12px;
+}
+
+.stop {
+  margin-left: auto;
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 8px;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--xl-alias-label-secondary);
+}
+
+.stop:hover {
+  color: var(--xl-alias-label-primary);
+  border-color: var(--xl-alias-label-secondary);
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  border: none;
+  padding: 0;
+  margin: 0;
+}
+
+.chipsLabel {
+  font-size: 12px;
+  color: var(--xl-alias-label-secondary);
+  padding: 0;
+  margin-bottom: 4px;
+}
+
+.chip {
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 999px;
+  corner-shape: round;
+  padding: 3px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--xl-alias-label-secondary);
+}
+
+.chip[data-selected] {
+  color: var(--xl-alias-label-primary-inverted);
+  background: var(--xl-alias-label-primary);
+  border-color: var(--xl-alias-label-primary);
+}
+
+.recordBlock {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.recordLabel {
+  font-size: 12px;
+  color: var(--xl-alias-label-secondary);
+}
+
+.recordCopy {
+  align-self: flex-start;
+  border: 0.5px solid var(--xl-alias-border-l2);
+  border-radius: 8px;
+  padding: 4px 10px;
+  font-size: 12px;
+  cursor: pointer;
+  background: transparent;
+  color: var(--xl-alias-label-primary);
+}
+
+.stats {
+  margin: 0;
+  font-size: 10px;
+  color: var(--xl-alias-label-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.judgeLocked {
+  margin: 0;
+  font-size: 10px;
+  color: var(--xl-alias-label-secondary);
+  font-style: italic;
+}

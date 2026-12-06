@@ -1,0 +1,40 @@
+{
+  "name": "@xlaunch/command-cost",
+  "description": "The /cost chat command: this session's cumulative token and cache accounting from the shared token-meter projections",
+  "version": "0.3.0-beta.4",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Northlatch-Labs-LLC/xlaunch-agent.git",
+    "directory": "packages/llm/command-cost"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "UNLICENSED",
+  "author": "Northlatch Labs LLC",
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/session-projection": "workspace:^",
+    "@xlaunch/token-meter": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/session-projection": "workspace:^",
+    "@xlaunch/token-meter": "workspace:^"
+  }
+}

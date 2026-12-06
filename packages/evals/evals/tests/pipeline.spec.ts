@@ -232,10 +232,10 @@ describe('CLI commands', () => {
     ], 'mock', 'all', '2026-10-12T01:00:00.000Z')))
     await writeFile(live, JSON.stringify({ ...JSON.parse(await readFile(baseline, 'utf8')) as object, mode: 'live' }))
     const { io, stderr } = captureIo()
-    expect(await execute({ command: 'alarm', baseline, current }, io)).toBe(1)
+    expect(await execute({ command: 'alarm', baseline, current, budget: false, tolerance: 0.1 }, io)).toBe(1)
     expect(stderr()).toContain('REGRESSION')
     const { io: io2, stdout: stdout2 } = captureIo()
-    expect(await execute({ command: 'alarm', baseline, current: live }, io2)).toBe(0)
+    expect(await execute({ command: 'alarm', baseline, current: live, budget: false, tolerance: 0.1 }, io2)).toBe(0)
     expect(stdout2()).toContain('modes differ')
   })
 

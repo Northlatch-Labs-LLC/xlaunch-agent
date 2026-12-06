@@ -27,11 +27,18 @@ function nameOf(tarball) {
 }
 
 const dependencies = {}
+const optionalDependencies = {}
 for (const directory of families) {
   if (!existsSync(directory)) throw new Error(`${directory} is missing; run release:pack for every family and pack the Landlock entry first`)
   for (const file of readdirSync(directory).filter(name => name.endsWith('.tgz')).sort()) {
     const tarball = join(directory, file)
-    dependencies[nameOf(tarball)] = pathToFileURL(tarball).href
+    const name = nameOf(tarball)
+    // Landlock's platform packages carry os/cpu guards; as direct deps a
+    // mismatch is a hard EBADPLATFORM error on every other platform, so they
+    // ride as optionalDependencies — npm then skips them where the guard says
+    // so, exactly like a normal registry install of the entry package.
+    if (/-linux-(arm64|x64)$/u.test(name)) optionalDependencies[name] = pathToFileURL(tarball).href
+    else dependencies[name] = pathToFileURL(tarball).href
   }
 }
 if (!('@xlaunch/cli' in dependencies)) throw new Error('@xlaunch/cli is not among the packed tarballs')
@@ -49,6 +56,7 @@ writeFileSync(join(payload, 'package.json'), `${JSON.stringify({
   version: '0.0.0',
   private: true,
   dependencies,
+  optionalDependencies,
 }, null, 2)}\n`)
 
 // The same install release:verify-packed-install proves, for this machine's

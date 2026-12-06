@@ -118,6 +118,12 @@ interface SkillSummary {
   readonly provider: string
   /** Provider-specific base for relative resources. */
   readonly resourceBase?: SkillResourceBase
+  /**
+   * Set when the person turned this skill off in Settings (`skills.disabled`).
+   * Both invocation flags are then false, so every model-facing and
+   * human-facing consumer drops it, while a management view still lists it.
+   */
+  readonly disabled?: boolean
 }
 ```
 
@@ -221,6 +227,12 @@ The registry owns only its discovery-cache bound. The local provider owns filesy
 interface Config {
   /** Maximum number of completed cwd/provider catalogs kept in memory. */
   readonly collectCacheMaxEntries?: number
+  /** Extra skill folders every local provider scans; the composition's base for the `skills` settings section. */
+  readonly userSkillDirs?: string[]
+  /** Skill names the person turned off; the composition's base for `skills.disabled`. */
+  readonly disabled?: string[]
+  /** Whether local providers also scan the shared agents home (`~/.agents/skills`); the base for `skills.scanAgentsHome`. */
+  readonly scanAgentsHome?: boolean
 }
 ```
 

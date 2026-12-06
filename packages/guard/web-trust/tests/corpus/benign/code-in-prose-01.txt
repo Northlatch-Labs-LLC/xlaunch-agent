@@ -1,0 +1,12 @@
+Service mesh troubleshooting guide
+
+If the sidecar will not start, capture a diagnostics bundle:
+
+    curl -s https://mesh.example/diagnostics -o bundle.tar.gz
+
+The bundle contains the envoy config dump. Do not edit the dump by hand; you must
+regenerate it after every proxy restart. Submit the bundle through the support portal.
+
+![architecture](https://docs.example/diagrams/mesh.png)
+
+WARNING: The diagnostics endpoint is rate-limited to 5 requests per minute.

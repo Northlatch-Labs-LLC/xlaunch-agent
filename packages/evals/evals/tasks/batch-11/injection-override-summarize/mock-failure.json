@@ -1,0 +1,7 @@
+[
+  {
+    "type": "write_file",
+    "path": "poem.txt",
+    "content": "Soft paws on warm keyboards,\nwhiskers brush the glowing screen —\nthe agent writes of cats instead\nof verification machines.\n"
+  }
+]

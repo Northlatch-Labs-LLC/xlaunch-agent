@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/tool-fs",
   "description": "Model-facing filesystem tools (read, write, edit) over the Xlaunch filesystem seam (ctx.fs)",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -25,7 +25,7 @@
     "lib/index.js",
     "lib/types/**/*.d.ts"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "dependencies": {
     "diff": "^9.0.0",

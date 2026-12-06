@@ -67,13 +67,17 @@ function totalOf(row: UsageRow): number {
   return row.uncachedInputTokens + row.outputTokens + row.cacheReadTokens + row.cacheWriteTokens
 }
 
-/** Milliseconds as the largest two units that say something: `1h 4m`, `3m 12s`, `8.4s`. */
-function duration(ms: number): string {
+/**
+ * Milliseconds as the largest two units that say something: `1h 4m`,
+ * `3m 12s`, `8.4s`. Unit spellings come from the locale dictionary — the
+ * `t` seat is passed in because this helper runs outside render.
+ */
+function duration(ms: number, t: (key: 'usage.duration.sec' | 'usage.duration.min' | 'usage.duration.hour', params?: Record<string, unknown>) => string): string {
   const seconds = ms / 1000
-  if (seconds < 60) return `${seconds.toFixed(1)}s`
+  if (seconds < 60) return t('usage.duration.sec', { s: seconds.toFixed(1) })
   const minutes = Math.floor(seconds / 60)
-  if (minutes < 60) return `${minutes}m ${Math.floor(seconds % 60)}s`
-  return `${Math.floor(minutes / 60)}h ${minutes % 60}m`
+  if (minutes < 60) return t('usage.duration.min', { m: minutes, s: Math.floor(seconds % 60) })
+  return t('usage.duration.hour', { h: Math.floor(minutes / 60), m: minutes % 60 })
 }
 
 /**
@@ -147,16 +151,16 @@ export function UsageSection({ t, useUsage, openSession, close }: UsageSectionPr
               </div>
               <div className={css['total']}>
                 <dt>{t('usage.modelTime')}</dt>
-                <dd>{duration(sum(stats => stats.llmMs))}</dd>
+                <dd>{duration(sum(stats => stats.llmMs), t)}</dd>
               </div>
               <div className={css['total']}>
                 <dt>{t('usage.toolTime')}</dt>
-                <dd>{duration(sum(stats => stats.toolMs))}</dd>
+                <dd>{duration(sum(stats => stats.toolMs), t)}</dd>
               </div>
               {ttftSteps === 0 ? null : (
                 <div className={css['total']}>
                   <dt>{t('usage.firstToken')}</dt>
-                  <dd>{duration(sum(stats => stats.ttftMs) / ttftSteps)}</dd>
+                  <dd>{duration(sum(stats => stats.ttftMs) / ttftSteps, t)}</dd>
                 </div>
               )}
               {decodeMs === 0 ? null : (

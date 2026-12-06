@@ -1,0 +1,41 @@
+{
+  "name": "@xlaunch/memory",
+  "description": "Persistent workspace memory service: a byte-budgeted markdown memory directory with a MEMORY.md index, entries carrying source-session links",
+  "version": "0.3.0-beta.4",
+  "publishConfig": {
+    "access": "public"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/Northlatch-Labs-LLC/xlaunch-agent.git",
+    "directory": "packages/memory/memory"
+  },
+  "type": "module",
+  "main": "lib/index.js",
+  "types": "lib/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./lib/types/index.d.ts",
+      "default": "./lib/index.js"
+    },
+    "./src/*": "./src/*",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "lib/index.js",
+    "lib/types/**/*.d.ts"
+  ],
+  "license": "UNLICENSED",
+  "author": "Northlatch Labs LLC",
+  "dependencies": {
+    "@xlaunch/schemastery": "workspace:^"
+  },
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/session": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/session": "workspace:^"
+  }
+}

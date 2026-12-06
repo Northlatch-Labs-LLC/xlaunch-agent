@@ -121,6 +121,15 @@ export function AppFrame({
     const current = s.current
     return current === undefined ? undefined : s.byId[current]?.title
   })
+  // Any session running makes the app busy: the desktop shell reads the
+  // root's data-app-busy attribute at quit time to decide whether closing
+  // would interrupt live work (DocumentTitle owns the write).
+  const anyRunning = useSessions((s) => {
+    for (const id of s.ids) {
+      if (s.byId[id]?.running === true) return true
+    }
+    return false
+  })
   const frameRef = useRef<HTMLDivElement | null>(null)
   const [viewport, setViewport] = useState(() => window.innerWidth)
 
@@ -226,6 +235,7 @@ export function AppFrame({
     >
       <DocumentTitle
         productTitle={productTitle}
+        busy={anyRunning}
         {...documentTitle === undefined ? {} : { title: documentTitle }}
       />
       <div className={css.sidebarCol}>

@@ -140,14 +140,25 @@ export function createWindowsProcessInspector(
   return new WindowsProcessInspector(internals)
 }
 
+/**
+ * Wall-clock bound for one taskkill invocation. Teardown must never hang on a
+ * wedged helper: the kill is idempotent and its outcome deliberately
+ * unchecked, so a timeout kill is contained exactly like any other nonzero
+ * status. Mirrors `SYSTEMCTL_TIMEOUT_MS` (linux-scope.ts), this package's
+ * bound for one external binary invoked during teardown.
+ */
+export const TASKKILL_TIMEOUT_MS = 5_000
+
 /** Terminate one Windows process tree with taskkill, contained like POSIX group signalling. */
 function taskkillTree(pid: number, force: boolean): void {
   if (pid <= 0) return
   // Outcome deliberately unchecked: an already-absent tree, exit races, and a
-  // missing taskkill binary are as tolerable here as ESRCH is for POSIX.
+  // missing taskkill binary are as tolerable here as ESRCH is for POSIX —
+  // including a timeout kill at TASKKILL_TIMEOUT_MS.
   spawnSync('taskkill', ['/PID', String(pid), '/T', ...(force ? ['/F'] : [])], {
     stdio: 'ignore',
     windowsHide: true,
+    timeout: TASKKILL_TIMEOUT_MS,
   })
 }
 

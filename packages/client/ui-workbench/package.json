@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/client-ui-workbench",
   "description": "Workbench: the operator's right-hand panel, a toggled column of tools beside the conversation",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "type": "module",
   "main": "lib/index.js",
   "types": "lib/types/index.d.ts",
@@ -31,7 +31,7 @@
     "bundle": "tsdown",
     "watch": "tsdown --watch"
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "repository": {
     "type": "git",

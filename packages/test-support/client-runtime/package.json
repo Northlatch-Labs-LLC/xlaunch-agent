@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/client-test-runtime",
   "description": "jsdom slot test runtime: real Cordis Context + SlotRegistry + UI renderer with test-owned session/workspace doubles for feature specs",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -21,12 +21,12 @@
     "./src/*": "./src/*",
     "./package.json": "./package.json"
   },
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "dependencies": {
     "@testing-library/dom": "^10.4.1",
     "@testing-library/react": "^16.3.2",
-    "vitest": "^4.1.8"
+    "vitest": "^4.1.12"
   },
   "peerDependencies": {
     "@xlaunch/api-session-controller": "workspace:^",
@@ -40,14 +40,16 @@
     "@xlaunch/client-ui-session": "workspace:^",
     "@xlaunch/client-ui-settings": "workspace:^",
     "@xlaunch/client-ui-slots": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
     "@xlaunch/session": "workspace:^",
     "@xlaunch/subagent": "workspace:^",
     "@xlaunch/typert-protocol": "workspace:^",
-    "@xlaunch/cordis": "workspace:^",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },
   "devDependencies": {
+    "@types/react": "~18.3.1",
+    "@types/react-dom": "~18.3.0",
     "@xlaunch/api-session-controller": "workspace:^",
     "@xlaunch/api-workspace-controller": "workspace:^",
     "@xlaunch/attachment": "workspace:^",
@@ -59,12 +61,10 @@
     "@xlaunch/client-ui-session": "workspace:^",
     "@xlaunch/client-ui-settings": "workspace:^",
     "@xlaunch/client-ui-slots": "workspace:^",
+    "@xlaunch/cordis": "workspace:^",
     "@xlaunch/session": "workspace:^",
     "@xlaunch/subagent": "workspace:^",
     "@xlaunch/typert-protocol": "workspace:^",
-    "@types/react": "~18.3.1",
-    "@types/react-dom": "~18.3.0",
-    "@xlaunch/cordis": "workspace:^",
     "react": "^18.2.0",
     "react-dom": "^18.2.0"
   },

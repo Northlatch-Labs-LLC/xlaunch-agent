@@ -79,6 +79,17 @@ export function createGitHubWebhookHandler(
   ctx: Context,
   config: GitHubWebhookHandlerConfig,
 ): WebRoute['handler'] {
+  // Replay dedup (audit S2/M2), owned by the GITHUB ADAPTER on purpose: the
+  // webhook runtime deliberately keeps no dedupe machinery (its spec enforces
+  // "no delivery-id dedupe maps", and repeated dispatch is a documented
+  // runtime behavior). GitHub is the provider whose HMAC scheme carries no
+  // timestamp, so a captured, byte-identical request re-verifies forever —
+  // GitHub's own guidance is that receivers dedupe on the delivery id. The
+  // cache is bounded so a hostile sender rotating fake ids cannot grow
+  // memory; honest redeliveries beyond the window re-execute by design.
+  const seenDeliveries = new Set<string>()
+  const seenOrder: string[] = []
+  const SEEN_DELIVERY_CAPACITY = 4096
   return async (request, response) => {
     try {
       if (request.method !== 'POST') {
@@ -92,6 +103,14 @@ export function createGitHubWebhookHandler(
       const signature = requiredHeader(request, 'x-hub-signature-256')
       const deliveryId = requiredHeader(request, 'x-github-delivery')
       const eventName = requiredHeader(request, 'x-github-event')
+      // Replay gate: a (source, deliveryId) pair already dispatched in this
+      // handler's lifetime answers 202 without dispatching again — the same
+      // answer the first copy got, per GitHub's at-least-once semantics.
+      const dedupKey = `${config.source}:${deliveryId}`
+      if (seenDeliveries.has(dedupKey)) {
+        respond(response, 202)
+        return
+      }
       const credential = await ctx.credentials.resolve(config.secretEnv)
       if (credential === undefined || credential.value === '') {
         throw new WebhookHttpError(503, 'GitHub webhook secret is unavailable')
@@ -103,6 +122,14 @@ export function createGitHubWebhookHandler(
         // Octokit verification errors carry no response detail safe or useful to the sender.
       }
       if (!verified) throw new WebhookHttpError(401, 'invalid webhook signature')
+      // Remember only VERIFIED deliveries: an unverified forgery must not be
+      // able to evict or poison the cache for a genuine delivery id.
+      seenDeliveries.add(dedupKey)
+      seenOrder.push(dedupKey)
+      while (seenOrder.length > SEEN_DELIVERY_CAPACITY) {
+        const evicted = seenOrder.shift()
+        if (evicted !== undefined) seenDeliveries.delete(evicted)
+      }
       const payload = parsePayload(body)
       const delivery: VerifiedWebhookDelivery<'github'> = {
         kind: 'github',

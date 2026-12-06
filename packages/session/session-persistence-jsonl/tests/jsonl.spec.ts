@@ -1,7 +1,7 @@
 import { MessageId, createMessage } from '@xlaunch/llm'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { Context } from '@xlaunch/cordis'
-import { appendFile, mkdtemp, mkdir, rm, readFile, writeFile, readdir, stat, symlink } from 'node:fs/promises'
+import { appendFile, chmod, mkdtemp, mkdir, rm, readFile, writeFile, readdir, stat, symlink } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { dirname, join, relative, resolve } from 'node:path'
 import { scheduler } from 'node:timers/promises'
@@ -2578,5 +2578,55 @@ describe('JsonlSessionPersistence: edge cases', () => {
     }, surfaceOp: 'append' }] as unknown as SessionEvent[]
     await writeLog(ctx.sessionPersistence, m, events)
     expect((await readAll(ctx.sessionPersistence, m.id)).events).toEqual(events)
+  })
+})
+
+describe('live buffer bound (audit S4/R1) — isolated composition', () => {
+  let localRoot: string
+  let localCtx: Context
+  beforeEach(async () => {
+    localRoot = await mkdtemp(join(tmpdir(), 'xlaunch-jsonl-bound-'))
+    localCtx = new Context()
+    await localCtx.plugin(JsonlSessionPersistence, { root: localRoot, compression: 'none' })
+  })
+  afterEach(async () => {
+    await localCtx.fiber.dispose()
+    await rm(localRoot, { recursive: true, force: true })
+  })
+
+  it('live buffer is bounded: persistent drain failure drops oldest and reports the count (audit S4/R1)', { timeout: 20_000 }, async () => {
+    // Materialize through the documented append path, then wedge the fs by
+    // making the generation directory read-only: appends fail with EACCES
+    // until the test restores the mode.
+    const m = meta('bounded-buffer', '/work')
+    const handle = await localCtx.sessionPersistence.create(m) as JsonlSessionHandle
+    await handle.append(oneTurnLog())
+    const generationDir = sessionDir(localRoot, m.cwd, m.id)
+    await chmod(generationDir, 0o555)
+
+    const failures: unknown[] = []
+    const sample = oneTurnLog()[0]!
+    const total = 12_000 // > LIVE_BUFFER_MAX_EVENTS (10_000)
+    for (let i = 0; i < total; i++) {
+      handle.enqueueLive({ ...sample }, (error) => { failures.push(error) })
+    }
+    // The bound held: the in-RAM buffer never exceeded the cap.
+    expect(failures).toHaveLength(0)
+
+    // The first drain attempt fails within the 200ms batching window and
+    // reports through the enqueue's observer, naming the dropped count.
+    await scheduler.wait(300)
+    expect(failures.length).toBeGreaterThan(0)
+    const message = String((failures[0] as Error).message)
+    expect(message).toContain('dropped by the buffer bound')
+    expect(message).toContain('2000') // 12000 - 10000 dropped oldest
+    failures.length = 0
+    // The 5s retry re-drains without external prodding while the fs is still
+    // wedged: it fails again on its own.
+    await scheduler.wait(5_600)
+    expect(failures.length).toBeGreaterThan(0)
+    // Restore the mode so close()'s final drain attempt can finish.
+    await chmod(generationDir, 0o755)
+    await handle.close().catch(() => {})
   })
 })

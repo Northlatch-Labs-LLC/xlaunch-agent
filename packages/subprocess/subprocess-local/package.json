@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/subprocess-local",
   "description": "Local-subprocess implementation of the Xlaunch subprocess seam",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -31,7 +31,7 @@
     "lib/runner-*.js",
     "lib/types/**/*.d.ts"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "peerDependencies": {
     "@xlaunch/subprocess": "workspace:^",

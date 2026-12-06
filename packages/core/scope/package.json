@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/scope",
   "description": "Scoped-context registration primitive (scope tags, scope-filtered event dispatch) for Xlaunch",
-  "version": "0.3.0-beta.2",
+  "version": "0.3.0-beta.4",
   "publishConfig": {
     "access": "public"
   },
@@ -30,7 +30,7 @@
     "lib/invariant.js",
     "lib/types/**/*.d.ts"
   ],
-  "license": "MIT",
+  "license": "UNLICENSED",
   "author": "Northlatch Labs LLC",
   "peerDependencies": {
     "@xlaunch/invariants": "workspace:^",

@@ -6,6 +6,8 @@
  */
 
 import type { EvalCategory } from './catalog.ts'
+import type { RunUsage } from './usage.ts'
+export type { RunUsage } from './usage.ts'
 
 /** The declarative check discriminants a manifest may name. */
 export const CHECK_TYPES = ['file_exists', 'file_absent', 'file_contains', 'command_exit'] as const
@@ -122,6 +124,12 @@ export interface DriverRun {
   readonly stepsUsed: number
   /** Final assistant text for live runs; empty for mock runs. */
   readonly finalResponse?: string
+  /**
+   * Provider-reported token totals for the run; absent when the driver
+   * cannot observe usage (the mock driver reports the zero-usage row, so
+   * every completed run is aggregatable).
+   */
+  readonly usage?: RunUsage
 }
 
 /** One agent session driver: drives one task to completion in one workspace. */
@@ -159,6 +167,8 @@ export interface TaskResult {
   readonly passed: boolean
   /** Failure reason (driver error or failing check summary); absent on success. */
   readonly error?: string
+  /** Summed provider-reported token totals; present whenever the driver reported usage. */
+  readonly usage?: RunUsage
 }
 
 /** Per-category pass/fail tally inside a scorecard. */
@@ -166,6 +176,20 @@ export interface CategoryTally {
   readonly passed: number
   readonly failed: number
   readonly total: number
+}
+
+/** Per-category token accounting inside a scorecard: sums over executed runs. */
+export interface CategoryUsage {
+  /** Summed provider-reported input tokens (cache misses), over runs reporting usage. */
+  readonly inputTokens: number
+  /** Summed provider-reported output tokens. */
+  readonly outputTokens: number
+  /** Summed provider-reported cache-read tokens. */
+  readonly cacheReadTokens: number
+  /** Summed provider-reported cache-write tokens. */
+  readonly cacheWriteTokens: number
+  /** How many runs contributed usage (mock runs and non-reporting providers contribute the zero row). */
+  readonly runsCounted: number
 }
 
 /** Aggregate outcome of one suite run; the `alarm` command's comparison unit. */
@@ -181,6 +205,12 @@ export interface Scorecard {
   readonly passRate: number
   /** Tally per category present in the suite. */
   readonly byCategory: Readonly<Record<string, CategoryTally>>
+  /**
+   * Token accounting per category, over runs that reported usage; present
+   * when at least one run in the suite carried usage. Cost regression
+   * compares these means (see `compareBudget`).
+   */
+  readonly usageByCategory?: Readonly<Record<string, CategoryUsage>>
   /** ISO-8601 generation timestamp. */
   readonly generatedAt: string
 }
