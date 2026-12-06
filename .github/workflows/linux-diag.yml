@@ -21,6 +21,12 @@ jobs:
           echo "systemd user manager:"; systemctl --user show --property=Version --value 2>&1 | head -2
           echo "systemd-run:"; command -v systemd-run; systemd-run --user --scope --quiet --collect --expand-environment=no --unit=xlaunch-diag-$$ -- systemctl --user show xlaunch-diag-$$.scope --property=ActiveState --value; echo "probe exit=$?"
           echo "uname: $(uname -a)"; nproc; free -m | head -2
+      - name: Does systemd-run --scope actually run the command here?
+        run: |
+          echo "--- direct systemd-run --scope of 'sleep 1; echo done' ---"
+          timeout 5 systemd-run --user --scope --quiet --collect --expand-environment=no --unit=xl-probe-$$ -- /bin/sh -c 'sleep 1; echo RAN_OK' ; echo "exit=$?"
+          echo "--- with detached-ish nohup ---"
+          timeout 5 systemd-run --user --scope --quiet --collect --expand-environment=no --unit=xl-probe2-$$ -- sleep 1 ; echo "exit=$?"
       - name: Run ONE failing spec, verbose, no concurrency, TRACED
         env: { XLAUNCH_SUBPROCESS_TRACE: '1' }
         run: pnpm vitest run packages/shell/bash-local/tests/executor.spec.ts --reporter=verbose --no-file-parallelism 2>&1 | grep -E 'xl-trace|✓|×|FAIL|AssertionError' | head -60
