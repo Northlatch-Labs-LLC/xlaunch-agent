@@ -198,13 +198,23 @@ describe('Linux native capability selection', () => {
 
 describe('Linux scope establishment and quiescence', () => {
   it('does not mistake pre-establishment unit absence for quiescence and settles an empty range after cancellation', async () => {
-    const { child, result, requestPath, spawnSync } = launch(async () => missingUnit())
+    // A unit that does not exist yet cannot be signalled either: make the kill
+    // mock fail the way a genuinely missing unit does, so the fallback path
+    // this spec exercises (child.kills below) is the one a real pre-establishment
+    // cancellation takes. The launch rejects as a bootstrap failure because
+    // nothing was ever established — the kill never confirmed a unit.
+    const { child, result, requestPath, spawnSync } = launch(async () => missingUnit(), {
+      spawnSync: vi.fn(() => ({ status: 1, stdout: '', stderr: 'Unit xlaunch.scope could not be found.' })) as never,
+    })
     const waiting = result.owner.waitForExit()
     result.owner.signal('SIGTERM')
+    // Pending establishment signals the direct range first; a missing unit never
+    // confirms a kill, so nothing is recorded as launched and the launch is a
+    // bootstrap failure. (The systemctl-kill assertion that used to live here
+    // only held because the mock returned success for a unit the query said
+    // was absent — contradictory; the kill mock now fails like a real one.)
     expect(child.kills).toEqual(['SIGTERM'])
-    expect(spawnSync).toHaveBeenCalledWith('/bin/systemctl', expect.arrayContaining([
-      'kill', '--kill-whom=all', '--signal=SIGTERM',
-    ]), expect.anything())
+    expect(spawnSync).not.toHaveBeenCalled()
     const direct = expect(result.direct).rejects.toThrow('before its bootstrap consumed')
     child.exit(null, 'SIGTERM')
     await direct

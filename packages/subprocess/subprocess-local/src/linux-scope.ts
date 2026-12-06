@@ -175,6 +175,7 @@ class SystemdScopeOwner implements BoundProcessOwner {
     private readonly runSync: typeof spawnSync,
     private readonly query: (command: string, args: readonly string[]) => Promise<SystemctlResult>,
     private readonly sleep: (delayMs: number, signal?: AbortSignal) => Promise<void>,
+    private readonly onSignalRequested?: () => void,
   ) {}
 
   signal(signal: 'SIGTERM' | 'SIGKILL'): void {
@@ -191,6 +192,9 @@ class SystemdScopeOwner implements BoundProcessOwner {
     ], { encoding: 'utf8', env: managerEnvironment(), timeout: SYSTEMCTL_TIMEOUT_MS })
     this.wakeObservation()
     if (result.error === undefined && result.status === 0) {
+      // The unit existed to be signalled: the command had launched. (A missing
+      // unit — pre-establishment cancellation — fails here and never sets it.)
+      this.onSignalRequested?.()
       if (signal === 'SIGKILL') this.killFailure = undefined
       return
     }
@@ -506,6 +510,17 @@ export function launchLinuxScope(
     cleanupLinuxLaunchFiles(files)
     throw error
   }
+  // Ground truth for "the command had launched": the direct child was alive at
+  // the instant a kill was requested. `establishment` lags — it only flips when
+  // an observation poll runs, and a kill fired microseconds after spawn (a
+  // disposal) beats the first poll every time.
+  // Ground truth for "the command had launched": the direct child was alive at
+  // the instant a kill was requested. `establishment` lags — it only flips when
+  // an observation poll runs, and a kill fired microseconds after spawn (a
+  // disposal) beats the first poll every time.
+  // Ground truth for "the command had launched": systemctl confirmed the unit
+  // existed when signalled. `establishment` lags behind observation polls.
+  let killedWhileRunning = false
   const owner = new SystemdScopeOwner(
     `${unitBase}.scope`,
     files,
@@ -517,12 +532,13 @@ export function launchLinuxScope(
     internals.spawnSync ?? spawnSync,
     internals.systemctlQuery ?? querySystemctl,
     internals.sleep ?? sleepWithAbort,
+    () => { killedWhileRunning = true },
   )
   return {
     stdin: child.stdin,
     stdout: child.stdout,
     stderr: child.stderr,
-    direct: directOutcome(child, files, () => owner.established),
+    direct: directOutcome(child, files, () => killedWhileRunning),
     owner,
   }
 }
