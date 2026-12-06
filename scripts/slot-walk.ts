@@ -123,8 +123,20 @@ export function indexExportedTypes(scanRoot: string, patterns: readonly string[]
   const rels = [...new Set(globSync(patterns as string[], { cwd: scanRoot })
     .map(path => path.split(sep).join('/')))].sort()
   for (const rel of rels) {
+    // The oxlint-contract spec drops transient probe files into package src/
+    // directories for a few seconds (see scripts/scrub-stale-buildinfo.ts). A
+    // glob→read window can list one and then find it gone — ENOENT — when the
+    // two specs run concurrently. A real source file never vanishes mid-walk,
+    // so a vanished entry is a probe by definition and is skipped, not fatal.
     const abs = resolve(scanRoot, rel)
-    const sf = ts.createSourceFile(abs, readFileSync(abs, 'utf8'), ts.ScriptTarget.Latest, true, scriptKindOf(rel))
+    let text: string
+    try {
+      text = readFileSync(abs, 'utf8')
+    } catch (error) {
+      if ((error as NodeJS.ErrnoException).code === 'ENOENT') continue
+      throw error
+    }
+    const sf = ts.createSourceFile(abs, text, ts.ScriptTarget.Latest, true, scriptKindOf(rel))
     for (const statement of sf.statements) {
       if (!ts.isInterfaceDeclaration(statement) && !ts.isTypeAliasDeclaration(statement)) continue
       if (!statement.modifiers?.some(modifier => modifier.kind === ts.SyntaxKind.ExportKeyword)) continue

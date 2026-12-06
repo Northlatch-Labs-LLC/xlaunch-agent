@@ -133,6 +133,11 @@ const processBoundTests = [
   'packages/boot/app-boot/tests/app-boot.spec.ts',
   'packages/workflow/workflow-worker-thread/tests/session.spec.ts',
   'scripts/change-scope.spec.ts',
+  // Whole-workspace TypeScript analysis per case (every package's slot
+  // declarations / locale dictionaries). Deterministic alone, one rotating
+  // failure per run beside 60 sibling scripts/ specs in the shared fork pool.
+  'scripts/gen-client-catalog.spec.ts',
+  'scripts/locale-dictionary-parity.spec.ts',
 ]
 
 export default defineConfig({
