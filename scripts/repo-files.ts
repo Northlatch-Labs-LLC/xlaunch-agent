@@ -1,6 +1,6 @@
 /** Shared repository file discovery and line-oriented reference scanning. */
 
-import { globSync, readFileSync, realpathSync } from 'node:fs'
+import { globSync, readFileSync, realpathSync, statSync } from 'node:fs'
 import { relative, resolve, sep } from 'node:path'
 
 /** One authored path plus its canonical target for symlink deduplication. */
@@ -45,6 +45,13 @@ export function uniqueRepoFiles(
       const repoPath = match.split(sep).join('/')
       if (isExcluded(repoPath)) continue
       const abs = resolve(root, repoPath)
+      // fs.globSync's `**` follows a symlink that points at a FILE and descends
+      // into it as if it were a directory on some platforms (Linux, Node
+      // 22.19: a match of `snapshots/**/x.md` against a symlinked x.md also
+      // yields `x.md/x.md`). realpathSync then lstat's through a file and
+      // throws ENOTDIR. A glob match is only a real input if it is a regular
+      // file; anything else is the glob overshooting a symlink.
+      if (!statSync(abs, { throwIfNoEntry: false })?.isFile()) continue
       const real = realpathSync(abs)
       if (seen.has(real)) continue
       seen.add(real)
