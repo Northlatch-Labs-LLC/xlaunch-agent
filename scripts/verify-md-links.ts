@@ -126,7 +126,12 @@ export function documentAnchors(source: string): Set<string> {
   }
   visitMarkdown(parseMarkdown(source), (node: Nodes): void => {
     if (node.type !== 'html') return
-    const html = node.value.replace(/<!--[\s\S]*?-->/g, '')
+    let html = node.value
+    let prev: string
+    do {
+      prev = html
+      html = html.replace(/<!--[\s\S]*?-->/g, '')
+    } while (html !== prev)
     for (const match of html.matchAll(/<a id="([^"]+)"/g)) anchors.add(match[1] ?? '')
   })
   return anchors

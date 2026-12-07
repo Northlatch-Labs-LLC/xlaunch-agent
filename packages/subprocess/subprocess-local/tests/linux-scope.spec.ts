@@ -162,15 +162,26 @@ describe('Linux native capability selection', () => {
   })
 
   it('uses the default command adapters and runner resolution', () => {
-    childProcessMocks.spawnSync.mockReturnValue({ status: 0, error: undefined })
-    expect(probeLinuxScope()).toBe(true)
-    expect(probeLinuxManager()).toBe(true)
-    expect(childProcessMocks.spawnSync).toHaveBeenCalledTimes(2)
-    expect(probeLinuxBootstrap({ loadLinuxExecve: () => vi.fn() as never })).toBe(true)
-    expect(probeLinuxBootstrap({
-      runnerInvocation: [process.execPath],
-      runnerAvailable: () => true,
-    })).toBe(process.platform !== 'win32')
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(1_000_000)
+      childProcessMocks.spawnSync.mockReturnValue({ status: 0, error: undefined })
+      expect(probeLinuxScope()).toBe(true)
+      expect(probeLinuxManager()).toBe(true)
+      expect(probeLinuxManager()).toBe(true)
+      expect(childProcessMocks.spawnSync).toHaveBeenCalledTimes(2)
+      vi.advanceTimersByTime(6_000)
+      childProcessMocks.spawnSync.mockReturnValueOnce({ status: 1, error: undefined })
+      expect(probeLinuxManager()).toBe(false)
+      expect(childProcessMocks.spawnSync).toHaveBeenCalledTimes(3)
+      expect(probeLinuxBootstrap({ loadLinuxExecve: () => vi.fn() as never })).toBe(true)
+      expect(probeLinuxBootstrap({
+        runnerInvocation: [process.execPath],
+        runnerAvailable: () => true,
+      })).toBe(process.platform !== 'win32')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('keeps quieting on the transient-scope probe but preserves manager diagnostics', () => {

@@ -50,7 +50,9 @@ interface SystemctlResult {
 
 const SYSTEMCTL_TIMEOUT_MS = 5_000
 const SCOPE_INITIAL_POLL_INTERVAL_MS = 50
+const MANAGER_PROBE_TTL_MS = 5_000
 const MISSING_UNIT = /\bunit\b[^\r\n]*(?:could not be found|not found|not loaded)/iu
+let linuxManagerVerifiedUntil = 0
 
 function managerEnvironment(): NodeJS.ProcessEnv {
   const environment = childEnv({ LC_ALL: 'C' })
@@ -135,13 +137,18 @@ export function probeLinuxScope(internals: LinuxScopeInternals = {}): boolean {
  * @returns whether one lightweight manager query succeeds.
  */
 export function probeLinuxManager(internals: LinuxScopeInternals = {}): boolean {
+  const useDefaultAdapters = internals.spawnSync === undefined && internals.systemctl === undefined
+  const now = Date.now()
+  if (useDefaultAdapters && now < linuxManagerVerifiedUntil) return true
   const result = (internals.spawnSync ?? spawnSync)(internals.systemctl ?? 'systemctl', [
     '--user',
     'show',
     '--property=Version',
     '--value',
   ], { env: managerEnvironment(), stdio: 'ignore', timeout: SYSTEMCTL_TIMEOUT_MS })
-  return result.error === undefined && result.status === 0
+  const ok = result.error === undefined && result.status === 0
+  if (useDefaultAdapters) linuxManagerVerifiedUntil = ok ? now + MANAGER_PROBE_TTL_MS : 0
+  return ok
 }
 
 /**
