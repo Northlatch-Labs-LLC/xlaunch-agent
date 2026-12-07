@@ -569,6 +569,13 @@ export function bindManagedProcess(
   const terminateWithReason = (cancellationReason: unknown): void => {
     if (rangeExitObserved || terminationStarted) return
     terminationStarted = true
+    // Stamp the signal BEFORE observing the range. A fast systemd (259 on
+    // kernel 7.0) can report the unit gone the moment the abort lands; if the
+    // observation runs first, requestedSignal is still undefined when
+    // requestedSignalAtExit freezes, and the settled outcome reports a clean
+    // exit (signal null) for a process this handle terminated. Record it
+    // first so the stamp can never miss a signal this handle SENT.
+    requestedSignal = 'SIGTERM'
     // Keep the shared observation rejection available to waitForExit() without
     // leaking an unhandled rejection when a caller only invokes terminate().
     void observeRangeExit().catch(() => {})
