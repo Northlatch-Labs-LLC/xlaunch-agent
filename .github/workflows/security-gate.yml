@@ -11,7 +11,9 @@ on:
     - cron: '0 6 * * 1' # weekly, Monday 06:00 UTC
 
 permissions:
+  actions: read
   contents: read
+  pull-requests: read
   security-events: write
 
 jobs:
@@ -19,8 +21,8 @@ jobs:
     name: pnpm audit (production deps)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - name: Enable the pinned pnpm
@@ -37,12 +39,18 @@ jobs:
     name: CodeQL (javascript-typescript)
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: github/codeql-action/init@v3
+      - uses: actions/checkout@v7
+      - uses: github/codeql-action/init@v4
         with:
           languages: javascript-typescript
-          # First-party code only; vendor/ is third-party by licence.
-          paths-ignore: |
-            vendor
-            dist
-      - uses: github/codeql-action/analyze@v3
+          build-mode: none
+          # First-party code only; vendor/ is third-party by licence and
+          # eval fixtures intentionally include malformed syntax samples.
+          config: |
+            paths-ignore:
+              - vendor
+              - dist
+              - packages/evals/evals/tasks/**/fixtures/**
+      - uses: github/codeql-action/analyze@v4
+        with:
+          category: "/language:javascript-typescript"
