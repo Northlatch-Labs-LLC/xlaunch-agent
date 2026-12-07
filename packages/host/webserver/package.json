@@ -32,7 +32,7 @@
   },
   "dependencies": {
     "@xlaunch/schemastery": "workspace:^",
-    "compression": "^1.8.1",
+    "compression": "^1.8.2",
     "negotiator": "^1.0.0"
   },
   "devDependencies": {

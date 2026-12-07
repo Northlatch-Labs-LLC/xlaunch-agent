@@ -206,7 +206,6 @@
       "@xlaunch/client-ui-settings-models": ["./packages/client/ui-settings-models/src"],
       "@xlaunch/client-ui-settings-plugin-inventory": ["./packages/client/ui-settings-plugin-inventory/src"],
       "@xlaunch/client-ui-settings-mcp": ["./packages/client/ui-settings-mcp/src"],
-      "@xlaunch/client-ui-shadcn": ["./packages/client/ui-shadcn/src"],
       "@xlaunch/client-locale": ["./packages/client/locale/src"],
       "@xlaunch/client-web": ["./packages/client/web/src"],
       "@xlaunch/schedule/client": ["./packages/schedule/schedule/src/client.ts"],

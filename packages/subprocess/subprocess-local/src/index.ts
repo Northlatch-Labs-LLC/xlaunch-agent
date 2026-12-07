@@ -43,6 +43,14 @@ import type { ProcessInspector } from './process-inspector.ts'
 import { LocalTerminalHandle } from './terminal.ts'
 
 /**
+ * Positive-only module-wide cache for the expensive Linux bootstrap and
+ * transient-scope probe (`systemd-run --user --scope`), avoiding per-Context
+ * probe storms while allowing isolated test modules (`vi.resetModules()`) to
+ * verify cold-start behavior.
+ */
+let linuxDeepProbePassed = false
+
+/**
  * Local subprocess service: platform-selected managed ranges, Node-shaped stdio
  * dispositions (raw pipes, inherit, bounded tail-keep collection with spill
  * files), credential-scrubbed environment, and provider-owned range signalling.
@@ -58,8 +66,6 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
   internals: SpawnInternals = {}
   /** Provider-lifetime latch suppressing repeated weaker-containment warnings. */
   private fallbackWarningIssued = false
-  /** Positive-only cache for the expensive Linux bootstrap and scope probe. */
-  private linuxDeepProbePassed = false
   /** Test hook for platform process inspection; production resolves lazily on terminal spawn. */
   terminalInspector: ProcessInspector | undefined
 
@@ -193,10 +199,10 @@ export class LocalSubprocessRuntime extends SubprocessRuntime {
     const platform = this.internals.platform ?? process.platform
     let fallbackReason: string | undefined
     if (platform === 'linux') {
-      const available = this.linuxDeepProbePassed
+      const available = linuxDeepProbePassed
         ? probeLinuxManager()
         : probeLinuxNative()
-      if (available) this.linuxDeepProbePassed = true
+      if (available) linuxDeepProbePassed = true
       if (available) return 'linux-scope'
       fallbackReason = 'the current user-systemd scope or private bootstrap is unavailable'
     }

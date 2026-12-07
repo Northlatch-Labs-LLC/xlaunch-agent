@@ -408,8 +408,10 @@ function directOutcome(
 }
 
 function signalChildGroup(child: ReturnType<typeof spawn>, signal: 'SIGTERM' | 'SIGKILL'): void {
+  const pid = child.pid
+  if (pid === undefined || pid <= 0) return
   try {
-    process.kill(-(child.pid as number), signal)
+    process.kill(-pid, signal)
   } catch {
     try { child.kill(signal) } catch { /* The direct process already exited. */ }
   }

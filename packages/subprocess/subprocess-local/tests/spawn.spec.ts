@@ -946,12 +946,9 @@ describe('coverage seams', () => {
       expect(signal).toHaveBeenCalledTimes(1)
 
       direct.resolve({ exitCode: 0, signal: null })
-      // The RANGE was torn down by the SIGTERM this handle sent; the direct
-      // wrapper resolving clean afterwards must not erase that. The outcome
-      // reports the signal that ended the range (Linux reports the wrapper's
-      // clean exit here, and callers key on the signal). Non-re-signalling is
-      // already asserted by the call count above.
-      await expect(handle.done).resolves.toEqual({ exitCode: 0, signal: 'SIGTERM' })
+      // Children that handle SIGTERM cleanly and exit 0 must keep their
+      // authentic exitCode/signal rather than being overwritten with the sent signal.
+      await expect(handle.done).resolves.toEqual({ exitCode: 0, signal: null })
     } finally {
       clearTimer.mockRestore()
       vi.useRealTimers()
@@ -990,16 +987,51 @@ describe('coverage seams', () => {
       stopped.resolve(undefined)
       await expect(handle.waitForExit()).resolves.toBe(true)
       direct.resolve({ exitCode: 0, signal: null })
-      // The RANGE was torn down by the SIGTERM this handle sent; the direct
-      // wrapper resolving clean afterwards must not erase that. The outcome
-      // reports the signal that ended the range (Linux reports the wrapper's
-      // clean exit here, and callers key on the signal). Non-re-signalling is
-      // already asserted by the call count above.
-      // Escalation sent SIGKILL last; the outcome reports the signal that ended the range.
-      await expect(handle.done).resolves.toEqual({ exitCode: 0, signal: 'SIGKILL' })
+      // Preserving the child's authentic outcome on escalation exit.
+      await expect(handle.done).resolves.toEqual({ exitCode: 0, signal: null })
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('settles pre-bootstrap Linux scope exits as signal termination when requested, and rejects otherwise', async () => {
+    const requestedDirect = Promise.withResolvers<never>()
+    const requestedHandle = bindManagedProcess(spec('true', {
+      graceMs: 10,
+      stdio: { stdin: 'ignore', stdout: 'inherit', stderr: 'inherit' },
+    }), {
+      stdin: null,
+      stdout: null,
+      stderr: null,
+      direct: requestedDirect.promise,
+      owner: {
+        signal: vi.fn(),
+        waitForExit: async () => undefined,
+        terminateForHostExit: vi.fn(),
+      },
+    })
+    requestedHandle.terminate()
+    requestedDirect.reject(new Error('subprocess scope exited before its bootstrap consumed the launch request'))
+    await expect(requestedHandle.done).resolves.toEqual({ exitCode: null, signal: 'SIGTERM' })
+
+    const unrequestedDirect = Promise.withResolvers<never>()
+    const unrequestedHandle = bindManagedProcess(spec('true', {
+      graceMs: 10,
+      stdio: { stdin: 'ignore', stdout: 'inherit', stderr: 'inherit' },
+    }), {
+      stdin: null,
+      stdout: null,
+      stderr: null,
+      direct: unrequestedDirect.promise,
+      owner: {
+        signal: vi.fn(),
+        waitForExit: async () => undefined,
+        terminateForHostExit: vi.fn(),
+      },
+    })
+    const unrequestedError = new Error('subprocess scope exited before its bootstrap consumed the launch request')
+    unrequestedDirect.reject(unrequestedError)
+    await expect(unrequestedHandle.done).rejects.toBe(unrequestedError)
   })
 
   it('contains a late wait rejection after an already-aborted observation', async () => {

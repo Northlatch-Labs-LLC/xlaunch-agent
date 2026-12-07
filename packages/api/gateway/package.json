@@ -55,7 +55,7 @@
     "@xlaunch/deque": "workspace:^",
     "@xlaunch/timeout": "workspace:^",
     "@xlaunch/schemastery": "workspace:^",
-    "ws": "^8.21.0",
+    "ws": "^8.23.0",
     "@xlaunch/typert-protocol": "workspace:^"
   },
   "peerDependencies": {

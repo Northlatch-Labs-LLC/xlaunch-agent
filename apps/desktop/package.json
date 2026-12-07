@@ -18,7 +18,7 @@
     "dist:arm64": "npm run build:main && electron-builder --mac --arm64 --publish never"
   },
   "devDependencies": {
-    "electron": "^44.4.2",
+    "electron": "^44.9.1",
     "electron-builder": "^26.15.3",
     "esbuild": "^0.25.0"
   }
