@@ -172,6 +172,8 @@ class SystemdScopeOwner implements BoundProcessOwner {
   private observation: Promise<void> | undefined
   private killFailure: Error | undefined
   private pendingScopeSignal: 'SIGTERM' | 'SIGKILL' | undefined
+  private sigkillConfirmed = false
+  private postKillActivePolls = 0
   private wakeGeneration = 0
   private wakeWaiter: { generation: number; resolve: () => void } | undefined
 
@@ -202,7 +204,11 @@ class SystemdScopeOwner implements BoundProcessOwner {
       // The unit existed to be signalled: the command had launched. (A missing
       // unit — pre-establishment cancellation — fails here and never sets it.)
       this.pendingScopeSignal = undefined
-      if (signal === 'SIGKILL') this.killFailure = undefined
+      if (signal === 'SIGKILL') {
+        this.killFailure = undefined
+        this.sigkillConfirmed = true
+        if (!directFallbackRequired && this.direct.running()) this.direct.signal('SIGKILL')
+      }
       return
     }
     if (!directFallbackRequired && this.direct.running()) this.direct.signal(signal)
@@ -216,6 +222,15 @@ class SystemdScopeOwner implements BoundProcessOwner {
         `systemctl could not signal ${this.unit}: ${output.trim() || `exit ${String(result.status)}`}`,
       )
     }
+  }
+
+  private stopUnit(): void {
+    this.runSync(this.systemctl, [
+      '--user',
+      'stop',
+      '--no-block',
+      this.unit,
+    ], { env: managerEnvironment(), stdio: 'ignore', timeout: SYSTEMCTL_TIMEOUT_MS })
   }
 
   terminateForHostExit(): void {
@@ -313,10 +328,24 @@ class SystemdScopeOwner implements BoundProcessOwner {
       if (!['active', 'activating', 'reloading', 'deactivating'].includes(activeState)) {
         throw new Error(`systemctl returned unknown ActiveState for ${this.unit}: ${JSON.stringify(activeState)}`)
       }
+      // When the single direct launcher already exited before consuming
+      // requestPath (or after publishing startupErrorPath), zero target
+      // processes ever executed. Stop the orphaned/activating transient scope
+      // so systemd does not hold waitForExit() open on an empty unit.
+      if (!this.direct.running() && (existsSync(this.files.requestPath) || existsSync(this.files.startupErrorPath))) {
+        this.stopUnit()
+        return false
+      }
       const pendingSignal = this.pendingScopeSignal
       if (pendingSignal !== undefined) {
         this.pendingScopeSignal = undefined
         this.signal(pendingSignal)
+      }
+      if (this.sigkillConfirmed && !this.direct.running()) {
+        this.postKillActivePolls += 1
+        if (this.postKillActivePolls >= 2) {
+          this.stopUnit()
+        }
       }
       if (this.killFailure !== undefined) throw this.killFailure
       return true

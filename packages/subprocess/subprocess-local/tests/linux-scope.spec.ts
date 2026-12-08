@@ -635,6 +635,65 @@ describe('Linux scope establishment and quiescence', () => {
     expect(events).toEqual(['direct', 'scope'])
     result.owner.cleanup?.()
   })
+
+  it('stops an orphaned active scope when the pre-exec launcher exited before consumption or after startup error', async () => {
+    const stopRequestSpawnSync = vi.fn(() => ({ status: 0, stdout: '', stderr: '' }))
+    const orphanedRequest = launch(async () => activeUnit('activating'), {
+      spawnSync: stopRequestSpawnSync as never,
+    })
+    orphanedRequest.child.exit(null, 'SIGTERM')
+    await expect(orphanedRequest.result.direct).rejects.toThrow('before its bootstrap consumed')
+    await expect(orphanedRequest.result.owner.waitForExit()).resolves.toBeUndefined()
+    expect(stopRequestSpawnSync).toHaveBeenCalledWith('/bin/systemctl', expect.arrayContaining([
+      '--user', 'stop', '--no-block',
+    ]), expect.anything())
+    orphanedRequest.result.owner.cleanup?.()
+
+    const stopStartupSpawnSync = vi.fn(() => ({ status: 0, stdout: '', stderr: '' }))
+    const orphanedStartup = launch(async () => activeUnit(), {
+      spawnSync: stopStartupSpawnSync as never,
+    })
+    const files = linuxLaunchFilesFromLocator(orphanedStartup.requestPath)
+    unlinkSync(orphanedStartup.requestPath)
+    writeLinuxStartupError(files, {
+      type: 'error',
+      error: { name: 'Error', message: 'spawn tool ENOENT', code: 'ENOENT' },
+    })
+    orphanedStartup.child.exit(127, null)
+    await expect(orphanedStartup.result.direct).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(orphanedStartup.result.owner.waitForExit()).resolves.toBeUndefined()
+    expect(stopStartupSpawnSync).toHaveBeenCalledWith('/bin/systemctl', expect.arrayContaining([
+      '--user', 'stop', '--no-block',
+    ]), expect.anything())
+    orphanedStartup.result.owner.cleanup?.()
+  })
+
+  it('reinforces confirmed SIGKILL on a live direct launcher and stops a scope that stays active across post-SIGKILL polls', async () => {
+    const states = [activeUnit(), activeUnit(), activeUnit(), activeUnit('inactive')]
+    let queryIndex = 0
+    const spawnSync = vi.fn(() => ({ status: 0, stdout: '', stderr: '' }))
+    const launched = launch(async () => {
+      queryIndex += 1
+      if (queryIndex === 2) launched.child.exit(null, 'SIGKILL')
+      return states.shift() ?? activeUnit('inactive')
+    }, {
+      spawnSync: spawnSync as never,
+      sleep: vi.fn(async () => {}),
+    })
+    consumeLinuxLaunchRequest(launched.requestPath)
+    const processKill = vi.spyOn(process, 'kill').mockReturnValue(true)
+
+    launched.result.owner.signal('SIGKILL')
+    expect(processKill).toHaveBeenCalledExactlyOnceWith(-321, 'SIGKILL')
+
+    await expect(launched.result.owner.waitForExit()).resolves.toBeUndefined()
+    expect(queryIndex).toBe(4)
+    expect(spawnSync).toHaveBeenCalledWith('/bin/systemctl', expect.arrayContaining([
+      '--user', 'stop', '--no-block',
+    ]), expect.anything())
+    await expect(launched.result.direct).resolves.toEqual({ exitCode: null, signal: 'SIGKILL' })
+    launched.result.owner.cleanup?.()
+  })
 })
 
 describe('Linux PTY bootstrap reuse', () => {
