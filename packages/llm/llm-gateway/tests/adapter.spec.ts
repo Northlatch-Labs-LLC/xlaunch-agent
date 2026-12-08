@@ -237,4 +237,19 @@ describe('per-route protocol dispatch', () => {
     expect(messages.some(message => message.includes('anthropic-messages'))).toBe(true)
     expect(messages.some(message => message.includes('"gemini"'))).toBe(true)
   })
+
+  it('discovers models against base URLs with or without trailing slashes', async () => {
+    const fetch = vi.fn((_url: string) => Promise.resolve(new Response(JSON.stringify({
+      data: [{ id: 'm1' }],
+    }), { status: 200, headers: { 'content-type': 'application/json' } })))
+    vi.stubGlobal('fetch', fetch)
+    const ctx = await mount({})
+    expect(await ctx.llm.discoverModels('llm-gateway', { baseURL: 'https://relay.test/v1/' })).toEqual([{ id: 'm1' }])
+    expect(await ctx.llm.discoverModels('llm-gateway', { baseURL: 'https://relay.test/v1' })).toEqual([{ id: 'm1' }])
+    expect(fetch.mock.calls.map(call => call[0])).toEqual([
+      'https://relay.test/v1/models',
+      'https://relay.test/v1/models',
+    ])
+    await ctx.fiber.dispose()
+  })
 })

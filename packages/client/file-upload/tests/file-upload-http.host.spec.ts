@@ -120,7 +120,7 @@ describe('background file upload Fetch route', () => {
     expect(await (await handleFileUploadHttp(exception, request({
       sessionId: 's1', contentType: 'application/octet-stream',
     }))).json()).toEqual({
-      ok: false, error: { code: 'gateway/internal', message: 'Error: disk exception', details: {} },
+      ok: false, error: { code: 'gateway/internal', message: 'file upload failed', details: {} },
     })
   })
 })

@@ -106,6 +106,14 @@ describe('projectUserText', () => {
     expect(chip.textContent).toBe('"/"')
   })
 
+  it('ignores malformed wire mention fragments without losing valid mentions', () => {
+    const host = project(
+      '](xlaunch-session:x) @[](xlaunch-session:x) @[a](xlaunch-session:) @[a](xlaunch-session: x) ]\n@[a@b](xlaunch-session:ok) @[c](xlaunch-session:eof',
+    )
+    const chips = [...host.querySelectorAll('[data-ref-chip="session"]')]
+    expect(chips.map(c => c.textContent)).toEqual(['a@b'])
+  })
+
   it('renders undecorated text as one inline run', () => {
     const host = project('纯文本，无引用')
     expect(host.querySelectorAll('div').length).toBe(0)

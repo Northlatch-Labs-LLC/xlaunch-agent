@@ -120,7 +120,9 @@ async function interrogate(
   apiKey: string | undefined,
   signal?: AbortSignal,
 ): Promise<LlmDiscoveredModel[]> {
-  const url = `${baseURL.replace(/\/+$/u, '')}/models`
+  let baseEnd = baseURL.length
+  while (baseURL[baseEnd - 1] === '/') baseEnd -= 1
+  const url = `${baseURL.slice(0, baseEnd)}/models`
   const response = await fetch(url, {
     method: 'GET',
     headers: {

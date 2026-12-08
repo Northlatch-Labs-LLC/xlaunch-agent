@@ -422,12 +422,74 @@ interface ParsedJsDoc {
   readonly deprecated: boolean
 }
 
+function isJsDocIdentCode(code: number): boolean {
+  return (code >= 0x30 && code <= 0x39)
+    || (code >= 0x41 && code <= 0x5a)
+    || (code >= 0x61 && code <= 0x7a)
+    || code === 0x5f
+    || code === 0x24
+}
+
+function stripJsDocTagDash(rest: string): string {
+  const trimmed = rest.trimStart()
+  return trimmed.startsWith('-') || trimmed.startsWith('—') || trimmed.startsWith('–')
+    ? trimmed.slice(1).trimStart()
+    : trimmed
+}
+
+function parseParamJsDocLine(line: string): { name: string; value: string } | null {
+  if (!line.startsWith('@param')) return null
+  const after = line.slice(6)
+  const trimmed = after.trimStart()
+  if (trimmed.length === after.length || trimmed.length === 0) return null
+  let pos = 0
+  if (trimmed[pos] === '[') pos += 1
+  const idStart = pos
+  while (pos < trimmed.length && isJsDocIdentCode(trimmed.charCodeAt(pos))) pos += 1
+  if (pos === idStart) return null
+  const name = trimmed.slice(idStart, pos)
+  if (trimmed[pos] === ']') pos += 1
+  return { name, value: stripJsDocTagDash(trimmed.slice(pos)) }
+}
+
+function parseBodyJsDocLine(line: string, singular: string, plural: string): string | null {
+  const prefix = line.startsWith(plural) ? plural : line.startsWith(singular) ? singular : null
+  if (prefix === null) return null
+  const rest = line.slice(prefix.length)
+  if (rest.length === 0) return ''
+  const trimmed = rest.trimStart()
+  if (trimmed.length === rest.length) return null
+  return stripJsDocTagDash(trimmed)
+}
+
+function unwrapJsDocLinks(text: string): string {
+  let out = ''
+  let cursor = 0
+  for (;;) {
+    const start = text.indexOf('{@link', cursor)
+    if (start < 0) return out + text.slice(cursor)
+    const afterTag = start + 6
+    const rest = text.slice(afterTag)
+    const trimmedRest = rest.trimStart()
+    const targetStart = afterTag + (rest.length - trimmedRest.length)
+    const close = text.indexOf('}', targetStart)
+    if (close < 0) return out + text.slice(cursor)
+    if (targetStart > afterTag && close > targetStart) {
+      out += text.slice(cursor, start) + text.slice(targetStart, close)
+      cursor = close + 1
+    } else {
+      out += text.slice(cursor, afterTag)
+      cursor = afterTag
+    }
+  }
+}
+
 function parseJsDoc(raw: string): ParsedJsDoc {
   const lines = raw
     .replace(/^\/\*\*/, '')
     .replace(/\*\/$/, '')
     .split('\n')
-    .map(line => line.replace(/^\s*\*?\s?/, '').replace(/\s+$/, ''))
+    .map(line => line.replace(/^\s*\*?\s?/, '').trimEnd())
   const blocks: string[] = []
   let paragraph: string[] = []
   let list: string[] = []
@@ -485,10 +547,10 @@ function parseJsDoc(raw: string): ParsedJsDoc {
       sink = undefined
       continue
     }
-    const param = /^@param\s+(\[?[\w$]+\]?)\s*(?:[-—–]\s*)?(.*)$/.exec(line)
+    const param = parseParamJsDocLine(line)
     if (param !== null) {
-      const name = (param[1] ?? '').replace(/^\[|\]$/g, '')
-      let value = param[2] ?? ''
+      const { name } = param
+      let { value } = param
       params.set(name, value)
       sink = (text) => {
         value = value === '' ? text : `${value} ${text}`
@@ -496,9 +558,9 @@ function parseJsDoc(raw: string): ParsedJsDoc {
       }
       continue
     }
-    const returnsTag = /^@returns?(?:\s+[-—–]?\s*(.*))?$/.exec(line)
+    const returnsTag = parseBodyJsDocLine(line, '@return', '@returns')
     if (returnsTag !== null) {
-      let value = returnsTag[1] ?? ''
+      let value = returnsTag
       returns = value
       sink = (text) => {
         value = value === '' ? text : `${value} ${text}`
@@ -506,9 +568,9 @@ function parseJsDoc(raw: string): ParsedJsDoc {
       }
       continue
     }
-    const throwsTag = /^@throws?(?:\s+[-—–]?\s*(.*))?$/.exec(line)
+    const throwsTag = parseBodyJsDocLine(line, '@throw', '@throws')
     if (throwsTag !== null) {
-      let value = throwsTag[1] ?? ''
+      let value = throwsTag
       throws.push(value)
       const index = throws.length - 1
       sink = (text) => {
@@ -521,7 +583,7 @@ function parseJsDoc(raw: string): ParsedJsDoc {
     else sink?.(line.trim())
   }
   return {
-    doc: blocks.join('\n\n').replace(/\{@link\s+([^}]+)\}/g, '$1').trim(),
+    doc: unwrapJsDocLinks(blocks.join('\n\n')).trim(),
     params,
     returns,
     throws,

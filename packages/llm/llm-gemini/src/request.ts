@@ -258,5 +258,7 @@ export async function geminiRequestBody(
  * @returns the request URL.
  */
 export function geminiStreamUrl(endpoint: GeminiEndpoint, model: string): string {
-  return `${endpoint.baseURL.replace(/\/+$/u, '')}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`
+  let end = endpoint.baseURL.length
+  while (endpoint.baseURL[end - 1] === '/') end -= 1
+  return `${endpoint.baseURL.slice(0, end)}/models/${encodeURIComponent(model)}:streamGenerateContent?alt=sse`
 }

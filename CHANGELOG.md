@@ -17,7 +17,7 @@ A security and reliability release: remediates all 36 workspace advisories acros
 
 ### Security
 - Dependency audit 36 → 0 (`pnpm audit` across prod and dev workspace graphs). Updated direct manifests (`electron` ≥44.9.1, `ws` ≥8.23.0, `vite` ≥6.4.4, `@modelcontextprotocol/sdk` ≥1.32.0, `undici` ≥8.12.2, `compression` ≥1.8.2) and workspace floors (`dompurify` ≥3.5.0, `tar` ≥8.0.2, `follow-redirects` ≥1.16.2, `glob` ≥14.0.6, `minimatch` ≥11.0.8) alongside the earlier beta.4/pre-release fixes.
-- CI `security-gate.yml`: enforces zero findings on both `--prod` and full workspace `pnpm audit` at `--audit-level=low`, and runs CodeQL SARIF analysis fail-closed on private repositories (`upload: never` + local SARIF severity gate).
+- CI `security-gate.yml`: enforces zero findings on both `--prod` and full workspace `pnpm audit` at `--audit-level=low`, and runs CodeQL SARIF analysis fail-closed on private repositories (`upload: never` + local SARIF severity gate); eliminated all 23 full-repository CodeQL findings (`js/polynomial-redos`, `js/stack-trace-exposure`, `js/bad-code-sanitization`) -> 0 blocking findings.
 
 ### Fixed
 - Desktop shell: only http(s) off-origin URLs reach the OS browser; off-origin top-level navigation is denied; the launch token is redacted in echoed output.

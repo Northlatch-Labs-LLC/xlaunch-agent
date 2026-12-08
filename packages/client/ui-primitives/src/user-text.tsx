@@ -19,11 +19,48 @@ import clsx from 'clsx'
 import { ReferenceIcon } from './ReferenceIcon.tsx'
 import css from './user-text.module.css'
 
-/** The wire form a session chip serializes to; label is the display text. */
-const SESSION_WIRE_RE = /@\[([^\]\n]+)\]\(xlaunch-session:[^)\s]+\)/gu
+const SESSION_WIRE_MID = '](xlaunch-session:'
+const TRAILING_PUNCTUATION: ReadonlySet<string | undefined> = new Set('.,;:!?，。；：！？')
 
-/** Sentence punctuation a bare `@name` token may carry without being part of the reference. */
-const TRAILING_PUNCTUATION_RE = /[.,;:!?，。；：！？]+$/u
+function trimTrailingPunctuation(value: string): string {
+  let end = value.length
+  while (TRAILING_PUNCTUATION.has(value[end - 1])) end -= 1
+  return value.slice(0, end)
+}
+
+function scanSessionWireMentions(text: string): DecorationRange[] {
+  const ranges: DecorationRange[] = []
+  let boundary = 0
+  let searchFrom = 0
+  for (;;) {
+    const pivot = text.indexOf(SESSION_WIRE_MID, searchFrom)
+    if (pivot < 0) return ranges
+    let open = -1
+    for (let i = pivot - 1; i >= boundary; i -= 1) {
+      const ch = text[i]
+      if (ch === ']' || ch === '\n') break
+      if (ch === '@' && text[i + 1] === '[' && i + 2 < pivot) open = i
+    }
+    const uriStart = pivot + SESSION_WIRE_MID.length
+    let end = uriStart
+    while (end < text.length && text[end] !== ')' && text.charAt(end).trim() !== '') end += 1
+    if (open >= 0 && end > uriStart && text[end] === ')') {
+      const matchEnd = end + 1
+      ranges.push({
+        start: open,
+        end: matchEnd,
+        label: text.slice(open, matchEnd),
+        kind: 'session',
+        display: text.slice(open + 2, pivot),
+      })
+      boundary = matchEnd
+      searchFrom = matchEnd
+    } else {
+      boundary = pivot + 1
+      searchFrom = pivot + 1
+    }
+  }
+}
 
 interface DecorationRange {
   readonly start: number
@@ -51,18 +88,7 @@ export function projectUserText(
   slashNames: readonly string[] = [],
   slashKind: 'skill' | 'command' = 'skill',
 ): ReactNode {
-  const ranges: DecorationRange[] = []
-  SESSION_WIRE_RE.lastIndex = 0
-  let wire: RegExpExecArray | null
-  while ((wire = SESSION_WIRE_RE.exec(text)) !== null) {
-    ranges.push({
-      start: wire.index,
-      end: wire.index + wire[0].length,
-      label: wire[0],
-      kind: 'session',
-      display: wire[1] as string, // non-optional capture in SESSION_WIRE_RE
-    })
-  }
+  const ranges = scanSessionWireMentions(text)
   for (const rawLabel of [...new Set(sessionLabels)].sort((a, b) => b.length - a.length)) {
     const label = `@${rawLabel}`
     let start = text.indexOf(label)
@@ -80,7 +106,7 @@ export function projectUserText(
     const rawLabel = m[2] as string // non-optional alternation capture
     const label = rawLabel.startsWith('@"')
       ? rawLabel
-      : rawLabel.replace(TRAILING_PUNCTUATION_RE, '')
+      : trimTrailingPunctuation(rawLabel)
     if (label.length <= 1) continue
     if (label.startsWith('/') && !slashNames.includes(label.slice(1))) continue
     ranges.push({ start: tokenStart, end: tokenStart + label.length, label, kind: 'plain' })

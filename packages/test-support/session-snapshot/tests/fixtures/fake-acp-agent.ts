@@ -264,10 +264,11 @@ function flushLogsAndExit(): void {
       },
     })
     const code = [
-      `setTimeout(() => process.stdout.write(${JSON.stringify(`${frame}\n`)}), 50)`,
-      `setTimeout(() => process.stderr.write(${JSON.stringify('late inherited stderr\n')}), 75)`,
+      'const payload = process.argv[1] ?? ""',
+      'setTimeout(() => process.stdout.write(payload), 50)',
+      'setTimeout(() => process.stderr.write("late inherited stderr\\n"), 75)',
     ].join(';')
-    spawn(process.execPath, ['-e', code], {
+    spawn(process.execPath, ['-e', code, `${frame}\n`], {
       detached: true,
       stdio: ['ignore', 'inherit', 'inherit'],
     }).unref()

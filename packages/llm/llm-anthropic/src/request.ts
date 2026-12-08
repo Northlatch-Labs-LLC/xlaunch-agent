@@ -271,5 +271,7 @@ export async function anthropicRequestBody(
  * @returns the request URL.
  */
 export function anthropicMessagesUrl(endpoint: AnthropicEndpoint): string {
-  return `${endpoint.baseURL.replace(/\/+$/u, '')}/messages`
+  let end = endpoint.baseURL.length
+  while (endpoint.baseURL[end - 1] === '/') end -= 1
+  return `${endpoint.baseURL.slice(0, end)}/messages`
 }

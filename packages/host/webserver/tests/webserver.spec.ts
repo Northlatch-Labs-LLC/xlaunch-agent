@@ -353,6 +353,12 @@ describe('real Loader composition', () => {
       { kind: 'script', placement: 'body', text: 'B' },
     ])).toBe('<script>H</script><main>x</main><script>B</script>'
       + '<script>(globalThis.__XLAUNCH_BOOT_READY__ ??= Promise.withResolvers()).resolve()</script>')
+
+    expect(renderIndexInjections('<header>x</header><HEAD lang="en"></HEAD><BODY data-x="1"></BODY>', [
+      { kind: 'script', placement: 'head', text: 'H' },
+      { kind: 'script', placement: 'body', text: 'B' },
+    ])).toBe('<header>x</header><HEAD lang="en"><script>H</script></HEAD><BODY data-x="1"><script>B</script>'
+      + '<script>(globalThis.__XLAUNCH_BOOT_READY__ ??= Promise.withResolvers()).resolve()</script></BODY>')
   })
 
   it('fails the fiber when the port is already taken (fail-loud at activation)', { timeout: 60_000 }, async () => {

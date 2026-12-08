@@ -257,6 +257,18 @@ describe('session reference URI and inline mentions', () => {
       text: 'see xlaunch-session:%%%',
       references: [],
     })
+    const specialId = SessionId('>>>???')
+    const specialUri = encodeSessionReferenceUri(specialId)
+    expect(parseSessionReferenceText(`and ${specialUri}`)).toEqual({
+      text: `and @${specialId}`,
+      references: [{ sessionId: specialId, label: specialId }],
+    })
+    const nonMentions = '@[a\\\nb](x) @[link](https://example.test) @[sp](xlaunch-session: ) @[unclosed @[second'
+    expect(parseSessionReferenceText(nonMentions)).toEqual({ text: nonMentions, references: [] })
+    expect(parseSessionReferenceText('@[eof](xlaunch-session:')).toEqual({
+      text: '@[eof](xlaunch-session:',
+      references: [],
+    })
   })
 
   it('rejects malformed explicit references and base64url-shaped bare candidates', () => {

@@ -3,6 +3,18 @@
  * @module @xlaunch/util-workspace-path
  */
 
+function trimTrailingPosixSlashes(value: string): string {
+  let end = value.length
+  while (value[end - 1] === '/') end -= 1
+  return value.slice(0, end)
+}
+
+function trimTrailingSeparators(value: string): string {
+  let end = value.length
+  while (value[end - 1] === '/' || value[end - 1] === '\\') end -= 1
+  return value.slice(0, end)
+}
+
 /** Whether a path uses a Windows drive or UNC prefix. */
 function isWindowsStylePath(value: string): boolean {
   return /^[A-Za-z]:[/\\]/.test(value) || value.startsWith('\\\\')
@@ -18,7 +30,7 @@ export function resolveWorkspacePath(cwd: string | undefined, path: string): str
   if (path.startsWith('/') || isWindowsStylePath(path)) return path
   if (cwd === undefined || cwd === '') return path
   const separator = isWindowsStylePath(cwd) && cwd.includes('\\') ? '\\' : '/'
-  const base = cwd.replace(/[/\\]+$/, '')
+  const base = trimTrailingSeparators(cwd)
   const relative = path.replace(/^[/\\]+/, '')
   return `${base}${separator}${relative}`
 }
@@ -32,9 +44,9 @@ export function resolveWorkspacePath(cwd: string | undefined, path: string): str
 export function abbreviateHomePath(path: string, home?: string): string {
   if (home === undefined || home === '') return path
   if (isWindowsStylePath(path) || isWindowsStylePath(home)) return path
-  const root = home.replace(/\/+$/, '')
+  const root = trimTrailingPosixSlashes(home)
   if (root === '' || root === '/') return path
-  if (path.replace(/\/+$/, '') === root) return '~'
+  if (trimTrailingPosixSlashes(path) === root) return '~'
   if (path.startsWith(`${root}/`)) return `~${path.slice(root.length)}`
   return path
 }
@@ -46,7 +58,7 @@ export function abbreviateHomePath(path: string, home?: string): string {
  * @returns the final segment, or an empty string for a separator-only path.
  */
 export function workspaceTitleOf(path: string): string {
-  const trimmed = path.replace(/[/\\]+$/, '')
+  const trimmed = trimTrailingSeparators(path)
   const separator = Math.max(trimmed.lastIndexOf('/'), trimmed.lastIndexOf('\\'))
   return trimmed.slice(separator + 1)
 }

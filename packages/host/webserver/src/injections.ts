@@ -93,6 +93,25 @@ const READY_MARKUP = '<script>(globalThis.__XLAUNCH_BOOT_READY__ ??= Promise.wit
  * @param rows - the collected injection table.
  * @returns the html with every row rendered.
  */
+function findOpenTagEnd(html: string, tag: 'head' | 'body'): number {
+  const lower = html.toLowerCase()
+  const needle = `<${tag}`
+  let from = 0
+  for (;;) {
+    const start = lower.indexOf(needle, from)
+    if (start < 0) return -1
+    const afterName = start + needle.length
+    const next = lower[afterName]
+    if (next === '>') return afterName + 1
+    if (next === undefined) return -1
+    if (next.trim() === '') {
+      const close = lower.indexOf('>', afterName + 1)
+      return close < 0 ? -1 : close + 1
+    }
+    from = afterName
+  }
+}
+
 export function renderIndexInjections(html: string, rows: readonly IndexInjection[]): string {
   let head = ''
   let body = ''
@@ -104,16 +123,16 @@ export function renderIndexInjections(html: string, rows: readonly IndexInjectio
   body += READY_MARKUP
   let out = html
   if (head !== '') {
-    const open = /<head(?:\s[^>]*)?>/i.exec(out)
+    const openEnd = findOpenTagEnd(out, 'head')
     // Headless fixture pages may lack <head>; prepending keeps the rows ahead
     // of every document script.
-    out = open === null ? `${head}${out}` : splice(out, open.index + open[0].length, head)
+    out = openEnd < 0 ? `${head}${out}` : splice(out, openEnd, head)
   }
   if (body !== '') {
-    const open = /<body(?:\s[^>]*)?>/i.exec(out)
+    const openEnd = findOpenTagEnd(out, 'body')
     // Body-less fragments receive the rows at the end, where the HTML parser
     // has already synthesized a body.
-    out = open === null ? `${out}${body}` : splice(out, open.index + open[0].length, body)
+    out = openEnd < 0 ? `${out}${body}` : splice(out, openEnd, body)
   }
   return out
 }

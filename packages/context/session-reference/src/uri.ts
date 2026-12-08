@@ -58,6 +58,42 @@ export interface ParsedSessionReferenceText {
   references: SessionReferenceInput[]
 }
 
+const LINE_TERMINATORS: ReadonlySet<string | undefined> = new Set(['\n', '\r', '\u2028', '\u2029', undefined])
+
+function isBase64UrlCode(code: number): boolean {
+  return (code >= 0x41 && code <= 0x5a)
+    || (code >= 0x61 && code <= 0x7a)
+    || (code >= 0x30 && code <= 0x39)
+    || code === 0x5f
+    || code === 0x2d
+}
+
+function tryMatchMarkdownMention(
+  text: string,
+  start: number,
+): { rawLabel: string; uri: string; end: number } | { skipUntil: number } {
+  let j = start + 2
+  while (j < text.length && text[j] !== ']') {
+    if (text[j] === '\\') {
+      if (LINE_TERMINATORS.has(text[j + 1])) return { skipUntil: j + 1 }
+      j += 2
+    } else {
+      j += 1
+    }
+  }
+  if (j >= text.length) return { skipUntil: text.length }
+  const prefix = `(${SESSION_REFERENCE_SCHEME}`
+  if (!text.startsWith(prefix, j + 1)) return { skipUntil: j + 1 }
+  let k = j + 1 + prefix.length
+  while (k < text.length && text[k] !== ')' && text.charAt(k).trim() !== '') k += 1
+  if (text[k] !== ')') return { skipUntil: j + 1 }
+  return {
+    rawLabel: text.slice(start + 2, j),
+    uri: text.slice(j + 2, k),
+    end: k + 1,
+  }
+}
+
 /**
  * Extract Markdown mentions and bare canonical URIs from one text value.
  * Explicit Markdown mentions fail on any malformed URI. Bare text is treated
@@ -68,22 +104,42 @@ export interface ParsedSessionReferenceText {
  */
 export function parseSessionReferenceText(text: string): ParsedSessionReferenceText {
   const references: SessionReferenceInput[] = []
-  const pattern = /@\[((?:\\.|[^\\\]])*)\]\((xlaunch-session:[^\s)]*)\)|(xlaunch-session:[A-Za-z0-9_-]+)/gu
-  const rendered = text.replace(pattern, (
-    _match,
-    rawLabel: string | undefined,
-    markdownUri: string | undefined,
-    bareUri: string | undefined,
-  ) => {
-    const uri = markdownUri ?? bareUri
-    /* v8 ignore next -- the two-alternative regex always captures exactly one URI group. */
-    if (uri === undefined) throw new SessionReferenceError('session reference URI is missing', 'SESSION_REFERENCE_INVALID_REFERENCE')
-    const sessionId = decodeSessionReferenceUri(uri)
-    const label = rawLabel === undefined ? sessionId : unescapeLabel(rawLabel)
-    references.push({ sessionId, label })
-    return `@${label}`
-  })
-  return { text: rendered, references }
+  let out = ''
+  let cursor = 0
+  let i = 0
+  let skipMarkdownUntil = 0
+  while (i < text.length) {
+    if (i >= skipMarkdownUntil && text.startsWith('@[', i)) {
+      const md = tryMatchMarkdownMention(text, i)
+      if ('end' in md) {
+        const sessionId = decodeSessionReferenceUri(md.uri)
+        const label = unescapeLabel(md.rawLabel)
+        references.push({ sessionId, label })
+        out += `${text.slice(cursor, i)}@${label}`
+        cursor = md.end
+        i = md.end
+        continue
+      }
+      skipMarkdownUntil = md.skipUntil
+    }
+    if (text.startsWith(SESSION_REFERENCE_SCHEME, i)) {
+      const payloadStart = i + SESSION_REFERENCE_SCHEME.length
+      let end = payloadStart
+      while (end < text.length && isBase64UrlCode(text.charCodeAt(end))) end += 1
+      if (end > payloadStart) {
+        const sessionId = decodeSessionReferenceUri(text.slice(i, end))
+        references.push({ sessionId, label: sessionId })
+        out += `${text.slice(cursor, i)}@${sessionId}`
+        cursor = end
+        i = end
+        continue
+      }
+      i = payloadStart
+      continue
+    }
+    i += 1
+  }
+  return { text: out + text.slice(cursor), references }
 }
 
 function escapeLabel(label: string): string {
