@@ -11,7 +11,7 @@
 import { type ChildProcess, type SpawnOptions, spawn, spawnSync } from 'node:child_process'
 import type { Readable } from 'node:stream'
 import { randomBytes } from 'node:crypto'
-import { closeSync, mkdtempSync, openSync, rmdirSync, unlinkSync, writeSync } from 'node:fs'
+import { closeSync, mkdtempSync, openSync, rmdirSync, statSync, unlinkSync, writeSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleepMs } from 'node:timers/promises'
@@ -380,6 +380,14 @@ export function validateSubprocessSpec(spec: SubprocessSpawnSpec): void {
   }
 }
 
+function isAccessibleDirectory(path: string): boolean {
+  try {
+    return statSync(path).isDirectory()
+  } catch {
+    return false
+  }
+}
+
 function directChildResult(child: ChildProcess): Promise<SubprocessOutcome> {
   return new Promise((resolve, reject) => {
     let completed = false
@@ -639,6 +647,7 @@ export function bindManagedProcess(
         terminationStarted
         && error instanceof Error
         && error.message === 'subprocess scope exited before its bootstrap consumed the launch request'
+        && isAccessibleDirectory(spec.cwd)
       ) {
         settleAfterStreams({ exitCode: null, signal: lastSentSignal ?? 'SIGTERM' })
         return

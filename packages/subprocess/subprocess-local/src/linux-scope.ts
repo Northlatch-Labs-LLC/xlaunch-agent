@@ -187,7 +187,7 @@ class SystemdScopeOwner implements BoundProcessOwner {
   signal(signal: 'SIGTERM' | 'SIGKILL'): void {
     if (this.stopped) return
     this.observeRequestConsumption()
-    const directFallbackRequired = this.establishment === 'pending'
+    const directFallbackRequired = this.establishment === 'pending' || existsSync(this.files.requestPath)
     if (directFallbackRequired && this.direct.running()) this.direct.signal(signal)
     const result = this.runSync(this.systemctl, [
       '--user',

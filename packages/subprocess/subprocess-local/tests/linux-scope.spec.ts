@@ -273,6 +273,30 @@ describe('Linux scope establishment and quiescence', () => {
     result.owner.cleanup?.()
   })
 
+  it('still signals the direct group when the scope is activating before request consumption', async () => {
+    const spawnSync = vi.fn(() => ({ status: 0, stdout: '', stderr: '' }))
+    const sleepGate = Promise.withResolvers<undefined>()
+    const sleep = vi.fn(async () => { await sleepGate.promise })
+    const states = [activeUnit('activating'), activeUnit('inactive')]
+    const { child, result } = launch(async () => states.shift() ?? activeUnit('inactive'), {
+      spawnSync: spawnSync as never,
+      sleep,
+    })
+    const waiting = result.owner.waitForExit()
+    await Promise.resolve()
+    expect((result.owner as unknown as { established: boolean }).established).toBe(true)
+    const processKill = vi.spyOn(process, 'kill').mockReturnValue(true)
+    result.owner.signal('SIGKILL')
+    expect(processKill).toHaveBeenCalledExactlyOnceWith(-321, 'SIGKILL')
+    expect(spawnSync).toHaveBeenCalledOnce()
+    sleepGate.resolve(undefined)
+    await expect(waiting).resolves.toBeUndefined()
+    const direct = expect(result.direct).rejects.toThrow('before its bootstrap consumed')
+    child.exit(null, 'SIGKILL')
+    await direct
+    result.owner.cleanup?.()
+  })
+
   it('uses manager-observed unit existence as establishment proof', async () => {
     const { child, result } = launch(async () => activeUnit('inactive'))
     await expect(result.owner.waitForExit()).resolves.toBeUndefined()

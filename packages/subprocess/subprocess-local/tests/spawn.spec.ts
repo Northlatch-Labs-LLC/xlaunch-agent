@@ -1032,6 +1032,27 @@ describe('coverage seams', () => {
     const unrequestedError = new Error('subprocess scope exited before its bootstrap consumed the launch request')
     unrequestedDirect.reject(unrequestedError)
     await expect(unrequestedHandle.done).rejects.toBe(unrequestedError)
+
+    const missingCwdDirect = Promise.withResolvers<never>()
+    const missingCwdHandle = bindManagedProcess(spec('true', {
+      cwd: '/nonexistent-dir-xlaunch-subprocess-test',
+      graceMs: 10,
+      stdio: { stdin: 'ignore', stdout: 'inherit', stderr: 'inherit' },
+    }), {
+      stdin: null,
+      stdout: null,
+      stderr: null,
+      direct: missingCwdDirect.promise,
+      owner: {
+        signal: vi.fn(),
+        waitForExit: async () => undefined,
+        terminateForHostExit: vi.fn(),
+      },
+    })
+    missingCwdHandle.terminate()
+    const missingCwdError = new Error('subprocess scope exited before its bootstrap consumed the launch request')
+    missingCwdDirect.reject(missingCwdError)
+    await expect(missingCwdHandle.done).rejects.toBe(missingCwdError)
   })
 
   it('contains a late wait rejection after an already-aborted observation', async () => {
