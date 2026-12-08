@@ -171,6 +171,7 @@ class SystemdScopeOwner implements BoundProcessOwner {
   private stopped = false
   private observation: Promise<void> | undefined
   private killFailure: Error | undefined
+  private pendingScopeSignal: 'SIGTERM' | 'SIGKILL' | undefined
   private wakeGeneration = 0
   private wakeWaiter: { generation: number; resolve: () => void } | undefined
 
@@ -200,17 +201,20 @@ class SystemdScopeOwner implements BoundProcessOwner {
     if (result.error === undefined && result.status === 0) {
       // The unit existed to be signalled: the command had launched. (A missing
       // unit — pre-establishment cancellation — fails here and never sets it.)
+      this.pendingScopeSignal = undefined
       if (signal === 'SIGKILL') this.killFailure = undefined
       return
     }
     if (!directFallbackRequired && this.direct.running()) this.direct.signal(signal)
-    if (signal === 'SIGKILL') {
-      const output = `${result.stdout}\n${result.stderr}`
-      if (!MISSING_UNIT.test(output)) {
-        this.killFailure = result.error ?? new Error(
-          `systemctl could not signal ${this.unit}: ${output.trim() || `exit ${String(result.status)}`}`,
-        )
-      }
+    const output = `${result.stdout}\n${result.stderr}`
+    const unitMissing = MISSING_UNIT.test(output)
+    if (unitMissing && this.pendingScopeSignal !== 'SIGKILL') {
+      this.pendingScopeSignal = signal
+    }
+    if (signal === 'SIGKILL' && !unitMissing) {
+      this.killFailure = result.error ?? new Error(
+        `systemctl could not signal ${this.unit}: ${output.trim() || `exit ${String(result.status)}`}`,
+      )
     }
   }
 
@@ -243,17 +247,22 @@ class SystemdScopeOwner implements BoundProcessOwner {
     }
   }
 
-  private absentUnit(): boolean {
+  private absentUnit(establishedBeforeQuery: boolean): boolean {
     this.observeRequestConsumption()
-    if (this.establishment === 'established') return false
-    if (!this.direct.running() && existsSync(this.files.requestPath)) {
-      return false
-    }
     // A published startup error means the runner consumed the request (so the
     // file is gone) and then failed before exec — e.g. an invalid cwd. The unit
     // never existed and nothing is running; the range is finished. Without this
     // the poll fell through to 'still active' and waitForExit never resolved.
     if (existsSync(this.files.startupErrorPath)) return false
+    if (this.establishment === 'established') {
+      // A unit-absence query started before request consumption may predate
+      // StartTransientUnit; poll once more after establishment before
+      // treating absence as --collect unload.
+      return !establishedBeforeQuery
+    }
+    if (!this.direct.running()) {
+      return false
+    }
     if (this.killFailure !== undefined) throw this.killFailure
     return true
   }
@@ -282,6 +291,7 @@ class SystemdScopeOwner implements BoundProcessOwner {
 
   private async rangeActive(): Promise<boolean> {
     this.observeRequestConsumption()
+    const establishedBeforeQuery = this.establishment === 'established'
     const result = await this.query(this.systemctl, [
       '--user',
       'show',
@@ -292,7 +302,7 @@ class SystemdScopeOwner implements BoundProcessOwner {
     const output = `${result.stdout}\n${result.stderr}`
     if (result.status === 0) {
       const { loadState, activeState } = this.parseUnitState(result.stdout)
-      if (loadState === 'not-found' && activeState === 'inactive') return this.absentUnit()
+      if (loadState === 'not-found' && activeState === 'inactive') return this.absentUnit(establishedBeforeQuery)
       if (loadState !== 'loaded') {
         throw new Error(
           `systemctl returned unknown state for ${this.unit}: ${JSON.stringify({ loadState, activeState })}`,
@@ -303,6 +313,11 @@ class SystemdScopeOwner implements BoundProcessOwner {
       if (!['active', 'activating', 'reloading', 'deactivating'].includes(activeState)) {
         throw new Error(`systemctl returned unknown ActiveState for ${this.unit}: ${JSON.stringify(activeState)}`)
       }
+      const pendingSignal = this.pendingScopeSignal
+      if (pendingSignal !== undefined) {
+        this.pendingScopeSignal = undefined
+        this.signal(pendingSignal)
+      }
       if (this.killFailure !== undefined) throw this.killFailure
       return true
     }
@@ -310,7 +325,7 @@ class SystemdScopeOwner implements BoundProcessOwner {
       if (result.error !== undefined) throw result.error
       throw new Error(`systemctl could not read ${this.unit}: ${output.trim() || `exit ${String(result.status)}`}`)
     }
-    return this.absentUnit()
+    return this.absentUnit(establishedBeforeQuery)
   }
 
   private wakeObservation(): void {
@@ -406,8 +421,9 @@ function directOutcome(
         }
         resolveOutcome({ exitCode, signal })
       } catch (error) {
-        /* v8 ignore next -- Node filesystem operations throw Error instances. */
+        /* v8 ignore start -- Node filesystem operations throw Error instances. */
         const failure = error instanceof Error ? error : new Error(String(error))
+        /* v8 ignore stop */
         rejectOutcome(failure)
       }
     })
@@ -416,7 +432,9 @@ function directOutcome(
 
 function signalChildGroup(child: ReturnType<typeof spawn>, signal: 'SIGTERM' | 'SIGKILL'): void {
   const pid = child.pid
+  /* v8 ignore start -- direct.running() requires pid !== undefined; guards direct-call misuse only. */
   if (pid === undefined || pid <= 0) return
+  /* v8 ignore stop */
   try {
     process.kill(-pid, signal)
   } catch {

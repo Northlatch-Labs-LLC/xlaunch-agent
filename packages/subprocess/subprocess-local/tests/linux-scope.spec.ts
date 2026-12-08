@@ -404,7 +404,65 @@ describe('Linux scope establishment and quiescence', () => {
     })
     child.exit(127, null)
     await expect(result.direct).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(result.owner.waitForExit()).resolves.toBeUndefined()
     result.owner.cleanup?.()
+  })
+
+  it('re-polls once when request consumption races an in-flight absent-unit query', async () => {
+    let queryCount = 0
+    const { child, result, requestPath } = launch(async () => {
+      queryCount += 1
+      if (queryCount === 1) {
+        unlinkSync(requestPath)
+        return unloadedUnit()
+      }
+      return unloadedUnit()
+    }, {
+      sleep: vi.fn(async () => {}),
+    })
+    await expect(result.owner.waitForExit()).resolves.toBeUndefined()
+    expect(queryCount).toBe(2)
+    child.exit(0, null)
+    await expect(result.direct).resolves.toEqual({ exitCode: 0, signal: null })
+    result.owner.cleanup?.()
+  })
+
+  it('redelivers a pre-establishment scope signal once the active unit appears and preserves SIGKILL precedence', async () => {
+    const states = [activeUnit(), activeUnit('inactive')]
+    const spawnSync = vi.fn()
+      .mockReturnValueOnce({ status: 1, stdout: '', stderr: 'Unit xlaunch.scope could not be found.' })
+      .mockReturnValueOnce({ status: 0, stdout: '', stderr: '' })
+    const termFirst = launch(async () => states.shift() ?? activeUnit('inactive'), {
+      spawnSync: spawnSync as never,
+      sleep: vi.fn(async () => {}),
+    })
+    termFirst.result.owner.signal('SIGTERM')
+    expect(spawnSync).toHaveBeenCalledTimes(1)
+    await expect(termFirst.result.owner.waitForExit()).resolves.toBeUndefined()
+    expect(spawnSync).toHaveBeenCalledTimes(2)
+    expect(spawnSync.mock.calls[1]?.[1]).toContain('--signal=SIGTERM')
+    termFirst.child.exit(null, 'SIGTERM')
+    await expect(termFirst.result.direct).rejects.toThrow('before its bootstrap consumed')
+    termFirst.result.owner.cleanup?.()
+
+    const killStates = [activeUnit(), activeUnit('inactive')]
+    const killSpawnSync = vi.fn()
+      .mockReturnValueOnce({ status: 1, stdout: '', stderr: 'Unit xlaunch.scope could not be found.' })
+      .mockReturnValueOnce({ status: 1, stdout: '', stderr: 'Unit xlaunch.scope could not be found.' })
+      .mockReturnValueOnce({ status: 0, stdout: '', stderr: '' })
+    const killFirst = launch(async () => killStates.shift() ?? activeUnit('inactive'), {
+      spawnSync: killSpawnSync as never,
+      sleep: vi.fn(async () => {}),
+    })
+    killFirst.result.owner.signal('SIGKILL')
+    killFirst.result.owner.signal('SIGTERM')
+    expect(killSpawnSync).toHaveBeenCalledTimes(2)
+    await expect(killFirst.result.owner.waitForExit()).resolves.toBeUndefined()
+    expect(killSpawnSync).toHaveBeenCalledTimes(3)
+    expect(killSpawnSync.mock.calls[2]?.[1]).toContain('--signal=SIGKILL')
+    killFirst.child.exit(null, 'SIGKILL')
+    await expect(killFirst.result.direct).rejects.toThrow('before its bootstrap consumed')
+    killFirst.result.owner.cleanup?.()
   })
 
   it('retries a failed state query and rejects unknown states or failed final kills', async () => {
