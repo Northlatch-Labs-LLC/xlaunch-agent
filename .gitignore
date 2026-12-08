@@ -1,7 +1,12 @@
 CLAUDE.local.md
-.env
+/.env
 node_modules/
-lib/
+**/dist/lib/
+packages/*/*/lib/
+vendor/*/lib/
+apps/*/lib/
+native/**/lib/
+!packages/evals/evals/tasks/**/fixtures/**
 *.tsbuildinfo
 pnpm-debug.log
 .pnpm-store/

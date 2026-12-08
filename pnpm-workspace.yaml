@@ -44,7 +44,11 @@ overrides:
   body-parser: '>=2.4.0'
   vite: '>=6.4.4 <7'     # vitest 4.1 is tested on the 6.x line; 7/8 are untested majors
   happy-dom: '>=21.0.4'
-  dompurify: '>=3.4.13'
+  dompurify: '>=3.5.0'
+  tar: '>=8.0.2'
+  'follow-redirects': '>=1.16.2'
+  glob: '>=14.0.6'
+  minimatch: '>=11.0.8'
   postcss: '>=8.5.23'
   nanoid: '>=3.3.16'
   browserslist: '>=4.28.7'
@@ -58,7 +62,7 @@ overrides:
   source-map-js: '>=1.2.2'
   proxy-addr: '>=2.0.8'
   compression: '>=1.8.2'
-  '@modelcontextprotocol/sdk': '>=1.31.0'
+  '@modelcontextprotocol/sdk': '>=1.32.0'
 
 peerDependencyRules:
   allowedVersions:
@@ -105,7 +109,7 @@ minimumReleaseAgeExclude:
   - node-addon-require-builtin-win32-ia32-msvc@0.1.4
   - node-addon-require-builtin-win32-x64-msvc@0.1.4
   - node-addon-require-builtin@0.1.4
-  - electron@44.4.2
+  - electron@44.9.1
 
 patchedDependencies:
   '@yao-pkg/pkg@6.21.0': patches/@yao-pkg__pkg@6.21.0.patch

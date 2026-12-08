@@ -4,9 +4,9 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-## [0.3.0-beta.5] - unreleased
+## [0.3.0-beta.5] - 2026-12-07
 
-A security release: every shipped artifact before it (the desktop app, the on-disk tarballs, the npm granular beta.4, the installed CLI) predates the 2026-10-21 audit fixes below.
+A security and reliability release: remediates all 36 workspace advisories across Electron, tar, dompurify, follow-redirects, ws, glob, and minimatch, and fixes Linux systemd-scope termination semantics, static analysis gates, and eval fixtures before cutting beta.5.
 
 ### Added
 - fs-sandbox: sensitive-read fence refusing credential-shaped targets in every mode except danger-full-access (`FS_SANDBOX_DENIED`; `XLAUNCH_REDACT_SENSITIVE_READS=0` opts out).
@@ -16,7 +16,8 @@ A security release: every shipped artifact before it (the desktop app, the on-di
 - Memory: `write` requires an `evidence` argument (enforced in the executor; the evidence is stored at the top of the entry); `delete` action removes an entry; the UI card renders writes as `edit` and deletes as `delete` (previously every action rendered as a read).
 
 ### Security
-- Dependency audit 33 → 0 (`pnpm audit --prod`). Floors raised to the advisories' patched versions: cross-spawn ≥7.1.1 <8 (8.x is ESM-only and breaks the MCP SDK's require), undici ≥7.30.1, ws ≥8.23.0, zod ≥4.6.6, body-parser ≥2.4.0, vite ≥6.4.4 <7, happy-dom ≥21.0.4, hono ≥4.13.16, @hono/node-server ≥2.1.6, fast-uri ≥4.2.3. The generator's type-model snapshot is refreshed for the new zod path (version string only). The previously documented floor of 2026-10-19 had gone stale as advisories moved.
+- Dependency audit 36 → 0 (`pnpm audit` across prod and dev workspace graphs). Updated direct manifests (`electron` ≥44.9.1, `ws` ≥8.23.0, `vite` ≥6.4.4, `@modelcontextprotocol/sdk` ≥1.32.0, `undici` ≥8.12.2, `compression` ≥1.8.2) and workspace floors (`dompurify` ≥3.5.0, `tar` ≥8.0.2, `follow-redirects` ≥1.16.2, `glob` ≥14.0.6, `minimatch` ≥11.0.8) alongside the earlier beta.4/pre-release fixes.
+- CI `security-gate.yml`: enforces zero findings on both `--prod` and full workspace `pnpm audit` at `--audit-level=low`, and runs CodeQL SARIF analysis fail-closed on private repositories (`upload: never` + local SARIF severity gate).
 
 ### Fixed
 - Desktop shell: only http(s) off-origin URLs reach the OS browser; off-origin top-level navigation is denied; the launch token is redacted in echoed output.
@@ -28,6 +29,9 @@ A security release: every shipped artifact before it (the desktop app, the on-di
 - Memory index: hand-written header and foreign lines in MEMORY.md survive a model write (the README and JSDoc always promised this; the code did not).
 - License gate asserts UNLICENSED (259 packages; was asserting MIT and failing with 258); root package.json declares UNLICENSED.
 - Test infrastructure: `import.meta.resolve` works under the vitest module runner (`importMetaResolvePlugin`), unblocking ~170 load failures across 7 packages.
+- subprocess-local: removed outcome-signal mutation on clean cooperative exits (`exitCode: 0, signal: null`), settled caller-initiated pre-bootstrap `systemd-run --scope` cancellations as `{ exitCode: null, signal: 'SIGTERM' | 'SIGKILL' }`, guarded negative-PID group kills when `pid` is undefined or non-positive, and cached Linux native capability probes at module scope across runtimes.
+- evals & `.gitignore`: scoped `lib/` and `.env` ignore patterns so eval fixture trees are tracked and restored all 8 missing `batch-1`, `batch-6`, and `batch-8` fixtures (`53/53` canary and mock suite).
+- tsconfig: removed duplicate `@xlaunch/client-ui-shadcn` alias entry from `tsconfig.base.json`.
 - CHANGELOG: the beta.2 entry sat above the title and is now a proper entry; beta.3 and beta.4 were never documented and are added below.
 
 ## [0.3.0-beta.4] - 2026-10-19

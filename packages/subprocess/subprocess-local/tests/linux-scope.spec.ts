@@ -162,15 +162,26 @@ describe('Linux native capability selection', () => {
   })
 
   it('uses the default command adapters and runner resolution', () => {
-    childProcessMocks.spawnSync.mockReturnValue({ status: 0, error: undefined })
-    expect(probeLinuxScope()).toBe(true)
-    expect(probeLinuxManager()).toBe(true)
-    expect(childProcessMocks.spawnSync).toHaveBeenCalledTimes(2)
-    expect(probeLinuxBootstrap({ loadLinuxExecve: () => vi.fn() as never })).toBe(true)
-    expect(probeLinuxBootstrap({
-      runnerInvocation: [process.execPath],
-      runnerAvailable: () => true,
-    })).toBe(process.platform !== 'win32')
+    vi.useFakeTimers()
+    try {
+      vi.setSystemTime(1_000_000)
+      childProcessMocks.spawnSync.mockReturnValue({ status: 0, error: undefined })
+      expect(probeLinuxScope()).toBe(true)
+      expect(probeLinuxManager()).toBe(true)
+      expect(probeLinuxManager()).toBe(true)
+      expect(childProcessMocks.spawnSync).toHaveBeenCalledTimes(2)
+      vi.advanceTimersByTime(6_000)
+      childProcessMocks.spawnSync.mockReturnValueOnce({ status: 1, error: undefined })
+      expect(probeLinuxManager()).toBe(false)
+      expect(childProcessMocks.spawnSync).toHaveBeenCalledTimes(3)
+      expect(probeLinuxBootstrap({ loadLinuxExecve: () => vi.fn() as never })).toBe(true)
+      expect(probeLinuxBootstrap({
+        runnerInvocation: [process.execPath],
+        runnerAvailable: () => true,
+      })).toBe(process.platform !== 'win32')
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it('keeps quieting on the transient-scope probe but preserves manager diagnostics', () => {
@@ -259,6 +270,30 @@ describe('Linux scope establishment and quiescence', () => {
 
     child.exit(null, 'SIGKILL')
     await expect(result.direct).resolves.toEqual({ exitCode: null, signal: 'SIGKILL' })
+    result.owner.cleanup?.()
+  })
+
+  it('still signals the direct group when the scope is activating before request consumption', async () => {
+    const spawnSync = vi.fn(() => ({ status: 0, stdout: '', stderr: '' }))
+    const sleepGate = Promise.withResolvers<undefined>()
+    const sleep = vi.fn(async () => { await sleepGate.promise })
+    const states = [activeUnit('activating'), activeUnit('inactive')]
+    const { child, result } = launch(async () => states.shift() ?? activeUnit('inactive'), {
+      spawnSync: spawnSync as never,
+      sleep,
+    })
+    const waiting = result.owner.waitForExit()
+    await Promise.resolve()
+    expect((result.owner as unknown as { established: boolean }).established).toBe(true)
+    const processKill = vi.spyOn(process, 'kill').mockReturnValue(true)
+    result.owner.signal('SIGKILL')
+    expect(processKill).toHaveBeenCalledExactlyOnceWith(-321, 'SIGKILL')
+    expect(spawnSync).toHaveBeenCalledOnce()
+    sleepGate.resolve(undefined)
+    await expect(waiting).resolves.toBeUndefined()
+    const direct = expect(result.direct).rejects.toThrow('before its bootstrap consumed')
+    child.exit(null, 'SIGKILL')
+    await direct
     result.owner.cleanup?.()
   })
 
@@ -369,7 +404,65 @@ describe('Linux scope establishment and quiescence', () => {
     })
     child.exit(127, null)
     await expect(result.direct).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(result.owner.waitForExit()).resolves.toBeUndefined()
     result.owner.cleanup?.()
+  })
+
+  it('re-polls once when request consumption races an in-flight absent-unit query', async () => {
+    let queryCount = 0
+    const { child, result, requestPath } = launch(async () => {
+      queryCount += 1
+      if (queryCount === 1) {
+        unlinkSync(requestPath)
+        return unloadedUnit()
+      }
+      return unloadedUnit()
+    }, {
+      sleep: vi.fn(async () => {}),
+    })
+    await expect(result.owner.waitForExit()).resolves.toBeUndefined()
+    expect(queryCount).toBe(2)
+    child.exit(0, null)
+    await expect(result.direct).resolves.toEqual({ exitCode: 0, signal: null })
+    result.owner.cleanup?.()
+  })
+
+  it('redelivers a pre-establishment scope signal once the active unit appears and preserves SIGKILL precedence', async () => {
+    const states = [activeUnit(), activeUnit('inactive')]
+    const spawnSync = vi.fn()
+      .mockReturnValueOnce({ status: 1, stdout: '', stderr: 'Unit xlaunch.scope could not be found.' })
+      .mockReturnValueOnce({ status: 0, stdout: '', stderr: '' })
+    const termFirst = launch(async () => states.shift() ?? activeUnit('inactive'), {
+      spawnSync: spawnSync as never,
+      sleep: vi.fn(async () => {}),
+    })
+    termFirst.result.owner.signal('SIGTERM')
+    expect(spawnSync).toHaveBeenCalledTimes(1)
+    await expect(termFirst.result.owner.waitForExit()).resolves.toBeUndefined()
+    expect(spawnSync).toHaveBeenCalledTimes(2)
+    expect(spawnSync.mock.calls[1]?.[1]).toContain('--signal=SIGTERM')
+    termFirst.child.exit(null, 'SIGTERM')
+    await expect(termFirst.result.direct).rejects.toThrow('before its bootstrap consumed')
+    termFirst.result.owner.cleanup?.()
+
+    const killStates = [activeUnit(), activeUnit('inactive')]
+    const killSpawnSync = vi.fn()
+      .mockReturnValueOnce({ status: 1, stdout: '', stderr: 'Unit xlaunch.scope could not be found.' })
+      .mockReturnValueOnce({ status: 1, stdout: '', stderr: 'Unit xlaunch.scope could not be found.' })
+      .mockReturnValueOnce({ status: 0, stdout: '', stderr: '' })
+    const killFirst = launch(async () => killStates.shift() ?? activeUnit('inactive'), {
+      spawnSync: killSpawnSync as never,
+      sleep: vi.fn(async () => {}),
+    })
+    killFirst.result.owner.signal('SIGKILL')
+    killFirst.result.owner.signal('SIGTERM')
+    expect(killSpawnSync).toHaveBeenCalledTimes(2)
+    await expect(killFirst.result.owner.waitForExit()).resolves.toBeUndefined()
+    expect(killSpawnSync).toHaveBeenCalledTimes(3)
+    expect(killSpawnSync.mock.calls[2]?.[1]).toContain('--signal=SIGKILL')
+    killFirst.child.exit(null, 'SIGKILL')
+    await expect(killFirst.result.direct).rejects.toThrow('before its bootstrap consumed')
+    killFirst.result.owner.cleanup?.()
   })
 
   it('retries a failed state query and rejects unknown states or failed final kills', async () => {
@@ -541,6 +634,65 @@ describe('Linux scope establishment and quiescence', () => {
     result.owner.terminateForHostExit()
     expect(events).toEqual(['direct', 'scope'])
     result.owner.cleanup?.()
+  })
+
+  it('stops an orphaned active scope when the pre-exec launcher exited before consumption or after startup error', async () => {
+    const stopRequestSpawnSync = vi.fn(() => ({ status: 0, stdout: '', stderr: '' }))
+    const orphanedRequest = launch(async () => activeUnit('activating'), {
+      spawnSync: stopRequestSpawnSync as never,
+    })
+    orphanedRequest.child.exit(null, 'SIGTERM')
+    await expect(orphanedRequest.result.direct).rejects.toThrow('before its bootstrap consumed')
+    await expect(orphanedRequest.result.owner.waitForExit()).resolves.toBeUndefined()
+    expect(stopRequestSpawnSync).toHaveBeenCalledWith('/bin/systemctl', expect.arrayContaining([
+      '--user', 'stop', '--no-block',
+    ]), expect.anything())
+    orphanedRequest.result.owner.cleanup?.()
+
+    const stopStartupSpawnSync = vi.fn(() => ({ status: 0, stdout: '', stderr: '' }))
+    const orphanedStartup = launch(async () => activeUnit(), {
+      spawnSync: stopStartupSpawnSync as never,
+    })
+    const files = linuxLaunchFilesFromLocator(orphanedStartup.requestPath)
+    unlinkSync(orphanedStartup.requestPath)
+    writeLinuxStartupError(files, {
+      type: 'error',
+      error: { name: 'Error', message: 'spawn tool ENOENT', code: 'ENOENT' },
+    })
+    orphanedStartup.child.exit(127, null)
+    await expect(orphanedStartup.result.direct).rejects.toMatchObject({ code: 'ENOENT' })
+    await expect(orphanedStartup.result.owner.waitForExit()).resolves.toBeUndefined()
+    expect(stopStartupSpawnSync).toHaveBeenCalledWith('/bin/systemctl', expect.arrayContaining([
+      '--user', 'stop', '--no-block',
+    ]), expect.anything())
+    orphanedStartup.result.owner.cleanup?.()
+  })
+
+  it('reinforces confirmed SIGKILL on a live direct launcher and stops a scope that stays active across post-SIGKILL polls', async () => {
+    const states = [activeUnit(), activeUnit(), activeUnit(), activeUnit('inactive')]
+    let queryIndex = 0
+    const spawnSync = vi.fn(() => ({ status: 0, stdout: '', stderr: '' }))
+    const launched = launch(async () => {
+      queryIndex += 1
+      if (queryIndex === 2) launched.child.exit(null, 'SIGKILL')
+      return states.shift() ?? activeUnit('inactive')
+    }, {
+      spawnSync: spawnSync as never,
+      sleep: vi.fn(async () => {}),
+    })
+    consumeLinuxLaunchRequest(launched.requestPath)
+    const processKill = vi.spyOn(process, 'kill').mockReturnValue(true)
+
+    launched.result.owner.signal('SIGKILL')
+    expect(processKill).toHaveBeenCalledExactlyOnceWith(-321, 'SIGKILL')
+
+    await expect(launched.result.owner.waitForExit()).resolves.toBeUndefined()
+    expect(queryIndex).toBe(4)
+    expect(spawnSync).toHaveBeenCalledWith('/bin/systemctl', expect.arrayContaining([
+      '--user', 'stop', '--no-block',
+    ]), expect.anything())
+    await expect(launched.result.direct).resolves.toEqual({ exitCode: null, signal: 'SIGKILL' })
+    launched.result.owner.cleanup?.()
   })
 })
 

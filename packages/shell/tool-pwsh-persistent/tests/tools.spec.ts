@@ -104,7 +104,7 @@ type StubMode =
   | 'exit-after-send'
   | 'prompt-collision'
 
-const START_PATTERN = /__XLAUNCH_PERSISTENT_PWSH_START_[^_]+(?:-[^_]+)*__/
+const START_PATTERN = /__XLAUNCH_PERSISTENT_PWSH_START_[^_\r\n]+__/
 const END_PATTERN = /__XLAUNCH_PERSISTENT_PWSH_END_[^:]+:/
 
 class StubTerminalSession implements TerminalBackendSession {

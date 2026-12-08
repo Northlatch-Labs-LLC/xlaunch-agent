@@ -37,6 +37,7 @@ jobs:
     # repo also runs dedicated Windows lanes), so hosted Linux covers them.
     name: Verify (typecheck, build, doc gates)
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -89,8 +90,13 @@ jobs:
         run: pnpm run verify-prefix-stability
 
   test:
-    name: Unit tests
+    name: Unit tests (${{ matrix.shard }}/6)
     runs-on: ubuntu-latest
+    timeout-minutes: 12
+    strategy:
+      fail-fast: false
+      matrix:
+        shard: [1, 2, 3, 4, 5, 6]
     steps:
       - name: Check out repository
         uses: actions/checkout@v7
@@ -124,8 +130,8 @@ jobs:
       # (.spec.{ts,tsx}); the e2e suites live in a separate config
       # (vitest.e2e.config.ts) and run only through `pnpm run test:e2e`, so
       # platform-gated runners (real bwrap/Landlock/Seatbelt) stay out of here.
-      - name: Unit tests
-        run: pnpm run test
+      - name: Unit tests (shard ${{ matrix.shard }}/6)
+        run: pnpm exec vitest run --shard=${{ matrix.shard }}/6
 
   # PR gate for the eval harness: a pull request that touches packages/evals
   # must prove the verifiers (canary), but PRs never run full suites — the
@@ -136,6 +142,7 @@ jobs:
   evals-canary:
     name: Evals canary (PR gate)
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     if: github.event_name == 'pull_request'
     steps:
       # Full history so the merge-base diff below can name the changed files.

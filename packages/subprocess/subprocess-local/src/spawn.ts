@@ -11,7 +11,7 @@
 import { type ChildProcess, type SpawnOptions, spawn, spawnSync } from 'node:child_process'
 import type { Readable } from 'node:stream'
 import { randomBytes } from 'node:crypto'
-import { closeSync, mkdtempSync, openSync, rmdirSync, unlinkSync, writeSync } from 'node:fs'
+import { closeSync, mkdtempSync, openSync, rmdirSync, statSync, unlinkSync, writeSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { setTimeout as sleepMs } from 'node:timers/promises'
@@ -295,7 +295,7 @@ export class OutputCollector {
  * @param sig - the signal to deliver to the whole group.
  */
 export function killGroup(pid: number | undefined, sig: NodeJS.Signals): void {
-  if (pid === undefined) return
+  if (pid === undefined || !Number.isInteger(pid) || pid <= 0) return
   try {
     process.kill(-pid, sig)
   } catch {
@@ -337,7 +337,7 @@ function signalTree(
   taskkill: (pid: number) => void,
 ): void {
   /* v8 ignore next -- kill/terminate gate on treeAlive(), which is false without a pid; this guard protects direct callers only. */
-  if (pid === undefined) return
+  if (pid === undefined || !Number.isInteger(pid) || pid <= 0) return
   if (platform === 'win32') {
     taskkill(pid)
     return
@@ -380,6 +380,14 @@ export function validateSubprocessSpec(spec: SubprocessSpawnSpec): void {
   }
 }
 
+function isAccessibleDirectory(path: string): boolean {
+  try {
+    return statSync(path).isDirectory()
+  } catch {
+    return false
+  }
+}
+
 function directChildResult(child: ChildProcess): Promise<SubprocessOutcome> {
   return new Promise((resolve, reject) => {
     let completed = false
@@ -416,7 +424,7 @@ function fallbackOwner(
   )
 
   const alive = (): boolean => {
-    if (stopped || pid === undefined) return false
+    if (stopped || pid === undefined || !Number.isInteger(pid) || pid <= 0) return false
     if (platform === 'win32') return child.exitCode === null && child.signalCode === null
     try {
       process.kill(-pid, 0)
@@ -534,12 +542,6 @@ export function bindManagedProcess(
     rangeExitObservation ??= (async () => {
       await launch.owner.waitForExit()
       rangeExitObserved = true
-      // The range is gone, so a LATER signal would be stale (the escalation
-      // timer can fire after a natural exit wins the race) and must not colour
-      // a cleanly-settled outcome. A signal this handle already SENT is not
-      // stale: it is why the range is gone, and the outcome must report it.
-      // Freeze the stamp instead of clearing it.
-      requestedSignalAtExit ??= requestedSignal
       if (graceTimer !== undefined) clearTimeout(graceTimer)
       graceTimer = undefined
       spec.signal?.removeEventListener('abort', onAbort)
@@ -551,24 +553,21 @@ export function bindManagedProcess(
     return rangeExitObservation
   }
 
-  // The last signal this handle SENT to its managed range. On Linux the launch
-  // process sits inside the unit it kills ('--kill-whom=all'), so the wrapper
-  // can exit CLEANLY (signal null) on some setups while the command was in
-  // fact terminated by that signal. Callers — kill(), abort, timeout — key on
-  // the signal, so the settled outcome reports what was actually sent.
-  let requestedSignal: 'SIGTERM' | 'SIGKILL' | undefined
-  // The signal that had been sent at the moment the range was observed gone.
-  let requestedSignalAtExit: 'SIGTERM' | 'SIGKILL' | undefined
+  // Last signal dispatched to the managed range (used only when Linux
+  // systemd-run --scope is killed by this handle before bootstrap consumes its
+  // launch request; normal child outcomes carry their own exitCode/signal).
+  let lastSentSignal: 'SIGTERM' | 'SIGKILL' | undefined
 
   const kill = (sig: 'SIGTERM' | 'SIGKILL', cancellationReason?: unknown): void => {
     if (rangeExitObserved) return
-    requestedSignal = sig
+    lastSentSignal = sig
     launch.owner.signal(sig, cancellationReason)
   }
 
   const terminateWithReason = (cancellationReason: unknown): void => {
     if (rangeExitObserved || terminationStarted) return
     terminationStarted = true
+    lastSentSignal ??= 'SIGTERM'
     // Keep the shared observation rejection available to waitForExit() without
     // leaking an unhandled rejection when a caller only invokes terminate().
     void observeRangeExit().catch(() => {})
@@ -610,11 +609,7 @@ export function bindManagedProcess(
       spec.signal?.removeEventListener('abort', onAbort)
     }
     const settle = (outcome: SubprocessOutcome): void => {
-      const sent = rangeExitObserved ? requestedSignalAtExit : requestedSignal
       if (settled) return
-      if (outcome.signal === null && sent !== undefined) {
-        outcome = { ...outcome, signal: sent }
-      }
       settled = true
       retireAbortListener()
       // Only harness-collected pipes are force-closed at the drain boundary;
@@ -622,6 +617,14 @@ export function bindManagedProcess(
       stopCollectors()
       cleanup()
       resolve(outcome)
+    }
+    const settleAfterStreams = (outcome: SubprocessOutcome): void => {
+      if (stdoutClosed === undefined && stderrClosed === undefined) {
+        settle(outcome)
+        return
+      }
+      pipeDrainTimer = setTimeout(() => { settle(outcome) }, spec.graceMs)
+      void outputStreamsClosed.then(() => { settle(outcome) })
     }
     const fail = (error: unknown): void => {
       settled = true
@@ -634,13 +637,23 @@ export function bindManagedProcess(
       reject(error)
     }
     launch.direct.then((outcome) => {
-      if (stdoutClosed === undefined && stderrClosed === undefined) {
-        settle(outcome)
+      settleAfterStreams(outcome)
+    }, (error: unknown) => {
+      // On Linux, signalling immediately after spawn can tear down the
+      // transient systemd-run scope before runner.js unlinks requestPath.
+      // When this handle initiated termination, that exit IS the expected
+      // signal termination rather than an unrequested bootstrap failure.
+      if (
+        terminationStarted
+        && error instanceof Error
+        && error.message === 'subprocess scope exited before its bootstrap consumed the launch request'
+        && isAccessibleDirectory(spec.cwd)
+      ) {
+        settleAfterStreams({ exitCode: null, signal: lastSentSignal ?? 'SIGTERM' })
         return
       }
-      pipeDrainTimer = setTimeout(() => { settle(outcome) }, spec.graceMs)
-      void outputStreamsClosed.then(() => { settle(outcome) })
-    }, fail)
+      fail(error)
+    })
     function cleanup(): void {
       // graceTimer deliberately NOT cleared: forced termination must still
       // reach range survivors after the spawned command settles.
