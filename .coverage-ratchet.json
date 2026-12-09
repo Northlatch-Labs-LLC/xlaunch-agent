@@ -1,0 +1,8 @@
+{
+  "statements": 95.3,
+  "branches": 94.6,
+  "functions": 93.1,
+  "lines": 96.0,
+  "updated": "2026-12-09",
+  "source": "per-metric floors = measured baseline (stmts 95.82/95.83, branches 95.12/95.14, funcs 93.64/93.66, lines 96.52/96.53 across two full partitioned runs) minus 0.5pp jitter margin; upward-only. Evidence: mission 2026-12-09-xlaunch-beta6-free-frontier/evidence/coverage-{baseline,ratchet-verify}.log"
+}

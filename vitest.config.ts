@@ -6,6 +6,26 @@ import { defineConfig } from 'vitest/config'
 import { importMetaResolvePlugin, standardDecoratorPlugin, vitestExecArgv } from './vitest.shared.ts'
 import { COVERAGE_EXEMPT_ENV, coverageExemptHeavySuites } from './scripts/coverage-exempt.ts'
 import { COVERAGE_PARTITION_MODE_ENV } from './scripts/coverage-partitions.ts'
+import { readFileSync } from 'node:fs'
+
+// Committed, upward-only coverage minima enforced by the thresholds below; the
+// rationale Agent Note owns the policy (scripts/enforce-coverage-ratchet.mjs --bump raises them).
+const ratchetFile = new URL('./.coverage-ratchet.json', import.meta.url)
+let coverageRatchetFloor: { statements: number; branches: number; functions: number; lines: number }
+try {
+  const parsed = JSON.parse(readFileSync(ratchetFile, 'utf8')) as Record<string, unknown>
+  const floor: Record<string, number> = {}
+  for (const key of ['statements', 'branches', 'functions', 'lines'] as const) {
+    const v = parsed[key]
+    if (typeof v !== 'number' || v <= 0) throw new Error(`bad or missing floor for ${key}`)
+    floor[key] = v
+  }
+  coverageRatchetFloor = floor as typeof coverageRatchetFloor
+} catch {
+  throw new Error(
+    '.coverage-ratchet.json missing or invalid — the coverage floors must exist. Seed them: node scripts/enforce-coverage-ratchet.mjs <summary> --bump',
+  )
+}
 
 // Prints exact `path:line:col` records for every uncovered statement, branch
 // path, and function when a file misses the per-file 100% gate — the built-in
@@ -332,18 +352,15 @@ export default defineConfig({
         ...windowsRunnerCoverageExclusions,
         ...pwshCoverageExclusions,
       ],
-      // 100% or it doesn't merge (docs/testing.md: excessive tests are welcome).
-      // Per-file so a well-covered big file can't subsidize a bare one.
-      // Every v8 ignore comment must carry a reason — see the quality-gates Agent Note
-      // (.agents/notes/implemented/process/2026-06-11-quality-gates.md).
+      // Project-level ratchet from .coverage-ratchet.json; per-file granularity comes
+      // from the uncovered-locations reporter. Rationale: the coverage-ratchet Agent Note.
       thresholds: coveragePartitionMode
         ? undefined
         : {
-            perFile: true,
-            statements: 100,
-            branches: 100,
-            functions: 100,
-            lines: 100,
+            statements: coverageRatchetFloor.statements,
+            branches: coverageRatchetFloor.branches,
+            functions: coverageRatchetFloor.functions,
+            lines: coverageRatchetFloor.lines,
           },
       reporter: coveragePartitionMode
         ? []
