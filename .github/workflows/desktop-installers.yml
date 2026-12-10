@@ -52,8 +52,8 @@ jobs:
       - name: Pack release families
         shell: bash
         run: |
-          pnpm run release:pack -- --family xlaunch --out dist/npm-xlaunch --concurrency 4
-          pnpm run release:pack -- --family vendor --out dist/npm-vendor --concurrency 4
+          pnpm exec tsx scripts/release/pack.ts --family xlaunch --out dist/npm-xlaunch --concurrency 4
+          pnpm exec tsx scripts/release/pack.ts --family vendor --out dist/npm-vendor --concurrency 4
           mkdir -p dist/npm-landlock
           npm pack @xlaunch/node-addon-landlock-run@0.1.1 @xlaunch/node-addon-landlock-run-linux-x64@0.1.1 @xlaunch/node-addon-landlock-run-linux-arm64@0.1.1 --pack-destination dist/npm-landlock
 
