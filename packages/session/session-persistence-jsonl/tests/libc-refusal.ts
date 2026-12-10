@@ -16,7 +16,7 @@ export interface FlockRefusals {
 }
 
 interface KoffiLike {
-  load: (name: string) => { func: (...funcArgs: unknown[]) => (...args: never[]) => number }
+  load: (name: string) => { func: (...funcArgs: unknown[]) => unknown }
   errno: () => number
 }
 
@@ -54,7 +54,7 @@ export function refusingKoffi<T extends KoffiLike>(real: T, refuse: FlockRefusal
               injected = constants.errno.EWOULDBLOCK
               return -1
             }
-            return native(...args)
+            return native(...(args as unknown[]))
           }
         },
       }
