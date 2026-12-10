@@ -196,6 +196,35 @@ describe('spawn construction (pure, every platform)', () => {
     }
   }
 
+  it('classifies a start-race deadline rejection as timedOut, not an error', async () => {
+    // On Windows a terminate that races the child's start commit settles
+    // `done` as a rejection carrying the caller-owned deadline reason. The
+    // executor must classify that race through the deadline instead of
+    // surfacing the reason as a run error.
+    class StartRaceSubprocessRuntime extends CapturingSubprocessRuntime {
+      override spawn(spec: SubprocessSpawnSpec): SubprocessHandle {
+        const handle = super.spawn(spec)
+        const raced = new Promise<SubprocessOutcome>((_, reject) => {
+          spec.signal?.addEventListener('abort', () => {
+            // Reject with the caller-owned reason, exactly like the Windows
+            // start-cancellation mapping does.
+            reject(spec.signal?.reason)
+          }, { once: true })
+        })
+        return { ...handle, done: raced }
+      }
+    }
+
+    const ctx = new Context()
+    const subprocess = new StartRaceSubprocessRuntime(ctx)
+    await ctx.plugin(PwshLocalExecutor)
+    const result = await ctx.shell.run(ctx.shell.resolve({ command: 'Start-Sleep -Seconds 60', timeoutMs: 50 }))
+    expect(result.timedOut).toBe(true)
+    expect(result.aborted).toBe(false)
+    expect(result.exitCode).toBeNull()
+    expect(subprocess.specs).toHaveLength(1)
+  })
+
   it('runs every command as ONE argv element under the UTF-8 encoding preamble', async () => {
     const ctx = new Context()
     const subprocess = new CapturingSubprocessRuntime(ctx)

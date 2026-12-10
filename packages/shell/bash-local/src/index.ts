@@ -226,7 +226,14 @@ export class LocalBashExecutor extends ShellExecutor {
     // One deadline combines timeout and upstream cancellation; disposal clears its timer.
     using d = deadline(spec.signal, spec.timeoutMs, 'BASH_TIMEOUT')
     const handle = this.ctx.subprocess.spawn(this.spawnSpec(spec, argv, spec.stdoutMaxBytes, d.signal))
-    const outcome = await handle.done
+    // A terminate that races the child's start commit settles as a rejection
+    // carrying this handle's own deadline reason (the subprocess layer's
+    // contract). That race IS the timeout/abort: classify it as the deadline
+    // dictates instead of surfacing the caller-owned reason as an error.
+    const outcome = await handle.done.catch((error: unknown) => {
+      if (d.signal.aborted) return { exitCode: null, signal: 'SIGTERM' as const }
+      throw error
+    })
     const collected = LocalBashExecutor.collected(handle)
     // Only this executor's timeout reason counts as timedOut; outer deadlines count as aborts.
     const timedOut = timeoutOf(d.signal, 'BASH_TIMEOUT') !== undefined
