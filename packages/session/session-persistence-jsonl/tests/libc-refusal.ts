@@ -16,7 +16,7 @@ export interface FlockRefusals {
 }
 
 interface KoffiLike {
-  load: (name: string) => { func: (prototype: string) => (...args: number[]) => number }
+  load: (name: string) => { func: (...funcArgs: unknown[]) => (...args: never[]) => number }
   errno: () => number
 }
 
@@ -34,9 +34,15 @@ export function refusingKoffi<T extends KoffiLike>(real: T, refuse: FlockRefusal
       const library = real.load(name)
       return {
         ...library,
-        func: (prototype: string) => {
-          const native = library.func(prototype)
-          if (!prototype.includes('flock(')) return native
+        // Forward every argument form: koffi accepts a single prototype string
+        // or a (convention, name, result, arguments) tuple. The flock refusal
+        // only applies to the single-string POSIX prototype; the win32
+        // semaphore declarations pass through untouched so their kernel calls
+        // reach the real library with their full declaration.
+        func: (...funcArgs: unknown[]) => {
+          const prototype = String(funcArgs[0])
+          const native = library.func(...(funcArgs as [string]))
+          if (funcArgs.length !== 1 || !prototype.includes('flock(')) return native
           return (...args: number[]) => {
             if (refuse.flock) {
               refuse.flock = false
