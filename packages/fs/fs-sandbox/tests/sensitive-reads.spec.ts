@@ -22,6 +22,23 @@ describe('sensitive-read policy', () => {
       expect(isSensitivePath('/Users/me/vault.kdbx')).toBe(true)
     })
 
+    it('refuses native Windows path shapes: backslashes, drive letters, mixed separators', () => {
+      // realpath() emits native separators on Windows; the fence must split
+      // on both. These shapes were the first native Windows run's C2 escapes.
+      expect(isSensitivePath('C:\\Users\\me\\project\\.env')).toBe(true)
+      expect(isSensitivePath('C:\\Users\\me\\.xlaunch\\.credentials.yaml')).toBe(true)
+      expect(isSensitivePath('C:\\Users\\me\\.ssh\\id_rsa')).toBe(true)
+      expect(isSensitivePath('C:/Users/me/project/.env')).toBe(true)
+      expect(isSensitivePath('C:\\Users\\me\\project\.env.example')).toBe(false)
+      expect(isSensitivePath('C:\\Users\\me\\project\\src\\index.ts')).toBe(false)
+    })
+
+    it('refuses case-variant basenames (NTFS lookups are case-insensitive)', () => {
+      expect(isSensitivePath('/Users/me/project/.ENV')).toBe(true)
+      expect(isSensitivePath('C:\\Users\\me\\project\\.Env')).toBe(true)
+      expect(isSensitivePath('/Users/me/.SSH/id_rsa')).toBe(true)
+    })
+
     it('allows ordinary source and config files', () => {
       expect(isSensitivePath('/Users/me/project/src/index.ts')).toBe(false)
       expect(isSensitivePath('/Users/me/project/.env.example')).toBe(false)

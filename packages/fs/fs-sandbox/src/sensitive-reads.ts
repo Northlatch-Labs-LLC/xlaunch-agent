@@ -52,10 +52,14 @@ export function sensitiveReadsEnabled(): boolean {
  * @param targetKey - the canonical absolute path (a `resolve()`d target key).
  */
 export function isSensitivePath(targetKey: string): boolean {
-  const segments = targetKey.split('/')
-  const basename = segments[segments.length - 1] ?? ''
+  // targetKey is a realpath, so its separators are native to the host
+  // (backslashes on Windows): split on both, and compare basenames
+  // case-insensitively because NTFS lookups are case-insensitive — an
+  // `.ENV` must fence exactly like `.env`.
+  const segments = targetKey.split(/[\\/]+/)
+  const basename = (segments[segments.length - 1] ?? '').toLowerCase()
   if (SENSITIVE_BASENAMES.has(basename)) return true
-  if (segments.some(segment => SENSITIVE_DIR_NAMES.has(segment))) return true
+  if (segments.some(segment => SENSITIVE_DIR_NAMES.has(segment.toLowerCase()))) return true
   if (SENSITIVE_SUFFIXES.some(suffix => basename.endsWith(suffix))) return true
   // A sibling of the store (`.credentials.yaml.key`-style sidecars) is treated
   // as sensitive when it shares the prefix before the first dot.
