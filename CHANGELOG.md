@@ -4,6 +4,19 @@ All notable changes to this project are documented in this file.
 
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.3.0-beta.6] - 2026-12-10
+
+The self-owned-trust release (`main-release`, `1e10cb07`): signs all release payloads with `minisign 2.x` (`SLH-DSA`, Key ID `83A4AE69D2D44192`), expands cross-platform CI execution to Windows and macOS, and enforces an upward-only coverage ratchet.
+
+### Added
+- `.coverage-ratchet.json` (`95.3%` statements, `94.6%` branches, `93.1%` functions, `96.0%` lines) to prevent coverage regressions in `vitest.config.ts`.
+- Observational Windows and macOS unit CI lane (`windows-measure`) running the full unit inventory off Linux.
+
+### Changed / Fixed
+- Stamped workspace packages at `0.3.0-beta.6` and published the bundled CLI via `@xlaunch/harness@0.3.0-beta.6`.
+- Fixed cross-platform fixture path handling (`node:path`), Windows/case-insensitive sensitive-read fencing in `fs-sandbox`, deadline start-race classification in `executors`, Koffi mock argument forwarding in `lease-spec`, and host-aware picker scope fencing in `windows-singles`.
+- Published 22 `minisign 2.x`-signed release assets (Apple Silicon & Intel macOS `.dmg`/`.zip`, 6 native CLI binaries across macOS/Linux/Windows, and bundled tarball) on `xlaunch-agent-releases` and wired `xlaunch.work/download`.
+
 ## [0.3.0-beta.5] - 2026-12-07
 
 A security and reliability release: remediates all 36 workspace advisories across Electron, tar, dompurify, follow-redirects, ws, glob, and minimatch, and fixes Linux systemd-scope termination semantics, static analysis gates, and eval fixtures before cutting beta.5.
