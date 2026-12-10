@@ -43,7 +43,7 @@ jobs:
 
       - name: Install dependencies
         shell: bash
-        run: pnpm install --frozen-lockfile --ignore-scripts
+        run: pnpm install --frozen-lockfile
 
       - name: Build official bundle
         shell: bash
@@ -52,8 +52,8 @@ jobs:
       - name: Pack release families
         shell: bash
         run: |
-          pnpm exec tsx scripts/release/pack.ts --family xlaunch --out dist/npm-xlaunch --concurrency 4
-          pnpm exec tsx scripts/release/pack.ts --family vendor --out dist/npm-vendor --concurrency 4
+          pnpm run release:pack --family xlaunch --out dist/npm-xlaunch --concurrency 4
+          pnpm run release:pack --family vendor --out dist/npm-vendor --concurrency 4
           mkdir -p dist/npm-landlock
           npm pack @xlaunch/node-addon-landlock-run@0.1.1 @xlaunch/node-addon-landlock-run-linux-x64@0.1.1 @xlaunch/node-addon-landlock-run-linux-arm64@0.1.1 --pack-destination dist/npm-landlock
 
@@ -67,15 +67,9 @@ jobs:
         shell: bash
         run: node scripts/runtime.mjs --platform ${{ matrix.runtimePlatform }} --arch x64
 
-      - name: Install Electron builder toolchain
-        working-directory: apps/desktop
-        shell: bash
-        run: npm install --no-audit --no-fund --ignore-scripts
-
       - name: Build desktop installer (${{ matrix.distScript }})
-        working-directory: apps/desktop
         shell: bash
-        run: npm run ${{ matrix.distScript }}
+        run: pnpm --dir apps/desktop run ${{ matrix.distScript }}
 
       - name: Upload built installers
         uses: actions/upload-artifact@v4
