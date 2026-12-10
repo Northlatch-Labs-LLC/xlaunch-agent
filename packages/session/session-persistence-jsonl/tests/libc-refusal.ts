@@ -15,9 +15,9 @@ export interface FlockRefusals {
   flockBusy: boolean
 }
 
-interface KoffiLike {
-  load: (name: string) => { func: (...funcArgs: unknown[]) => unknown }
-  errno: () => number
+/** The parts of a Koffi module this wrapper touches. */
+interface KoffiLibrary {
+  func: (...funcArgs: unknown[]) => unknown
 }
 
 /**
@@ -26,12 +26,12 @@ interface KoffiLike {
  * @param refuse - the test's refusal flags, read at call time.
  * @returns a Koffi-shaped object for the module under test.
  */
-export function refusingKoffi<T extends KoffiLike>(real: T, refuse: FlockRefusals): T {
+export function refusingKoffi<T extends { load: (name: string) => unknown; errno: () => number }>(real: T, refuse: FlockRefusals): T {
   let injected: number | undefined
   return {
     ...real,
     load: (name: string) => {
-      const library = real.load(name)
+      const library = real.load(name) as KoffiLibrary
       return {
         ...library,
         // Forward every argument form: koffi accepts a single prototype string
@@ -41,7 +41,7 @@ export function refusingKoffi<T extends KoffiLike>(real: T, refuse: FlockRefusal
         // reach the real library with their full declaration.
         func: (...funcArgs: unknown[]) => {
           const prototype = String(funcArgs[0])
-          const native = library.func(...(funcArgs as [string]))
+          const native = library.func(...funcArgs) as (...callArgs: unknown[]) => number
           if (funcArgs.length !== 1 || !prototype.includes('flock(')) return native
           return (...args: number[]) => {
             if (refuse.flock) {
@@ -54,7 +54,7 @@ export function refusingKoffi<T extends KoffiLike>(real: T, refuse: FlockRefusal
               injected = constants.errno.EWOULDBLOCK
               return -1
             }
-            return native(...(args as unknown[]))
+            return native(...args)
           }
         },
       }
