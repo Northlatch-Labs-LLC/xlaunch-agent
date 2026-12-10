@@ -44,7 +44,11 @@ jobs:
       - name: Prefer Windows System32 bsdtar over MSYS GNU tar
         if: runner.os == 'Windows'
         shell: bash
-        run: echo "C:\\Windows\\System32" >> "$GITHUB_PATH"
+        run: |
+          mkdir -p "$RUNNER_TEMP/winbin"
+          cp /c/Windows/System32/tar.exe "$RUNNER_TEMP/winbin/tar.exe"
+          cygpath -w "$RUNNER_TEMP/winbin" >> "$GITHUB_PATH"
+          "$RUNNER_TEMP/winbin/tar.exe" --version
 
       - name: Install dependencies
         shell: bash
