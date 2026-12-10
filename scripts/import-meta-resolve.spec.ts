@@ -13,7 +13,7 @@ describe('import.meta.resolve under the vitest module runner', () => {
     const resolved = import.meta.resolve('vitest/package.json')
     expect(resolved.startsWith('file://')).toBe(true)
     expect(() => new URL('.', resolved)).not.toThrow()
-    expect(fileURLToPath(resolved).endsWith('/vitest/package.json')).toBe(true)
+    expect(fileURLToPath(resolved).split(/[\\/]+/).join('/').endsWith('/vitest/package.json')).toBe(true)
   })
 
   it('honours the two-argument parent form', () => {

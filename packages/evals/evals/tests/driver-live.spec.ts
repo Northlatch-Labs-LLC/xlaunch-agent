@@ -169,8 +169,12 @@ describe('seedLiveHomeCredentials', () => {
 
     expect(await readFile(join(home, '.credentials.yaml'), 'utf8')).toBe('refs:\n  XLAUNCH_API_KEY: sk-test\n')
     expect(await readFile(join(home, '.env'), 'utf8')).toBe('XLAUNCH_API_KEY=sk-env\n')
-    expect((await stat(join(home, '.credentials.yaml'))).mode & 0o077).toBe(0)
-    expect((await stat(join(home, '.env'))).mode & 0o077).toBe(0)
+    // POSIX modes are meaningful only off Windows: stat.mode there encodes
+    // the read-only bit, not owner/group/other permission classes.
+    if (process.platform !== 'win32') {
+      expect((await stat(join(home, '.credentials.yaml'))).mode & 0o077).toBe(0)
+      expect((await stat(join(home, '.env'))).mode & 0o077).toBe(0)
+    }
   })
 
   it('tolerates a default home holding neither layer', async () => {

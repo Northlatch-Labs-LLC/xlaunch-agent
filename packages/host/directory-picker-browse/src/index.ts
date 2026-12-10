@@ -258,7 +258,19 @@ export default class BrowseDirectoryPicker extends DirectoryPicker {
    */
   private assertInsideScope(target: string, root: string | undefined, kind: 'directory-unreadable' | 'directory-create-failed', what: string): void {
     if (root === undefined) return
-    if (target === root || target.startsWith(root.endsWith(posix.sep) ? root : root + posix.sep)) return
+    // Compare with the parsed shape of the host: win32 paths use backslashes
+    // and case-insensitive volumes, so a posix.sep prefix fence would reject
+    // every descendant on Windows (the RUNNER~1 temp escape in the first
+    // native run). Equal roots pass; otherwise the target must extend the
+    // root across a separator boundary in the host's own spelling.
+    if (process.platform === 'win32') {
+      const lower = (value: string): string => value.toLowerCase()
+      const withSep = (value: string): string => (value.endsWith(win32.sep) ? value : value + win32.sep)
+      if (lower(target) === lower(root) || lower(target).startsWith(lower(withSep(root)))) return
+    } else {
+      const withSep = (value: string): string => (value.endsWith(posix.sep) ? value : value + posix.sep)
+      if (target === root || target.startsWith(withSep(root))) return
+    }
     throw new DirectoryPickerError(kind, target, `cannot ${what} ${target}: outside the configured root ${root}`)
   }
 

@@ -103,7 +103,11 @@ describe('writeFileAtomic', () => {
     // content flush has to precede it; the entry flush follows the rename it
     // is committing. Out of this order the file can come back empty after a
     // crash, with nothing to say it ever held anything.
-    expect(state.trace).toEqual(['flush-content', 'rename', 'flush-directory-entry'])
+    // Windows has no directory-handle flush (syncDirectoryEntry returns
+    // early), so the trace ends at the rename there.
+    expect(state.trace).toEqual(process.platform === 'win32'
+      ? ['flush-content', 'rename']
+      : ['flush-content', 'rename', 'flush-directory-entry'])
     expect(await readFile(join(dir, 'settings.yaml'), 'utf8')).toBe('value: 1\n')
   })
 
