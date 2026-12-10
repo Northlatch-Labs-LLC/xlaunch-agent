@@ -41,6 +41,11 @@ jobs:
         with:
           node-version: 22.19.0
 
+      - name: Prefer Windows System32 bsdtar over MSYS GNU tar
+        if: runner.os == 'Windows'
+        shell: bash
+        run: echo "C:\\Windows\\System32" >> "$GITHUB_PATH"
+
       - name: Install dependencies
         shell: bash
         run: pnpm install --frozen-lockfile
@@ -76,6 +81,6 @@ jobs:
         with:
           name: desktop-installer-${{ matrix.runtimePlatform }}-x64
           path: |
-            apps/desktop/dist-electron/Xlaunch-*-win-x64.exe
-            apps/desktop/dist-electron/Xlaunch-*-linux-x64.AppImage
+            apps/desktop/dist-electron/Xlaunch-*.exe
+            apps/desktop/dist-electron/Xlaunch-*.AppImage
           if-no-files-found: error
