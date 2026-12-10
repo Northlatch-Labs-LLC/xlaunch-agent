@@ -37,8 +37,10 @@ mac:
   gatekeeperAssess: false
   artifactName: Xlaunch-${version}-mac-${arch}.${ext}
 win:
+  icon: assets/icon.iconset/icon_256x256.png
   target: nsis
   artifactName: Xlaunch-${version}-win-${arch}.${ext}
 linux:
+  icon: assets/icon.iconset/icon_512x512.png
   target: AppImage
   artifactName: Xlaunch-${version}-linux-${arch}.${ext}

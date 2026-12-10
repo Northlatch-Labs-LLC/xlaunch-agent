@@ -65,5 +65,5 @@ writeFileSync(join(payload, 'package.json'), `${JSON.stringify({
 const env = { ...process.env }
 delete env.NODE_OPTIONS
 console.log(`payload: installing ${String(Object.keys(dependencies).length)} tarballs into ${payload}`)
-execFileSync('npm', ['install', '--no-audit', '--no-fund', '--package-lock=false'], { cwd: payload, env, stdio: 'inherit' })
+execFileSync(process.platform === 'win32' ? 'npm.cmd' : 'npm', ['install', '--no-audit', '--no-fund', '--package-lock=false'], { cwd: payload, env, stdio: 'inherit', shell: process.platform === 'win32' })
 console.log('payload: ready')

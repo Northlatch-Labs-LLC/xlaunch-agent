@@ -1,0 +1,87 @@
+name: Build Desktop Installers (Windows & Linux)
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch, tag, or SHA to build
+        default: main-release
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: Build desktop on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - os: windows-latest
+            runtimePlatform: win32
+            distScript: dist:win
+          - os: ubuntu-latest
+            runtimePlatform: linux
+            distScript: dist:linux
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ inputs.ref || github.ref }}
+
+      - name: Enable pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 11.7.0
+
+      - name: Set up Node 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+
+      - name: Install dependencies
+        shell: bash
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build official bundle
+        shell: bash
+        run: pnpm run build:official
+
+      - name: Pack release families
+        shell: bash
+        run: |
+          pnpm run release:pack -- --family xlaunch --out dist/npm-xlaunch --concurrency 4
+          pnpm run release:pack -- --family vendor --out dist/npm-vendor --concurrency 4
+          mkdir -p dist/npm-landlock
+          npm pack @xlaunch/node-addon-landlock-run@0.1.1 @xlaunch/node-addon-landlock-run-linux-x64@0.1.1 @xlaunch/node-addon-landlock-run-linux-arm64@0.1.1 --pack-destination dist/npm-landlock
+
+      - name: Assemble desktop payload
+        working-directory: apps/desktop
+        shell: bash
+        run: node scripts/payload.mjs
+
+      - name: Stage embedded Node runtime (${{ matrix.runtimePlatform }} x64)
+        working-directory: apps/desktop
+        shell: bash
+        run: node scripts/runtime.mjs --platform ${{ matrix.runtimePlatform }} --arch x64
+
+      - name: Install Electron builder toolchain
+        working-directory: apps/desktop
+        shell: bash
+        run: npm install --no-audit --no-fund --ignore-scripts
+
+      - name: Build desktop installer (${{ matrix.distScript }})
+        working-directory: apps/desktop
+        shell: bash
+        run: npm run ${{ matrix.distScript }}
+
+      - name: Upload built installers
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-installer-${{ matrix.runtimePlatform }}-x64
+          path: |
+            apps/desktop/dist-electron/Xlaunch-*-win-x64.exe
+            apps/desktop/dist-electron/Xlaunch-*-linux-x64.AppImage
+          if-no-files-found: error
