@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/llm-gateway",
   "description": "The Xlaunch Gateway LLM adapter: one OpenAI-compatible protocol to one Xlaunch Gateway, the sole adapter behind the Xlaunch LLM seam",
-  "version": "0.3.0-beta.5",
+  "version": "0.3.0-beta.6",
   "publishConfig": {
     "access": "public"
   },

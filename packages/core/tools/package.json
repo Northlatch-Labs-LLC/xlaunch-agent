@@ -1,7 +1,7 @@
 {
   "name": "@xlaunch/tools",
   "description": "Tool registry and execution pipeline for Xlaunch",
-  "version": "0.3.0-beta.5",
+  "version": "0.3.0-beta.6",
   "publishConfig": {
     "access": "public"
   },
