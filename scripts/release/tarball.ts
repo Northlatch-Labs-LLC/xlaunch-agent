@@ -21,13 +21,17 @@ export interface PackedIdentity {
   readonly version: string
 }
 
+const TAR_BIN = process.platform === 'win32'
+  ? join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'tar.exe')
+  : 'tar'
+
 /**
  * List a tarball's members.
  * @param tarball - absolute tarball path.
  * @returns Every path inside the archive.
  */
 export function tarballFiles(tarball: string): string[] {
-  return capture('tar', ['-tzf', tarball]).split(/\r?\n/u).filter(line => line !== '')
+  return capture(TAR_BIN, ['-tzf', tarball]).split(/\r?\n/u).filter(line => line !== '')
 }
 
 /**
@@ -36,7 +40,7 @@ export function tarballFiles(tarball: string): string[] {
  * @returns The name and version the tarball declares.
  */
 export function packedIdentity(tarball: string): PackedIdentity {
-  const manifest: unknown = JSON.parse(capture('tar', ['-xOzf', tarball, 'package/package.json']))
+  const manifest: unknown = JSON.parse(capture(TAR_BIN, ['-xOzf', tarball, 'package/package.json']))
   if (manifest === null || typeof manifest !== 'object') throw new Error(`${tarball} has no manifest`)
   const { name, version } = manifest as Record<string, unknown>
   if (typeof name !== 'string' || typeof version !== 'string') throw new Error(`${tarball} manifest lacks name/version`)

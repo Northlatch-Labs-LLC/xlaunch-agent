@@ -77,8 +77,11 @@ if (bytes === undefined || createHash('sha256').update(bytes).digest('hex') !== 
 const staging = join(desktop, 'runtime', 'current')
 rmSync(staging, { recursive: true, force: true })
 mkdirSync(join(staging, dirname(target)), { recursive: true })
+const TAR_BIN = process.platform === 'win32'
+  ? join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'tar.exe')
+  : 'tar'
 // bsdtar reads gzip, xz and zip archives alike; only the binary is extracted.
-execFileSync('tar', ['-xf', archivePath, '-C', staging, '--strip-components', String(binary.split('/').length - 1), binary], { stdio: 'inherit' })
+execFileSync(TAR_BIN, ['-xf', archivePath, '-C', staging, '--strip-components', String(binary.split('/').length - 1), binary], { stdio: 'inherit' })
 const extracted = join(staging, binary.split('/').at(-1))
 if (extracted !== join(staging, target)) {
   execFileSync('mv', [extracted, join(staging, target)])

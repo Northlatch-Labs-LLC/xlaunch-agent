@@ -20,9 +20,13 @@ const desktop = resolve(here, '..')
 const root = resolve(desktop, '..', '..')
 const families = ['npm-xlaunch', 'npm-vendor', 'npm-landlock'].map(name => join(root, 'dist', name))
 
+const TAR_BIN = process.platform === 'win32'
+  ? join(process.env['SystemRoot'] ?? 'C:\\Windows', 'System32', 'tar.exe')
+  : 'tar'
+
 /** The package name a packed tarball carries, read from its own manifest. */
 function nameOf(tarball) {
-  const manifest = execFileSync('tar', ['-xzOf', tarball, 'package/package.json'], { encoding: 'utf8' })
+  const manifest = execFileSync(TAR_BIN, ['-xzOf', tarball, 'package/package.json'], { encoding: 'utf8' })
   return JSON.parse(manifest).name
 }
 
