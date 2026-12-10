@@ -1,0 +1,71 @@
+# PHASE 1 measurement lane (mission 2026-12-09-xlaunch-beta6-free-frontier):
+# run the full unit inventory on native Windows + macOS — the first time these
+# suites execute off Linux. Observational: results inform the Phase-1 triage
+# register; nothing here blocks merges yet.
+name: windows-measure
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: 'Branch/SHA to measure'
+        default: 'main-release'
+  push:
+    branches: [main-release]
+
+permissions:
+  contents: read
+
+jobs:
+  unit:
+    name: unit on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, macos-15]
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: '${{ inputs.ref || github.ref }}' }
+
+      - uses: pnpm/action-setup@v4
+        with: { version: 11.7.0 }
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22.19.0
+
+      - name: Install (immutable, no store transfer)
+        shell: bash
+        run: pnpm install --frozen-lockfile --ignore-scripts
+
+      - name: Build lib + host pieces tests load from lib/
+        shell: bash
+        run: pnpm run build:lib:host
+
+      - name: Unit suite (full inventory, unsharded, observational)
+        shell: bash
+        run: pnpm exec vitest run --reporter=dot 2>&1 | tail -200
+        continue-on-error: true
+
+      - name: Failure register (write-only summary artifact)
+        if: always()
+        shell: bash
+        run: |
+          mkdir -p measure
+          pnpm exec vitest run --reporter=json --outputFile=measure/results.json 2>/dev/null || true
+          node -e "
+            const fs = require('fs');
+            try {
+              const r = JSON.parse(fs.readFileSync('measure/results.json','utf8'));
+              const fails = (r.testResults||[]).flatMap(t => (t.assertionResults||[]).filter(a => a.status==='failed').map(a => t.name + ' :: ' + a.fullName));
+              fs.writeFileSync('measure/failures.txt', fails.sort().join('\n') || 'ALL PASS');
+              console.log('FAILURES:', fails.length);
+            } catch(e) { fs.writeFileSync('measure/failures.txt', 'report-parse-error'); }
+          "
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: failures-${{ matrix.os }}
+          path: measure/
