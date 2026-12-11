@@ -256,7 +256,9 @@ export class LocalPtySession implements TerminalBackendSession {
     const isSignal = signalOrOptions !== undefined && 'aborted' in signalOrOptions
     const signal = isSignal ? signalOrOptions : signalOrOptions?.signal
     const pwshSetup = isSignal ? undefined : signalOrOptions?.pwshSetup
-    this.initializing = true
+    // Plain bash startup waits for initial shell output before accepting
+    // readiness; pwshSetup bridges silence settlements before the prompt lands.
+    this.initializing = pwshSetup === undefined
     let startupOperation: TerminalSendOperation | undefined
     const run = async (): Promise<void> => {
       if (pwshSetup === undefined) {
