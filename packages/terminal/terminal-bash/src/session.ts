@@ -157,6 +157,24 @@ class LocalSendOperation implements TerminalSendOperation {
   }
 }
 
+/** Optional PowerShell prompt setup and absolute deadline configuration for {@link LocalPtySession.initialize}. */
+export interface PtyInitializePwshSetup {
+  /** Initialization preamble and prompt definition sent once on the first pass. */
+  readonly text: string
+  /** Printable prompt sentinel required on a `stdin_read` settlement before completing startup. */
+  readonly expectedPrompt: string
+  /** Absolute wall-clock deadline covering setup sends and silence bridges. */
+  readonly timeoutMs: number
+}
+
+/** Startup options accepted by {@link LocalPtySession.initialize}. */
+export interface PtyInitializeOptions {
+  /** Optional cancellation signal while the shell reaches its first prompt. */
+  readonly signal?: AbortSignal | undefined
+  /** Optional PowerShell prompt installation and readiness loop configuration. */
+  readonly pwshSetup?: PtyInitializePwshSetup | undefined
+}
+
 /** Backend session wrapping one provider-owned terminal process. */
 export class LocalPtySession implements TerminalBackendSession {
   motd = ''
@@ -228,22 +246,76 @@ export class LocalPtySession implements TerminalBackendSession {
   }
 
   /**
-   * Capture startup output through the same readiness contract as later sends.
-   * @param signal - optional cancellation while the shell reaches its first prompt.
-   * @returns Resolves after startup readiness; rejects on exit or readiness timeout.
+   * Capture startup output through the same readiness contract as later sends,
+   * optionally installing and awaiting a controlled prompt (pwsh) under one
+   * outer abort and deadline race.
+   * @param signalOrOptions - optional abort signal or structured initialization options.
+   * @returns Resolves after startup readiness; rejects on exit, abort, or readiness timeout.
    */
-  async initialize(signal?: AbortSignal): Promise<void> {
+  async initialize(signalOrOptions?: AbortSignal | PtyInitializeOptions): Promise<void> {
+    const isSignal = signalOrOptions !== undefined && 'aborted' in signalOrOptions
+    const signal = isSignal ? signalOrOptions : signalOrOptions?.signal
+    const pwshSetup = isSignal ? undefined : signalOrOptions?.pwshSetup
     this.initializing = true
+    let startupOperation: TerminalSendOperation | undefined
+    const run = async (): Promise<void> => {
+      if (pwshSetup === undefined) {
+        startupOperation = this.startSend({ text: '', submit: false, ...signal !== undefined ? { signal } : {} })
+        const result = await startupOperation.done
+        if (result.waitReason === 'session_exit') throw new Error('PTY shell exited during startup')
+        if (result.waitReason === 'timeout') throw new Error('PTY shell did not reach readiness before startup timeout')
+        this.motd = result.viewport
+        return
+      }
+      // pwsh cannot install its prompt from the environment. Write the prompt
+      // function through the session, pin UTF-8 output before user input, and
+      // accept only backend stdin_read evidence; echoed setup source containing
+      // the printable prompt is not readiness. Follow-up sends bridge silence
+      // settlements during startup, while one absolute deadline bounds them.
+      let viewport = ''
+      let sentSetup = false
+      for (;;) {
+        const first = !sentSetup
+        sentSetup = true
+        startupOperation = this.startSend({
+          text: first ? pwshSetup.text : '',
+          submit: first,
+          ...signal !== undefined ? { signal } : {},
+        })
+        const result = await startupOperation.done
+        if (result.waitReason === 'session_exit') throw new Error('PTY shell exited during startup')
+        if (result.waitReason === 'timeout') throw new Error('PTY shell did not reach readiness before startup timeout')
+        if (result.viewport.length > 0) viewport = result.viewport
+        if (result.waitReason === 'stdin_read' && viewport.includes(pwshSetup.expectedPrompt)) break
+      }
+      this.motd = viewport
+    }
+    const races: Promise<void>[] = []
+    let onAbort: (() => void) | undefined
+    if (signal !== undefined) {
+      const aborted = Promise.withResolvers<never>()
+      onAbort = () => { aborted.reject(signal.reason) }
+      signal.addEventListener('abort', onAbort, { once: true })
+      races.push(aborted.promise)
+    }
+    let deadlineTimer: NodeJS.Timeout | undefined
+    if (pwshSetup !== undefined) {
+      const deadline = Promise.withResolvers<never>()
+      deadlineTimer = setTimeout(() => {
+        startupOperation?.cancel()
+        deadline.reject(new Error('PTY shell did not reach readiness before startup timeout'))
+      }, pwshSetup.timeoutMs)
+      races.push(deadline.promise)
+    }
     try {
-      const operation = this.startSend({ text: '', submit: false, ...signal !== undefined ? { signal } : {} })
-      const result = await operation.done
-      if (result.waitReason === 'session_exit') throw new Error('PTY shell exited during startup')
-      if (result.waitReason === 'timeout') throw new Error('PTY shell did not reach readiness before startup timeout')
-      this.motd = result.viewport
+      signal?.throwIfAborted()
+      await (races.length > 0 ? Promise.race([run(), ...races]) : run())
     } catch (error: unknown) {
       signal?.throwIfAborted()
       throw error
     } finally {
+      if (deadlineTimer !== undefined) clearTimeout(deadlineTimer)
+      if (signal !== undefined && onAbort !== undefined) signal.removeEventListener('abort', onAbort)
       this.initializing = false
     }
   }

@@ -23,11 +23,15 @@ import type { PostToolDecision, PreToolDecision, ToolExecution, ToolExecutionRes
 import {
   appendHookInvoked,
   appendHookResult,
+  applyStopHookDecision,
   createDetachedRuns,
   DEFAULT_HOOK_TIMEOUT_MS,
+  DEFAULT_MAX_STOP_CONTINUATIONS,
   DEFAULT_STDERR_SUMMARY_MAX_CHARS,
+  hasExternalMessage,
   matchesMatcher,
   mergeHookOutputs,
+  resolveBridgeLimits,
   runHook,
   type HookOutput,
   type MatcherGroup,
@@ -54,6 +58,8 @@ export interface Config {
   defaultTimeoutMs?: number
   /** Character cap for the `hook/result` event's persisted stderr summary. */
   stderrSummaryMaxChars?: number
+  /** Maximum consecutive forced continuations from blocking `Stop` hooks before stopping. */
+  maxStopContinuations?: number
 }
 
 export const Config: z<Config> = z.object({
@@ -61,6 +67,7 @@ export const Config: z<Config> = z.object({
   model: z.string().default(''),
   defaultTimeoutMs: z.number().default(DEFAULT_HOOK_TIMEOUT_MS),
   stderrSummaryMaxChars: z.number().default(DEFAULT_STDERR_SUMMARY_MAX_CHARS),
+  maxStopContinuations: z.number().default(DEFAULT_MAX_STOP_CONTINUATIONS),
 })
 
 let handlerCounter = 0
@@ -68,20 +75,12 @@ function nextHandlerId(point: string): string {
   return `codex:${point}:${++handlerCounter}`
 }
 
-const PLUGIN_SOURCE: MessageSource = { kind: 'plugin', plugin: 'hooks-codex' }
-
-/** The summary cap bounds a persisted event field — a positive integer or the slice misbehaves silently. */
-function assertPositiveInteger(name: string, value: number): void {
-  if (!Number.isInteger(value) || value < 1) {
-    throw new Error(`hooks-codex: ${name} must be a positive integer`)
-  }
-}
+const PLUGIN_NAME = 'hooks-codex'
+const PLUGIN_SOURCE: MessageSource = { kind: 'plugin', plugin: PLUGIN_NAME }
 
 export function apply(ctx: Context, config: Config): void {
   // Validate before config parsing so a bad value cannot be hidden by its early return.
-  const stderrSummaryMaxChars = config.stderrSummaryMaxChars ?? DEFAULT_STDERR_SUMMARY_MAX_CHARS
-  assertPositiveInteger('stderrSummaryMaxChars', stderrSummaryMaxChars)
-  const defaultTimeoutMs = config.defaultTimeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS
+  const { stderrSummaryMaxChars, stopLoop, defaultTimeoutMs } = resolveBridgeLimits(PLUGIN_NAME, config)
   let parsed: CodexHookConfig = {}
   try {
     const raw: unknown = JSON.parse(readFileSync(config.configPath, 'utf8'))
@@ -197,6 +196,7 @@ export function apply(ctx: Context, config: Config): void {
   // UserPromptSubmit → PreStepDecision. Codex supports reject, not rewrite or ask.
   ctx.on('agent/pre-step', async ({ agent, messages, turn, signal }, next): Promise<PreStepDecision> => {
     if (messages.length === 0) return next()
+    if (hasExternalMessage(messages, PLUGIN_NAME)) stopLoop.reset(agent)
     const payload = {
       ...base(agent, 'UserPromptSubmit', model),
       turn_id: String(turn),
@@ -252,20 +252,14 @@ export function apply(ctx: Context, config: Config): void {
   })
 
   // A blocking Stop hook steers at the stopping boundary, which makes the
-  // machine observe pending input and run another step.
-  // TODO(stop-loop-guard): Codex supplies `stop_hook_active` so a Stop hook can
-  // avoid continuing the same turn indefinitely. It is always false here, so an
-  // unconditionally blocking hook force-continues every step until it self-limits.
+  // machine observe pending input and run another step. Track stop_hook_active
+  // and bound consecutive forced continuations via StopLoopGuard.
   ctx.on('agent/turn-stopping', async ({ agent, turn, signal }): Promise<void> => {
-    const merged = await runPoint('Stop', '', { ...turnBase(ctx, agent, 'Stop', model), stop_hook_active: false, last_assistant_message: null }, { agent, turn, signal })
+    const merged = await runPoint('Stop', '', { ...turnBase(ctx, agent, 'Stop', model), stop_hook_active: stopLoop.isActive(agent), last_assistant_message: null }, { agent, turn, signal })
     /* jscpd:ignore-end */
-    if (merged.decision === 'deny') {
-      // A blocking Stop hook forces continuation; a block with no reason (exit 2,
-      // empty stderr) still forces it — fall back to a generic steering line
-      // rather than letting the turn stop.
-      const text = merged.reason ?? 'continue: blocked by Stop hook'
+    applyStopHookDecision(stopLoop, agent, merged, PLUGIN_NAME, (text) => {
       agent.steer(createUserMessage({ content: [{ type: 'text', text }], source: PLUGIN_SOURCE }))
-    }
+    }, (message) => { ctx.logger.warn(message) })
   })
 }
 

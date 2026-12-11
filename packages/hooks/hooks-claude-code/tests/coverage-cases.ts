@@ -46,7 +46,13 @@ function hooks(d: string, h: unknown): string {
   writeFileSync(join(d, 'hooks.json'), JSON.stringify({ hooks: h })); return join(d, 'hooks.json')
 }
 
-type HarnessOpts = { pluginRoot?: string; projectDir?: string; stderrSummaryMaxChars?: number; sessionRoot?: string }
+type HarnessOpts = {
+  pluginRoot?: string
+  projectDir?: string
+  stderrSummaryMaxChars?: number
+  maxStopContinuations?: number
+  sessionRoot?: string
+}
 async function harness(configPath: string, adapter: MockAdapter, opts: HarnessOpts = {}): Promise<Context> {
   const ctx = new Context()
   await mountAgentLoopTestDependencies(ctx)
@@ -234,6 +240,34 @@ export function defineCoverageCases(group: CoverageGroup): void {
       expect(adapter.requests).toHaveLength(2)
       // The steering carried the fallback reason (no stderr to use).
       expect(JSON.stringify(adapter.requests[1]!.messages)).toContain('blocked by Stop hook')
+    })
+
+    it('caps consecutive blocking Stop continuations at maxStopContinuations and sets stop_hook_active', async () => {
+      const d = dir()
+      const logFile = join(d, 'stop-active.log')
+      const s = sh(d, 'always-block.sh', `#!/usr/bin/env bash
+node -e 'const fs=require("fs"),p=JSON.parse(fs.readFileSync(0,"utf8"));fs.appendFileSync(process.argv[1],String(p.stop_hook_active)+"\\n")' "${logFile}"
+echo "still not done" >&2
+exit 2
+`)
+      const path = hooks(d, { Stop: [{ hooks: [{ type: 'command', command: s }] }] })
+      const adapter = new MockAdapter([textResponse('1'), textResponse('2'), textResponse('3'), textResponse('4')])
+      const ctx = await harness(path, adapter, { maxStopContinuations: 2 })
+      const warn = vi.fn()
+      ctx.logger.warn = warn as never
+      const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+      agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+      await waitForIdle(ctx, agent)
+      // Turn 1 (stop_hook_active=false) -> cont 1; Turn 2 (true) -> cont 2; Turn 3 (true) -> capped.
+      expect(adapter.requests).toHaveLength(3)
+      expect(readFileSync(logFile, 'utf8').trim().split('\n')).toEqual(['false', 'true', 'true'])
+      expect(warn).toHaveBeenCalledWith(expect.stringContaining('maxStopContinuations (2)'))
+    })
+
+    it('rejects non-positive maxStopContinuations', async () => {
+      const d = dir()
+      const path = hooks(d, {})
+      await expect(harness(path, new MockAdapter([]), { maxStopContinuations: 0 })).rejects.toThrow(/maxStopContinuations/u)
     })
 
     it('SubagentStart additionalContext is injected into a REGISTERED live child', async () => {

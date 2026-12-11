@@ -47,14 +47,19 @@ function writeHooks(dir: string, hooks: unknown): void {
   writeFileSync(join(dir, 'hooks.json'), JSON.stringify({ hooks }))
 }
 
-async function harness(dir: string, adapter: MockAdapter, beforeHooks?: (ctx: Context) => void): Promise<Context> {
+async function harness(
+  dir: string,
+  adapter: MockAdapter,
+  beforeHooks?: (ctx: Context) => void,
+  maxStopContinuations?: number,
+): Promise<Context> {
   const ctx = new Context()
   await mountAgentLoopTestDependencies(ctx)
   await ctx.plugin(AgentLoop, { agents: [] })
   await ctx.plugin(LocalSubprocessRuntime)
   await ctx.plugin(LocalBashExecutor, { timeoutMs: 10_000 })
   beforeHooks?.(ctx)
-  await ctx.plugin(HooksCodex, { configPath: join(dir, 'hooks.json'), model: 'test-model' })
+  await ctx.plugin(HooksCodex, { configPath: join(dir, 'hooks.json'), model: 'test-model', ...maxStopContinuations !== undefined ? { maxStopContinuations } : {} })
   ctx.llm.registerAdapter(['mock'], adapter)
   return ctx
 }
@@ -244,5 +249,33 @@ describe('hooks-codex bridge', () => {
     expect(unwrapped.name).toBe('hooks-codex')
     expect(unwrapped.inject).toEqual(['shell', 'sessionProjections'])
     expect(typeof unwrapped.apply).toBe('function')
+  })
+
+  it('caps consecutive blocking Stop continuations at maxStopContinuations and sets stop_hook_active', async () => {
+    const dir = configDir()
+    const logFile = join(dir, 'codex-stop-active.log')
+    const alwaysBlock = script(dir, 'always-block.sh', `#!/usr/bin/env bash
+node -e 'const fs=require("fs"),p=JSON.parse(fs.readFileSync(0,"utf8"));fs.appendFileSync(process.argv[1],String(p.stop_hook_active)+"\\n")' "${logFile}"
+echo "keep going" >&2
+exit 2
+`)
+    writeHooks(dir, { Stop: [{ hooks: [{ type: 'command', command: alwaysBlock }] }] })
+
+    const adapter = new MockAdapter([textResponse('1'), textResponse('2'), textResponse('3'), textResponse('4')])
+    const warn = vi.fn()
+    const ctx = await harness(dir, adapter, (c) => { c.logger.warn = warn as never }, 2)
+    const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+    agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+    await waitForIdle(ctx, agent)
+
+    expect(adapter.requests).toHaveLength(3)
+    expect(readFileSync(logFile, 'utf8').trim().split('\n')).toEqual(['false', 'true', 'true'])
+    expect(warn).toHaveBeenCalledWith(expect.stringContaining('maxStopContinuations (2)'))
+  })
+
+  it('rejects non-positive maxStopContinuations', async () => {
+    const dir = configDir()
+    writeHooks(dir, {})
+    await expect(harness(dir, new MockAdapter([]), undefined, 0)).rejects.toThrow(/maxStopContinuations/u)
   })
 })

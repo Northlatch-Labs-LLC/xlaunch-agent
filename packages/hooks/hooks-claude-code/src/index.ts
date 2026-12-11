@@ -20,11 +20,15 @@ import type { PostToolDecision, PreToolDecision, ToolExecution, ToolExecutionRes
 import {
   appendHookInvoked,
   appendHookResult,
+  applyStopHookDecision,
   createDetachedRuns,
   DEFAULT_HOOK_TIMEOUT_MS,
+  DEFAULT_MAX_STOP_CONTINUATIONS,
   DEFAULT_STDERR_SUMMARY_MAX_CHARS,
+  hasExternalMessage,
   matchesMatcher,
   mergeHookOutputs,
+  resolveBridgeLimits,
   runHook,
   type HookOutput,
   type MatcherGroup,
@@ -76,6 +80,8 @@ export interface Config {
   defaultTimeoutMs?: number
   /** Character cap for the `hook/result` event's persisted stderr summary. */
   stderrSummaryMaxChars?: number
+  /** Maximum consecutive forced continuations from blocking `Stop` hooks before stopping. */
+  maxStopContinuations?: number
 }
 
 export const Config: z<Config> = z.object({
@@ -85,6 +91,7 @@ export const Config: z<Config> = z.object({
   projectDir: z.string(),
   defaultTimeoutMs: z.number().default(DEFAULT_HOOK_TIMEOUT_MS),
   stderrSummaryMaxChars: z.number().default(DEFAULT_STDERR_SUMMARY_MAX_CHARS),
+  maxStopContinuations: z.number().default(DEFAULT_MAX_STOP_CONTINUATIONS),
 })
 
 /** A stable per-handler id so an invoked/result pair correlates in the log. */
@@ -93,21 +100,13 @@ function nextHandlerId(point: string): string {
   return `claude-code:${point}:${++handlerCounter}`
 }
 
+const PLUGIN_NAME = 'hooks-claude-code'
 /** The `{kind:'plugin'}` source stamped on every context this bridge injects. */
-const PLUGIN_SOURCE: MessageSource = { kind: 'plugin', plugin: 'hooks-claude-code' }
-
-/** The summary cap bounds a persisted event field — a positive integer or the slice misbehaves silently. */
-function assertPositiveInteger(name: string, value: number): void {
-  if (!Number.isInteger(value) || value < 1) {
-    throw new Error(`hooks-claude-code: ${name} must be a positive integer`)
-  }
-}
+const PLUGIN_SOURCE: MessageSource = { kind: 'plugin', plugin: PLUGIN_NAME }
 
 export function apply(ctx: Context, config: Config): void {
   // Validate before config parsing so a bad value cannot be hidden by its early return.
-  const stderrSummaryMaxChars = config.stderrSummaryMaxChars ?? DEFAULT_STDERR_SUMMARY_MAX_CHARS
-  assertPositiveInteger('stderrSummaryMaxChars', stderrSummaryMaxChars)
-  const defaultTimeoutMs = config.defaultTimeoutMs ?? DEFAULT_HOOK_TIMEOUT_MS
+  const { stderrSummaryMaxChars, stopLoop, defaultTimeoutMs } = resolveBridgeLimits(PLUGIN_NAME, config)
   // Parse once at load. A read or parse failure logs and registers nothing.
   let parsed: ClaudeCodeHookConfig = {}
   // The schema resolves an omitted `hooks` to an empty map, so "inline hooks
@@ -240,6 +239,7 @@ export function apply(ctx: Context, config: Config): void {
   // matcher subject (CC ignores matchers for this event). ---
   ctx.on('agent/pre-step', async ({ agent, messages, turn, signal }, next): Promise<PreStepDecision> => {
     if (messages.length === 0) return next()
+    if (hasExternalMessage(messages, PLUGIN_NAME)) stopLoop.reset(agent)
     const content = messages.flatMap(message => message.content)
     const merged = await runPoint('UserPromptSubmit', '', promptPayload(agent, content), { agent, turn, signal })
     if (merged.decision === 'deny') {
@@ -287,15 +287,13 @@ export function apply(ctx: Context, config: Config): void {
   })
 
   // A blocking Stop hook steers at the stopping boundary, which makes the
-  // machine observe pending input and run another step.
-  // TODO(stop-loop-guard): cap consecutive forced continuations; hooks must self-limit meanwhile.
+  // machine observe pending input and run another step. Bound consecutive
+  // forced continuations per turn via StopLoopGuard.
   ctx.on('agent/turn-stopping', async ({ agent, turn, signal }): Promise<void> => {
-    const merged = await runPoint('Stop', '', stopPayload(agent), { agent, turn, signal })
-    if (merged.decision === 'deny') {
-      // A blocking Stop hook forces continuation.
-      const text = merged.reason ?? 'continue: blocked by Stop hook'
+    const merged = await runPoint('Stop', '', stopPayload(agent, stopLoop.isActive(agent)), { agent, turn, signal })
+    applyStopHookDecision(stopLoop, agent, merged, PLUGIN_NAME, (text) => {
       agent.steer(createUserMessage({ content: [{ type: 'text', text }], source: PLUGIN_SOURCE }))
-    }
+    }, (message) => { ctx.logger.warn(message) })
   })
 
   // SubagentStart may inject child context; SubagentStop only observes. Both
@@ -363,8 +361,8 @@ function preToolPayload(exec: ToolExecution): Record<string, unknown> {
 function postToolPayload(exec: ToolExecution, result: ToolExecutionResult): Record<string, unknown> {
   return { ...base(exec.agent, 'PostToolUse'), tool_name: exec.name, tool_input: exec.arguments, tool_use_id: exec.callId, tool_response: blocksToText(result.content) }
 }
-function stopPayload(agent: Agent): Record<string, unknown> {
-  return { ...base(agent, 'Stop'), stop_hook_active: false }
+function stopPayload(agent: Agent, stopHookActive: boolean): Record<string, unknown> {
+  return { ...base(agent, 'Stop'), stop_hook_active: stopHookActive }
 }
 /**
  * Build a SubagentStart/SubagentStop payload from the CC base (the child's

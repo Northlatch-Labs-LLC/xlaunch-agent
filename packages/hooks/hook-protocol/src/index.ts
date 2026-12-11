@@ -23,3 +23,12 @@ export { appendHookInvoked, appendHookResult, DEFAULT_STDERR_SUMMARY_MAX_CHARS, 
 export type { HookInvocation, HookResultRecord } from './events.ts'
 export { createDetachedRuns } from './detached.ts'
 export type { DetachedRuns } from './detached.ts'
+export {
+  applyStopHookDecision,
+  assertPositiveInteger,
+  createStopLoopGuard,
+  DEFAULT_MAX_STOP_CONTINUATIONS,
+  hasExternalMessage,
+  resolveBridgeLimits,
+} from './stop-loop-guard.ts'
+export type { BridgeLimits, StopLoopGuard } from './stop-loop-guard.ts'
