@@ -32,11 +32,21 @@ export interface IWorkbench {
   readonly focus: ObservableSnapshot<WorkbenchFocus | undefined>
   /** Whether the panel is on screen right now, as the frame last reported it. */
   readonly visible: ObservableSnapshot<boolean>
-  /** Select a tool without opening the panel. */
+  /**
+   * Select a tool without opening the panel.
+   * @param toolId - identifier of the registered workbench tool.
+   */
   select(toolId: string): void
-  /** Open the panel on one tool. */
+  /**
+   * Open the panel on one tool.
+   * @param toolId - identifier of the registered workbench tool.
+   */
   show(toolId: string): void
-  /** Open the panel on a file from a session's workspace. */
+  /**
+   * Open the panel on a file from a session's workspace.
+   * @param sessionId - session owning the workspace file.
+   * @param path - workspace-relative file path to inspect.
+   */
   openFile(sessionId: string, path: string): void
 }
 

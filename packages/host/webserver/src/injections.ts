@@ -112,6 +112,12 @@ function findOpenTagEnd(html: string, tag: 'head' | 'body'): number {
   }
 }
 
+/**
+ * Splice head/body index injections and readiness markup into an HTML entry page.
+ * @param html - original index HTML document or fragment.
+ * @param rows - ordered injection rows supplied by registered plugins.
+ * @returns transformed HTML document with injected tags and ready script.
+ */
 export function renderIndexInjections(html: string, rows: readonly IndexInjection[]): string {
   let head = ''
   let body = ''

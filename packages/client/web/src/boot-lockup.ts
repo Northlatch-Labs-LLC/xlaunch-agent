@@ -6,9 +6,12 @@
  * @module @xlaunch/client-web/src/boot-lockup
  */
 
-/** One grid cell, the block inside it, and the block's inset. */
+/* jscpd:ignore-start -- boot-lockup runs pre-plugin so it cannot import ui-brand-official; parity test enforces identity. */
+/** Grid cell size in SVG units. */
 export const CELL = 10
+/** Filled block side length inside each cell. */
 export const BLOCK = 8.4
+/** Inset margin around each filled block. */
 export const INSET = 0.8
 
 /** The lockup's X, 9 by 9 cells (`logo-agent.svg`). */
@@ -36,6 +39,7 @@ export const LOCKUP_WORD_ROWS = [
   '......#...#..................',
   '.......###...................',
 ] as const
+/** Starting grid column for the lockup word glyphs. */
 export const LOCKUP_WORD_COLUMN = 11
 
 /** The lockup's native box: 40 cells wide, 9 tall. */
@@ -57,6 +61,7 @@ export function blocks(rows: readonly string[], column = 0): string {
   })
   return parts.join('')
 }
+/* jscpd:ignore-end */
 
 const SVG = 'http://www.w3.org/2000/svg'
 

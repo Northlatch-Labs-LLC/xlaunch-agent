@@ -10,18 +10,29 @@
  */
 import { Journal } from './journal.js'
 
+/** Result of attempting to charge an amount against a {@link BudgetLedger}. */
 export interface SpendResult {
+  /** Whether the charge was within the ceiling and recorded. */
   readonly ok: boolean
+  /** Cumulative spend after the attempt. */
   readonly spent: number
+  /** Remaining headroom under the ceiling. */
   readonly remaining: number
 }
 
+/** Hard-ceiling durable spend ledger backed by an append-only {@link Journal}. */
 export class BudgetLedger {
   private total = 0
   private count = 0
 
   private constructor(private readonly ceiling: number, private readonly journal: Journal) {}
 
+  /**
+   * Open (or create) a durable budget ledger in `dir` bounded by `ceiling`.
+   * @param dir - directory housing the ledger's journal file.
+   * @param ceiling - positive finite hard spend limit.
+   * @returns initialized {@link BudgetLedger} replayed from disk.
+   */
   static open(dir: string, ceiling: number): BudgetLedger {
     if (!Number.isFinite(ceiling) || ceiling <= 0) {
       throw new TypeError('ceiling must be a positive finite number')
@@ -40,6 +51,12 @@ export class BudgetLedger {
     return ledger
   }
 
+  /**
+   * Attempt to debit `amount` against the ceiling, refusing without mutation if exceeded.
+   * @param amount - positive finite spend increment.
+   * @param note - optional annotation persisted alongside the entry.
+   * @returns outcome indicating admission and updated totals.
+   */
   spend(amount: number, note?: string): SpendResult {
     if (!Number.isFinite(amount) || amount <= 0) {
       throw new TypeError('spend amounts must be positive finite numbers')
@@ -53,18 +70,31 @@ export class BudgetLedger {
     return { ok: true, spent: this.total, remaining: this.ceiling - this.total }
   }
 
+  /**
+   * Read the cumulative spend recorded so far.
+   * @returns cumulative spend committed to the ledger.
+   */
   spent(): number {
     return this.total
   }
 
+  /**
+   * Read the spend budget remaining below the ceiling.
+   * @returns remaining spend headroom below the ceiling.
+   */
   remaining(): number {
     return this.ceiling - this.total
   }
 
+  /**
+   * Read how many spend entries have been committed.
+   * @returns total number of committed spend entries.
+   */
   entries(): number {
     return this.count
   }
 
+  /** Close the underlying journal file descriptor. */
   close(): void {
     this.journal.close()
   }

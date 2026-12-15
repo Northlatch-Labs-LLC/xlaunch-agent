@@ -50,6 +50,8 @@ export interface IConversation {
    * Without a Workspace the Host adopts the current or most recent one, which
    * is what a rail entry wants: it knows the request, not the folder. Rejects
    * when no Session binding results, rather than failing silently.
+   * @param text - initial composer text to place in the opened session.
+   * @param workspaceId - optional target workspace; defaults to current or recent.
    */
   startWith(text: string, workspaceId?: WorkspaceId): Promise<void>
   /** The per-session input machine registry (SessionInputResolver face). */

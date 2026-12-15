@@ -480,7 +480,9 @@ export class WorkspaceAnalyzer {
           config: this.caches.config(configPath),
           manifest,
         }
-        if (!isDualFacePackage(manifest)) {
+        const hasSplitFaceConfigs = existsSync(join(packageRoot, 'tsconfig.host.json'))
+          && existsSync(join(packageRoot, 'tsconfig.client.json'))
+        if (!isDualFacePackage(manifest) && !hasSplitFaceConfigs) {
           registrations.push(registration)
         } else if (configPath === join(packageRoot, 'tsconfig.json')) {
           registrations.push(

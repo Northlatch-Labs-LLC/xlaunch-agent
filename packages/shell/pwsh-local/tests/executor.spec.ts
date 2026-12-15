@@ -206,9 +206,9 @@ describe('spawn construction (pure, every platform)', () => {
         const handle = super.spawn(spec)
         const raced = new Promise<SubprocessOutcome>((_, reject) => {
           spec.signal?.addEventListener('abort', () => {
-            // Reject with the caller-owned reason, exactly like the Windows
-            // start-cancellation mapping does.
-            reject(spec.signal?.reason)
+            // Reject with an Error instance carrying the caller-owned deadline reason,
+            // matching Windows start-cancellation mapping without triggering lint errors.
+            reject(spec.signal?.reason instanceof Error ? spec.signal.reason : new Error(String(spec.signal?.reason ?? 'aborted')))
           }, { once: true })
         })
         return { ...handle, done: raced }

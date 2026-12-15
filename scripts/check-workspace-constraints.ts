@@ -53,7 +53,13 @@ const experimentalPackageDirectory = /^packages\/experimental\/[^/]+$/
 /** npm namespace reserved for private experimental packages. */
 const experimentalPackageNamePrefix = '@xlaunch/experimental-'
 /** Directories whose packages this repository publishes: one release member each. */
-const releaseMemberDirectory = /^(?:packages\/(?!experimental\/)[^/]+\/[^/]+|apps\/[^/]+|vendor\/[^/]+)$/
+const releaseMemberDirectory = new RegExp(
+  '^(?:packages/(?!(?:experimental|evals|test-support)/|client/ui-shadcn$)[^/]+/[^/]+|apps/(?!desktop$)[^/]+|vendor/[^/]+)$',
+)
+/** Internal non-publishable directories checked for private status rather than npm release metadata. */
+const privateInternalDirectory = /^(?:packages\/(?:evals|test-support)\/[^/]+|packages\/client\/ui-shadcn|apps\/desktop)$/
+/** Shared data-only subdirectories inside package groups that intentionally have no package.json. */
+const nonPackageDataDirectories = new Set(['packages/evals/baselines'])
 const localArtifactDirs = new Set(['node_modules'])
 const appPackageFiles: Readonly<Record<string, readonly string[]>> = {
   '@xlaunch/cli': ['lib/*.js'],
@@ -337,6 +343,10 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
       || manifest.repository.directory !== dir) {
       errors.push(`${label}: release member repository must use ${publishedRepositoryUrl} with directory ${dir}`)
     }
+  } else if (privateInternalDirectory.test(dir)) {
+    if (manifest.private !== true) {
+      errors.push(`${label}: internal workspace package must set "private": true`)
+    }
   } else if (!experimentalPackageDirectory.test(dir) && manifest.private !== true) {
     errors.push(`${label}: package.json must set "private": true`)
   }
@@ -345,7 +355,7 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
     return errors
   }
 
-  if (manifest.name?.startsWith('@xlaunch/')) {
+  if (manifest.name?.startsWith('@xlaunch/') && manifest.private !== true) {
     const allowedSources = publicationSourceAllowlist[manifest.name] ?? []
     for (const file of manifest.files ?? []) {
       if (isForbiddenPublicationFile(file) && !allowedSources.includes(file)) {
@@ -354,7 +364,7 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
     }
   }
 
-  if (dir.startsWith('apps/') && manifest.name?.startsWith('@xlaunch/')) {
+  if (dir.startsWith('apps/') && manifest.name?.startsWith('@xlaunch/') && manifest.private !== true) {
     const expectedFiles = appPackageFiles[manifest.name]
     if (expectedFiles === undefined) {
       errors.push(`${label}: app package has no publication files policy`)
@@ -410,7 +420,7 @@ export function checkWorkspaceManifest({ dir, manifest }: WorkspaceManifest): st
       errors.push(`${label}: package.json exports["./invariant"] must declare both types and default targets`)
     }
     const expectedFiles = expectedXlaunchPackageFiles(manifest)
-    if (!sameStringList(manifest.files, expectedFiles)) {
+    if (manifest.private !== true && !sameStringList(manifest.files, expectedFiles)) {
       errors.push(`${label}: package.json files must be ${JSON.stringify(expectedFiles)}`)
     }
   }
@@ -436,6 +446,7 @@ function checkHierarchyShape(): string[] {
       if (!pkg.isDirectory()) continue
       if (localArtifactDirs.has(pkg.name)) continue
       const pkgRel = join(groupRel, pkg.name)
+      if (nonPackageDataDirectories.has(pkgRel)) continue
       if (!existsSync(join(packagesRoot, group.name, pkg.name, 'package.json'))) {
         errors.push(`${pkgRel}: expected a package here (no package.json found) — the hierarchy is exactly packages/<group>/<pkg>, no deeper nesting`)
       }

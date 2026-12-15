@@ -21,7 +21,7 @@ declare module '@xlaunch/cordis' {
 export const name = 'command-cost'
 
 /** Service dependencies: the command registry and the projection registry. */
-export const inject = ['commands', 'sessionProjections'] as const
+export const inject = ['commands', 'sessionProjections']
 
 /** Render the hit ratio; undefined means no input was consumed yet. */
 function renderHitRatio(ratio: number | undefined): string {

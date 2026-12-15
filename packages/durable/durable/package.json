@@ -26,5 +26,11 @@
     "lib/types/**/*.d.ts"
   ],
   "license": "UNLICENSED",
-  "author": "Northlatch Labs LLC"
+  "author": "Northlatch Labs LLC",
+  "peerDependencies": {
+    "@xlaunch/cordis": "workspace:^"
+  },
+  "devDependencies": {
+    "@xlaunch/cordis": "workspace:^"
+  }
 }

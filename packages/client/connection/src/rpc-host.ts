@@ -104,7 +104,12 @@ export class HostConnectionService extends Service implements HostConnectionHand
     return this.browserAuth.authorizeIndex(request, response)
   }
 
-  /** Exchange an identity-provider session for a browser session on the access route. */
+  /**
+   * Exchange an identity-provider session for a browser session on the access route.
+   * @param request - incoming connection index request.
+   * @param response - outgoing connection index response.
+   * @returns `true` if access exchange succeeded.
+   */
   authorizeAccess(request: ConnectionIndexRequest, response: ConnectionIndexResponse): Promise<boolean> {
     return this.browserAuth.authorizeAccess(request, response)
   }

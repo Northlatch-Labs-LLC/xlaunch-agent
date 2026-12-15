@@ -38,10 +38,16 @@ flowchart LR
   cfg --> plugin_xlaunch_base_llm_retry
   plugin_xlaunch_base_settings["settings<br/>@xlaunch/settings-file"]
   cfg --> plugin_xlaunch_base_settings
+  plugin_xlaunch_base_mcp_servers["mcp-servers<br/>@xlaunch/mcp-servers"]
+  cfg --> plugin_xlaunch_base_mcp_servers
   plugin_xlaunch_base_credentials["credentials<br/>@xlaunch/credentials-local"]
   cfg --> plugin_xlaunch_base_credentials
-  plugin_xlaunch_base_llm_pi_ai["llm-gateway<br/>@xlaunch/llm-gateway"]
-  cfg --> plugin_xlaunch_base_llm_pi_ai
+  plugin_xlaunch_base_llm_gateway["llm-gateway<br/>@xlaunch/llm-gateway"]
+  cfg --> plugin_xlaunch_base_llm_gateway
+  plugin_xlaunch_base_auto["auto<br/>Auto"]
+  cfg --> plugin_xlaunch_base_auto
+  plugin_xlaunch_base_fusion["fusion<br/>Fusion"]
+  cfg --> plugin_xlaunch_base_fusion
   plugin_xlaunch_base_session_persistence_jsonl["session-persistence-jsonl<br/>@xlaunch/session-persistence-jsonl"]
   cfg --> plugin_xlaunch_base_session_persistence_jsonl
   plugin_xlaunch_base_attachment_local["attachment-local<br/>@xlaunch/attachment-local"]
@@ -96,6 +102,12 @@ flowchart LR
   cfg --> plugin_xlaunch_base_skill_badge
   plugin_xlaunch_base_tool_skill["tool-skill<br/>@xlaunch/tool-skill"]
   cfg --> plugin_xlaunch_base_tool_skill
+  plugin_xlaunch_base_memory["memory<br/>@xlaunch/memory"]
+  cfg --> plugin_xlaunch_base_memory
+  plugin_xlaunch_base_tool_memory["tool-memory<br/>@xlaunch/tool-memory"]
+  cfg --> plugin_xlaunch_base_tool_memory
+  plugin_xlaunch_base_tool_repo_map["tool-repo-map<br/>@xlaunch/tool-repo-map"]
+  cfg --> plugin_xlaunch_base_tool_repo_map
   plugin_xlaunch_base_commands["commands<br/>@xlaunch/commands"]
   cfg --> plugin_xlaunch_base_commands
   plugin_xlaunch_base_goal["goal<br/>@xlaunch/goal"]
@@ -148,6 +160,12 @@ flowchart LR
   cfg --> plugin_xlaunch_base_tool_ralph
   plugin_xlaunch_base_repeat_tool_reminder["repeat-tool-reminder<br/>@xlaunch/repeat-tool-reminder"]
   cfg --> plugin_xlaunch_base_repeat_tool_reminder
+  plugin_xlaunch_base_web_trust["web-trust<br/>@xlaunch/web-trust"]
+  cfg --> plugin_xlaunch_base_web_trust
+  plugin_xlaunch_base_spend_guard["spend-guard<br/>@xlaunch/spend-guard"]
+  cfg --> plugin_xlaunch_base_spend_guard
+  plugin_xlaunch_base_command_cost["command-cost<br/>@xlaunch/command-cost"]
+  cfg --> plugin_xlaunch_base_command_cost
   plugin_xlaunch_base_web["web<br/>@xlaunch/web"]
   cfg --> plugin_xlaunch_base_web
   plugin_xlaunch_base_web_search_exa["web-search-exa<br/>@xlaunch/web-search-exa"]
@@ -183,8 +201,11 @@ flowchart LR
 | `jobs` | `@xlaunch/jobs-local` |
 | `llm-retry` | `@xlaunch/llm-retry` |
 | `settings` | `@xlaunch/settings-file` |
+| `mcp-servers` | `@xlaunch/mcp-servers` |
 | `credentials` | `@xlaunch/credentials-local` |
 | `llm-gateway` | `@xlaunch/llm-gateway` |
+| `auto` | `Auto` |
+| `fusion` | `Fusion` |
 | `session-persistence-jsonl` | `@xlaunch/session-persistence-jsonl` |
 | `attachment-local` | `@xlaunch/attachment-local` |
 | `session-query-sqlite` | `@xlaunch/session-query-sqlite` |
@@ -212,6 +233,9 @@ flowchart LR
 | `skill-filesystem` | `@xlaunch/skill-filesystem` |
 | `skill-badge` | `@xlaunch/skill-badge` |
 | `tool-skill` | `@xlaunch/tool-skill` |
+| `memory` | `@xlaunch/memory` |
+| `tool-memory` | `@xlaunch/tool-memory` |
+| `tool-repo-map` | `@xlaunch/tool-repo-map` |
 | `commands` | `@xlaunch/commands` |
 | `goal` | `@xlaunch/goal` |
 | `goal-round-driver` | `@xlaunch/goal-round-driver` |
@@ -238,6 +262,9 @@ flowchart LR
 | `tool-goal` | `@xlaunch/tool-goal` |
 | `tool-ralph` | `@xlaunch/tool-ralph` |
 | `repeat-tool-reminder` | `@xlaunch/repeat-tool-reminder` |
+| `web-trust` | `@xlaunch/web-trust` |
+| `spend-guard` | `@xlaunch/spend-guard` |
+| `command-cost` | `@xlaunch/command-cost` |
 | `web` | `@xlaunch/web` |
 | `web-search-exa` | `@xlaunch/web-search-exa` |
 | `web-fetch-http` | `@xlaunch/web-fetch-http` |

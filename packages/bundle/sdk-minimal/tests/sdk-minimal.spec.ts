@@ -65,7 +65,6 @@ describe('xlaunch-sdk-minimal bundle', () => {
     expect(rows.find(row => row.id === 'llm-gateway')?.config).toEqual({
       displayName: 'Xlaunch Gateway',
       apiKeyEnv: 'XLAUNCH_API_KEY',
-      baseURL: { __jsExpr: "process.env.XLAUNCH_GATEWAY_URL ?? 'https://gateway.xlaunch.work/v1'" },
       // The one profile this bundle ships, stated in full: a row naming fewer
       // fields than the model needs reaches the adapter as a model it cannot
       // size a request for.

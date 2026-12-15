@@ -31,6 +31,16 @@ import { WorkbenchToggle, type WorkbenchToggleInjected } from './WorkbenchToggle
 export type { WorkbenchTool, WorkbenchToolOwnerProps } from './contract.ts'
 export type { IWorkbench, WorkbenchFocus } from './service.ts'
 
+/**
+ * Unwrap a Typert Remote call result, throwing a structured `code: message` error on failure.
+ * @param result - ok/error envelope returned by a Typert Remote stub method.
+ * @returns the unwrapped success value.
+ */
+export function unwrapRemote<T>(result: { ok: true; value: T } | { ok: false; error: { code: string; message: string } }): T {
+  if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
+  return result.value
+}
+
 declare module '@xlaunch/cordis' {
   interface Context {
     /** The operator's workbench: select a tool, or open the panel on a file. */

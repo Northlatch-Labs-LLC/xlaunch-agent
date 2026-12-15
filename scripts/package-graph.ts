@@ -33,6 +33,13 @@ export interface PackageGraphNode {
  *   stable back edges inside a dependency cycle.
  */
 export function collectPackageGraph(root: string, groupOrder: readonly string[], gate: string): PackageGraphNode[] {
+  const vendored = new Set<string>()
+  for (const rel of globSync('vendor/*/package.json', { cwd: root })) {
+    const json = JSON.parse(readFileSync(resolve(root, rel), 'utf8')) as { name?: unknown }
+    if (typeof json.name === 'string' && json.name.startsWith(SCOPE)) {
+      vendored.add(json.name.slice(SCOPE.length))
+    }
+  }
   const packages: PackageGraphNode[] = []
   for (const rel of globSync('packages/*/*/package.json', { cwd: root }).map(path => path.split(sep).join('/')).sort()) {
     const json = JSON.parse(readFileSync(resolve(root, rel), 'utf8')) as {
@@ -45,6 +52,7 @@ export function collectPackageGraph(root: string, groupOrder: readonly string[],
     const deps = Object.keys(json.peerDependencies ?? {})
       .filter(dep => dep.startsWith(SCOPE))
       .map(dep => dep.slice(SCOPE.length))
+      .filter(dep => !vendored.has(dep))
       .sort()
     packages.push({
       short: json.name.slice(SCOPE.length),

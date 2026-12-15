@@ -16,6 +16,7 @@
 import { closeSync, existsSync, fsyncSync, ftruncateSync, mkdirSync, openSync, readFileSync, writeSync } from 'node:fs'
 import { join } from 'node:path'
 
+/** Single committed record stored inside a {@link Journal}. */
 export interface JournalEntry {
   /** Strictly increasing, 1-based, gapless within one journal file. */
   readonly seq: number
@@ -25,6 +26,7 @@ export interface JournalEntry {
 
 const NEWLINE = 10
 
+/** Append-only fsync-backed write-ahead journal with torn-tail recovery. */
 export class Journal {
   private fd: number
   private nextSeq: number
@@ -39,6 +41,9 @@ export class Journal {
    * committed entry into `replay`. A tail without its newline terminator,
    * or a line that fails to parse or breaks the sequence, ends the replay
    * and is truncated away before the journal accepts new appends.
+   * @param dir - directory housing `journal.log`.
+   * @param replay - visitor invoked once per committed entry during open.
+   * @returns open {@link Journal} positioned for new appends.
    */
   static open(dir: string, replay: (entry: JournalEntry) => void): Journal {
     mkdirSync(dir, { recursive: true })
@@ -82,7 +87,11 @@ export class Journal {
     return new Journal(path, openSync(path, 'a'), seq)
   }
 
-  /** Appends one entry and makes it durable (write + fsync) before returning. */
+  /**
+   * Appends one entry and makes it durable (write + fsync) before returning.
+   * @param e - JSON-serializable tuple payload to persist.
+   * @returns committed entry including its assigned sequence number.
+   */
   append(e: unknown[]): JournalEntry {
     const entry: JournalEntry = { seq: this.nextSeq, e }
     writeSync(this.fd, Buffer.from(JSON.stringify(entry) + '\n', 'utf8'))
@@ -91,6 +100,7 @@ export class Journal {
     return entry
   }
 
+  /** Close the underlying journal file descriptor. */
   close(): void {
     closeSync(this.fd)
   }

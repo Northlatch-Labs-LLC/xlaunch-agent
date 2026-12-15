@@ -12,8 +12,7 @@
 import type { Context as ClientContext } from '@xlaunch/cordis'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@xlaunch/client-locale/client'
-// Type-only: the 'workbench.tool' SlotMap row and ctx.workbench.
-import type {} from '@xlaunch/client-ui-workbench/client'
+import { unwrapRemote } from '@xlaunch/client-ui-workbench/client'
 // Type-only: the slots service Context merge (ctx.slots) and the SlotMap rows.
 import type {} from '@xlaunch/client-ui-slots'
 // Type-only: the renderer's Context merges.
@@ -43,12 +42,6 @@ export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   const arena = ctx.remote.arena
 
-  /** Unwrap a Remote result, raising the failure the tool should show. */
-  const unwrap = <T>(result: { ok: true; value: T } | { ok: false; error: { code: string; message: string } }): T => {
-    if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
-    return result.value
-  }
-
   ctx.slots.inject('workbench.tool', () => ctx.slots.register({
     name: 'workbench.tool',
     id: 'arena',
@@ -57,15 +50,15 @@ export function apply(ctx: ClientContext): void {
     label: () => t('tool'),
     inject: () => ({
       start: async (brief: string, parentAgentId: string, personas?: readonly string[]) => {
-        unwrap(await arena.start({ brief, parentAgentId, ...(personas === undefined ? {} : { personas }) }))
+        unwrapRemote(await arena.start({ brief, parentAgentId, ...(personas === undefined ? {} : { personas }) }))
       },
-      state: async () => unwrap(await arena.state()),
+      state: async () => unwrapRemote(await arena.state()),
       eliminate: async (competitor: string) => {
-        unwrap(await arena.eliminate({ competitor }))
+        unwrapRemote(await arena.eliminate({ competitor }))
       },
-      judge: async (winner: string) => (unwrap(await arena.judge({ winner }))).record,
+      judge: async (winner: string) => (unwrapRemote(await arena.judge({ winner }))).record,
       stop: async () => {
-        unwrap(await arena.stop({}))
+        unwrapRemote(await arena.stop({}))
       },
     }),
   }, ArenaTool))

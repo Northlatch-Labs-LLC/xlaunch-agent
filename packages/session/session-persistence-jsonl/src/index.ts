@@ -78,10 +78,10 @@ function assertZstdHeaderFrame(plaintext: Buffer): void {
   }
 }
 
-/** Loader schema for the JSONL artifact's physical encoding. */
 /** Cap on the header-only zstd probe: a header frame is one JSON line (audit S4/R8). */
 export const HEADER_PROBE_MAX_BYTES = 8 * 1024 * 1024
 
+/** Loader schema for the JSONL artifact's physical encoding. */
 export const JsonlCompressionSchema: z<JsonlCompression> = z.union([
   z.const('zstd'),
   z.const('none'),

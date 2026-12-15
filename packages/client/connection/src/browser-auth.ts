@@ -13,6 +13,7 @@ const AUTH_RECORD_KEY = credentialKey('client-connection', 'browser-session')
 const DAY_MILLISECONDS = 24 * 60 * 60 * 1000
 const SECRET_BYTES = 32
 const TOKEN_QUERY = 'token'
+/** Route path used to exchange a launch token for an authenticated browser session cookie. */
 export const ACCESS_PATH = '/auth/access'
 const COOKIE_PREFIX = 'xlaunch-auth-'
 const COOKIE_PAYLOAD_VERSION = 1

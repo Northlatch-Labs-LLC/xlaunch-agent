@@ -11,7 +11,7 @@ import type { Agent, PreStepDecision } from '@xlaunch/agent'
 import type { Context } from '@xlaunch/cordis'
 import { createUserMessage } from '@xlaunch/llm'
 import type { UserMessage } from '@xlaunch/llm'
-import { defineTool } from '@xlaunch/tools'
+import { defineTool, requireSessionCwd, textToolOutput } from '@xlaunch/tools'
 import type { MemoryEntry } from '@xlaunch/memory'
 
 declare module '@xlaunch/cordis' {
@@ -21,7 +21,7 @@ declare module '@xlaunch/cordis' {
 }
 
 export const name = 'tool-memory'
-export const inject = ['tools', 'memory'] as const
+export const inject = ['tools', 'memory']
 
 /** The message source kind for the memory catalog injection. */
 export interface MemoryCatalogSource {
@@ -69,17 +69,9 @@ export function apply(ctx: Context): void {
       content: { type: 'string', description: "Full entry text — required for 'write'." },
       evidence: { type: 'string', description: "What verifies this fact (a command output, file:line, or the user's explicit statement) — required for 'write'; the write is refused without it." },
     },
-    output: {
-      schema: {
-        type: 'object',
-        additionalProperties: false,
-        properties: { text: { type: 'string', required: true } },
-      },
-      render: (_args, value) => [{ type: 'text', text: value.text }],
-    },
+    output: textToolOutput(),
     async execute(args, exec) {
-      const cwd = exec.agent?.session.header.cwd
-      if (cwd === undefined) throw new Error('memory requires a session with a workspace cwd')
+      const cwd = requireSessionCwd(exec, 'memory')
       if (args.action === 'list') {
         const entries: MemoryEntry[] = await ctx.memory.list(cwd)
         if (entries.length === 0) return { text: 'No memory entries yet for this workspace. Use write to save a durable fact.' }

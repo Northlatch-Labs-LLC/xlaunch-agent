@@ -615,3 +615,37 @@ export function defineTool<const S extends ParameterSchemaSpec, const O extends 
   }
   return tool
 }
+
+/**
+ * Shared `{ text: string }` output specification and renderer for plain-text tools.
+ * @returns output schema and text-block presenter for `defineTool`.
+ */
+export function textToolOutput(): {
+  schema: {
+    type: 'object'
+    additionalProperties: false
+    properties: { text: { type: 'string'; required: true } }
+  }
+  render: (_args: unknown, value: { text: string }) => ContentBlock[]
+} {
+  return {
+    schema: {
+      type: 'object' as const,
+      additionalProperties: false as const,
+      properties: { text: { type: 'string' as const, required: true as const } },
+    },
+    render: (_args: unknown, value: { text: string }): ContentBlock[] => [{ type: 'text', text: value.text }],
+  }
+}
+
+/**
+ * Require a bound session workspace `cwd` from a tool execution context.
+ * @param exec - tool run context carrying the optional owning agent.
+ * @param toolName - tool identifier included in the error message when missing.
+ * @returns the active session's working directory path.
+ */
+export function requireSessionCwd(exec: ToolRunContext, toolName: string): string {
+  const cwd = exec.agent?.session.header.cwd
+  if (cwd === undefined) throw new Error(`${toolName} requires a session with a workspace cwd`)
+  return cwd
+}

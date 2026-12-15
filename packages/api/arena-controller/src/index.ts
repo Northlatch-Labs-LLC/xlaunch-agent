@@ -132,11 +132,6 @@ export interface ArenaControllerConfig {
   readonly roundTimeoutMs?: number
 }
 
-/** Validate the deployment config at composition time. */
-const ConfigSchema = z.object({
-  roundTimeoutMs: z.number(),
-})
-
 /** Resolve the configured timeout into the enforced policy. */
 function timeoutPolicy(config: ArenaControllerConfig | undefined): TimeoutPolicy {
   const raw = config?.roundTimeoutMs ?? DEFAULT_ROUND_TIMEOUT_MS
@@ -149,7 +144,9 @@ function timeoutPolicy(config: ArenaControllerConfig | undefined): TimeoutPolicy
 export class ArenaController extends TypertRemoteService {
   static inject = ['typert']
 
-  static Config: z<{ roundTimeoutMs?: number }> = ConfigSchema
+  static Config: z<{ roundTimeoutMs?: number }> = z.object({
+    roundTimeoutMs: z.number(),
+  })
 
   /** The current match, if any. */
   private match: ArenaMatch | undefined

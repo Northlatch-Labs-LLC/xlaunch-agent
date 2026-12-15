@@ -11,9 +11,11 @@
  * @module @xlaunch/client-ui-brand-official/lockup
  */
 
-/** One grid cell, the block inside it, and the block's inset. */
+/** Grid cell size in SVG units. */
 export const CELL = 10
+/** Filled block side length inside each cell. */
 export const BLOCK = 8.4
+/** Inset margin around each filled block. */
 export const INSET = 0.8
 
 /** The block X alone, 11 by 11 cells (`mark.svg`). */
@@ -56,6 +58,7 @@ export const LOCKUP_WORD_ROWS = [
   '......#...#..................',
   '.......###...................',
 ] as const
+/** Starting grid column for the lockup word glyphs. */
 export const LOCKUP_WORD_COLUMN = 11
 
 /** The lockup's native box: 40 cells wide, 9 tall. */

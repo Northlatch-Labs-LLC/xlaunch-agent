@@ -9,7 +9,7 @@ import { TypertAnalysisError, WorkspaceAnalyzer, WorkspaceCaches } from './analy
 import type { DiscoveredTypertPackage } from './analyzer.ts'
 import { FaceModelEmitter } from './emitter.ts'
 import type { ModelEmitResult } from './emitter.ts'
-import type { TypertFace } from './model.ts'
+import type { TypertFace, WorkspaceModel } from './model.ts'
 
 /** One emitted artifact paired with its source package root. */
 export interface WorkspaceEmitResult extends ModelEmitResult {
@@ -72,19 +72,7 @@ export class WorkspaceTypertGenerator {
       ...(faces === undefined ? {} : { faces }),
       ...(this.options.checkDiagnostics === undefined ? {} : { checkDiagnostics: this.options.checkDiagnostics }),
     }).analyze()
-    const artifacts: WorkspaceEmitResult[] = []
-    for (const face of workspace.faces) {
-      const emitter = new FaceModelEmitter(face)
-      for (const packageModel of face.packages) {
-        const artifact = {
-          ...emitter.emit(packageModel.name),
-          packageRoot: packageModel.root,
-        }
-        this.validateExport(artifact)
-        artifacts.push(artifact)
-      }
-    }
-    return artifacts
+    return this.emitWorkspace(workspace)
   }
 
   /**
@@ -105,6 +93,10 @@ export class WorkspaceTypertGenerator {
       ...(faces === undefined ? {} : { faces }),
       ...(this.options.checkDiagnostics === undefined ? {} : { checkDiagnostics: this.options.checkDiagnostics }),
     }).analyzeInBatches(batchSize)
+    return this.emitWorkspace(workspace)
+  }
+
+  private emitWorkspace(workspace: WorkspaceModel): WorkspaceEmitResult[] {
     const artifacts: WorkspaceEmitResult[] = []
     for (const face of workspace.faces) {
       const emitter = new FaceModelEmitter(face)

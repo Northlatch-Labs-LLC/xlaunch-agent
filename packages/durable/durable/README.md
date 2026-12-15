@@ -26,10 +26,12 @@ Mount the primitives a product needs directly; they are libraries, not plugins, 
 ```ts
 import { Journal, ExactlyOnceLog, BudgetLedger, Checkpointer } from '@xlaunch/durable'
 
-const journal = await Journal.open(dir)          // recovers a torn tail on open
-const admission = new ExactlyOnceLog(journal)     // admit(key) once, ever
-const budget = new BudgetLedger(journal, { ceilingTokens })  // hard ceiling
-const steps = new Checkpointer(journal, 'mission-slug')      // resume from the last settled step
+const dir = '/tmp/xlaunch-durable'
+const journal = Journal.open(dir, () => {})      // recovers a torn tail on open
+const admission = ExactlyOnceLog.open(dir)       // admit(key) once, ever
+const budget = BudgetLedger.open(dir, 100_000)   // hard ceiling
+const steps = Checkpointer.open(dir)             // resume from the last settled step
+journal.close(); admission.close(); budget.close(); steps.close()
 ```
 
 A step that is admitted, budgeted and checkpointed through these objects can be SIGKILLed at any point and resumed without re-running a side effect or overspending the ceiling — the invariant the test suite proves under chaos.

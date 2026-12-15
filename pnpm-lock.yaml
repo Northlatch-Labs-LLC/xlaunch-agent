@@ -5068,7 +5068,11 @@ importers:
         specifier: workspace:^
         version: link:../../util/launch-environment
 
-  packages/durable/durable: {}
+  packages/durable/durable:
+    devDependencies:
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
 
   packages/evals/evals:
     dependencies:
@@ -6314,6 +6318,9 @@ importers:
       '@xlaunch/attachment':
         specifier: workspace:^
         version: link:../../attachment/attachment
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
       '@xlaunch/llm':
         specifier: workspace:^
         version: link:../llm
@@ -6333,6 +6340,9 @@ importers:
       '@xlaunch/credentials':
         specifier: workspace:^
         version: link:../../credentials/credentials
+      '@xlaunch/launch-environment':
+        specifier: workspace:^
+        version: link:../../util/launch-environment
       '@xlaunch/llm':
         specifier: workspace:^
         version: link:../llm
@@ -6351,6 +6361,9 @@ importers:
       '@xlaunch/attachment':
         specifier: workspace:^
         version: link:../../attachment/attachment
+      '@xlaunch/cordis':
+        specifier: workspace:^
+        version: link:../../../vendor/cordis
       '@xlaunch/llm':
         specifier: workspace:^
         version: link:../llm

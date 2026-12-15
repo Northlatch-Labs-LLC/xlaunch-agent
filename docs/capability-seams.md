@@ -12,7 +12,7 @@ flowchart LR
   pkg_attachment_local["attachment-local"]
   pkg_api_session_controller["api-session-controller"]
   pkg_tool_fs["tool-fs"]
-  pkg_llm_pi_ai["llm-gateway"]
+  pkg_llm_gateway["llm-gateway"]
   pkg_client_file_upload["client-file-upload"]
   svc_fileUploads["ctx.fileUploads<br/>Agent-scoped staged file uploads"]
   pkg_llm["llm"]
@@ -199,10 +199,34 @@ flowchart LR
   pkg_cordis_host_runner["cordis-host-runner"]
   svc_dynamicCordisRunner["ctx.dynamicCordisRunner<br/>Dynamic Cordis package host runner"]
   svc_cordisInspect["ctx.cordisInspect<br/>Dynamic Cordis inspect registry"]
+  pkg_api_arena_controller["api-arena-controller"]
+  svc_arenaController["ctx.arenaController<br/>Host Arena Remote controller"]
+  pkg_api_files_controller["api-files-controller"]
+  svc_filesController["ctx.filesController<br/>Host Files Remote controller"]
+  pkg_api_capabilities_controller["api-capabilities-controller"]
+  svc_hooksController["ctx.hooksController<br/>Host Hooks Remote controller"]
+  svc_memoryController["ctx.memoryController<br/>Host Memory Remote controller"]
+  svc_portalSettings["ctx.portalSettings<br/>Host portal settings Remote service"]
+  svc_subagentProvidersController["ctx.subagentProvidersController<br/>Host subagent-provider Remote controller"]
+  svc_userCommandsController["ctx.userCommandsController<br/>Host user-commands Remote controller"]
+  pkg_mcp_servers["mcp-servers"]
+  svc_mcpServersController["ctx.mcpServersController<br/>MCP server management Remote controller"]
+  pkg_memory["memory"]
+  svc_memory["ctx.memory<br/>Persistent workspace memory"]
+  pkg_tool_memory["tool-memory"]
+  pkg_web_trust["web-trust"]
+  svc_webTrust["ctx.webTrust<br/>Untrusted web content guard"]
   pkg_agent --> svc_agents
   pkg_agent_default_model --> svc_agentDefaultModel
   pkg_agent_loop --> svc_agentLoop
   pkg_agent_presets --> svc_agentPresets
+  pkg_api_arena_controller --> svc_arenaController
+  pkg_api_capabilities_controller --> svc_hooksController
+  pkg_api_capabilities_controller --> svc_memoryController
+  pkg_api_capabilities_controller --> svc_portalSettings
+  pkg_api_capabilities_controller --> svc_subagentProvidersController
+  pkg_api_capabilities_controller --> svc_userCommandsController
+  pkg_api_files_controller --> svc_filesController
   pkg_api_gateway --> svc_typertGateway
   pkg_api_session_controller --> svc_sessionController
   pkg_api_session_controller --> svc_sessionFileReferences
@@ -242,10 +266,12 @@ flowchart LR
   pkg_jobs --> svc_jobs
   pkg_jobs_local --> svc_jobs
   pkg_llm --> svc_llm
-  pkg_llm_pi_ai --> svc_llm
+  pkg_llm_gateway --> svc_llm
   pkg_llm_replay --> svc_llm
   pkg_lsp --> svc_lsp
   pkg_lsp_stdio --> svc_lsp
+  pkg_mcp_servers --> svc_mcpServersController
+  pkg_memory --> svc_memory
   pkg_message_feedback --> svc_messageFeedback
   pkg_permission_presets --> svc_permissionPresets
   pkg_plan_mode --> svc_planMode
@@ -280,9 +306,9 @@ flowchart LR
   pkg_storage_sqlite --> svc_storage
   pkg_subagent --> svc_subagents
   pkg_subagent_acp --> svc_subagents
-  pkg_subagent_xlaunch_sdk --> svc_subagents
   pkg_subagent_fork_in_process --> svc_subagents
   pkg_subagent_spawn_in_process --> svc_subagents
+  pkg_subagent_xlaunch_sdk --> svc_subagents
   pkg_subprocess --> svc_subprocess
   pkg_subprocess_local --> svc_subprocess
   pkg_system_prompt --> svc_systemPrompt
@@ -298,6 +324,7 @@ flowchart LR
   pkg_web_fetch_http --> svc_web
   pkg_web_search_exa --> svc_web
   pkg_web_search_perplexity --> svc_web
+  pkg_web_trust --> svc_webTrust
   pkg_webhook --> svc_webhookRuntime
   pkg_workflow --> svc_workflowEngine
   pkg_workflow_worker_thread --> svc_workflowEngine
@@ -312,15 +339,15 @@ flowchart LR
   svc_approval --> pkg_tool_bash
   svc_approval --> pkg_tools
   svc_attachments --> pkg_api_session_controller
-  svc_attachments --> pkg_llm_pi_ai
+  svc_attachments --> pkg_llm_gateway
   svc_attachments --> pkg_tool_fs
-  svc_authorization --> pkg_llm_pi_ai
+  svc_authorization --> pkg_llm_gateway
   svc_clientModules --> pkg_client_hmr
   svc_codeRuntime --> pkg_tools
   svc_compaction --> pkg_compaction_basic
   svc_cordisInspect --> pkg_tool_cordis
   svc_credentials --> pkg_api_settings_controller
-  svc_credentials --> pkg_llm_pi_ai
+  svc_credentials --> pkg_llm_gateway
   svc_directoryPicker --> pkg_api_workspace_controller
   svc_dynamicCordisRunner --> pkg_tool_cordis
   svc_fileReferences --> pkg_api_session_controller
@@ -337,6 +364,7 @@ flowchart LR
   svc_llm --> pkg_agent_loop
   svc_llm --> pkg_compaction_basic
   svc_lsp --> pkg_tool_lsp
+  svc_memory --> pkg_tool_memory
   svc_sandbox --> pkg_bash_sandbox
   svc_sandbox --> pkg_terminal_bash
   svc_sandboxPolicy --> pkg_bash_sandbox
@@ -367,7 +395,7 @@ flowchart LR
   svc_sessions --> pkg_session_query_sqlite
   svc_sessions --> pkg_subagent_in_process_driver
   svc_settings --> pkg_api_settings_controller
-  svc_settings --> pkg_llm_pi_ai
+  svc_settings --> pkg_llm_gateway
   svc_shell --> pkg_hooks_claude_code
   svc_shell --> pkg_hooks_codex
   svc_shell --> pkg_tool_bash
@@ -412,6 +440,7 @@ flowchart LR
   svc_webServer --> pkg_client_connection
   svc_webServer --> pkg_client_hmr
   svc_webServer --> pkg_client_modules
+  svc_webTrust --> pkg_tool_web
   svc_webhookRuntime --> pkg_webhook_github
   svc_workflowEngine --> pkg_tool_ralph
   svc_workflowEngine --> pkg_tool_workflow
@@ -465,7 +494,7 @@ flowchart LR
 | `ctx.agentDefaultModel` | `core` | [`agent-default-model`](../packages/core/agent-default-model) | - | [`api-session-controller`](../packages/api/session-controller) | - | Layers the default ModelSelection through settings so direct and Host-backed Agent entry points share one state owner. |
 | `ctx.agentLoop` | `bundle` | [`agent-loop`](../packages/core/agent-loop) | - | [`base`](../packages/bundle/base), [`sdk-minimal`](../packages/bundle/sdk-minimal) | - | The one concrete loop plugin; extension packages depend on xlaunch-agent events and services, not on this package. |
 | `ctx.goals` | `core` | [`goal`](../packages/goal/goal) | - | - | - | Folds revisioned objective state from the session log and keeps live continuation activation process-local. |
-| `ctx.subprocess` | `seam` | [`subprocess`](../packages/subprocess/subprocess) | [`subprocess-local`](../packages/subprocess/subprocess-local) | [`bash-local`](../packages/shell/bash-local), [`bash-sandbox`](../packages/shell/bash-sandbox), [`terminal-bash`](../packages/terminal/terminal-bash), [`lsp-stdio`](../packages/lsp/lsp-stdio), [`subagent-acp`](../packages/subagent/subagent-acp) | - | The bash executors, the PTY shell backend, the LSP host, and the out-of-process ACP, Codex, and Claude Code subagent backends spawn through ctx.subprocess; the service owns process coordinates, tree/session lifetime, stdio dispositions, terminal mechanics, and kill escalation. |
+| `ctx.subprocess` | `seam` | [`subprocess`](../packages/subprocess/subprocess) | [`subprocess-local`](../packages/subprocess/subprocess-local) | [`bash-local`](../packages/shell/bash-local), [`bash-sandbox`](../packages/shell/bash-sandbox), [`terminal-bash`](../packages/terminal/terminal-bash), [`lsp-stdio`](../packages/lsp/lsp-stdio), [`subagent-acp`](../packages/subagent/subagent-acp) | - | The bash executors, the PTY shell backend, the LSP host, and the out-of-process ACP subagent backend spawn through ctx.subprocess; the service owns process coordinates, tree/session lifetime, stdio dispositions, terminal mechanics, and kill escalation. |
 | `ctx.shell` | `seam` | [`shell`](../packages/shell/shell) | [`bash-local`](../packages/shell/bash-local), [`bash-sandbox`](../packages/shell/bash-sandbox), [`pwsh-local`](../packages/shell/pwsh-local) | [`tool-bash`](../packages/shell/tool-bash), [`tool-pwsh`](../packages/shell/tool-pwsh), [`hooks-claude-code`](../packages/hooks/hooks-claude-code), [`hooks-codex`](../packages/hooks/hooks-codex) | - | The model-facing shell tools and hook bridges consume this seam; sandboxed, remote, or PowerShell executors replace bash-local without touching them. |
 | `ctx.shellEnv` | `core` | [`shell-env`](../packages/shell/shell-env) | - | [`tool-bash`](../packages/shell/tool-bash), [`tool-pwsh`](../packages/shell/tool-pwsh) | - | Plugins declare effect-scoped XLAUNCH_* facts; each shell tool collects one trusted snapshot per execution and its executor rebuilds the namespace. |
 | `ctx.terminals` | `seam` | [`terminal`](../packages/terminal/terminal) | [`terminal-bash`](../packages/terminal/terminal-bash) | [`tool-terminal`](../packages/terminal/tool-terminal) | - | The registry owns exact-Agent session identity and cleanup; backends own terminal mechanics, while tool-terminal exposes the owner-scoped model tools. |
@@ -488,5 +517,15 @@ flowchart LR
 | `ctx.lsp` | `seam` | [`lsp`](../packages/lsp/lsp) | [`lsp-stdio`](../packages/lsp/lsp-stdio) | [`tool-lsp`](../packages/lsp/tool-lsp) | - | Provider registration and selection plus normalized query execution over exactly four operations; the seam offers no protocol escape hatch, so a backend translates into the normalized request and result. |
 | `ctx.dynamicCordisRunner` | `core` | [`cordis-host-runner`](../packages/extensions/cordis-host-runner) | - | [`tool-cordis`](../packages/extensions/tool-cordis) | - | Owns the in-memory definition registry, the vm sandbox for host halves, and the request-run round trip; browser pages reach the same service over the wire through its remote namespace. |
 | `ctx.cordisInspect` | `core` | [`cordis-host-runner`](../packages/extensions/cordis-host-runner) | - | [`tool-cordis`](../packages/extensions/tool-cordis) | - | Registers host inspect providers, mirrors the client provider manifest, and routes client queries through the dynamic Cordis transport. |
+| `ctx.arenaController` | `core` | [`api-arena-controller`](../packages/api/arena-controller) | - | - | - | Owns Arena run submission, active state, and control endpoints through the generated Remote namespace. |
+| `ctx.filesController` | `core` | [`api-files-controller`](../packages/api/files-controller) | - | - | - | Owns workspace file listing, read, and search operations over the generated Remote namespace. |
+| `ctx.hooksController` | `core` | [`api-capabilities-controller`](../packages/api/capabilities-controller) | - | - | - | Exposes configured session hook providers and inspection state over the generated Remote namespace. |
+| `ctx.memoryController` | `core` | [`api-capabilities-controller`](../packages/api/capabilities-controller) | - | - | - | Lists, reads, and edits project baseline instruction files (AGENTS.md and CLAUDE.md overlays) over the generated Remote namespace. |
+| `ctx.portalSettings` | `core` | [`api-capabilities-controller`](../packages/api/capabilities-controller) | - | - | - | Publishes portal-level capability and settings metadata through the generated Remote namespace. |
+| `ctx.subagentProvidersController` | `core` | [`api-capabilities-controller`](../packages/api/capabilities-controller) | - | - | - | Lists available subagent provider configurations and presets over the generated Remote namespace. |
+| `ctx.userCommandsController` | `core` | [`api-capabilities-controller`](../packages/api/capabilities-controller) | - | - | - | Exposes custom and bundled human commands and slash-command metadata over the generated Remote namespace. |
+| `ctx.mcpServersController` | `core` | [`mcp-servers`](../packages/mcp/mcp-servers) | - | - | - | Tracks configured MCP server lifecycles, status, and tool counts over the generated Remote namespace. |
+| `ctx.memory` | `core` | [`memory`](../packages/memory/memory) | - | [`tool-memory`](../packages/memory/tool-memory) | - | Stores byte-budgeted workspace memory entries anchored to a workspace cwd under .xlaunch/memory/. |
+| `ctx.webTrust` | `core` | [`web-trust`](../packages/guard/web-trust) | - | [`tool-web`](../packages/web/tool-web) | - | Normalizes and neutralizes instruction-shaped text inside untrusted web tool responses before returning them to the model. |
 
 Maintenance mode: hybrid: services are discovered from Cordis declarations; interface/implementation/consumer roles are classified in `scripts/gen-doc-graphs.ts` with a completeness guard.

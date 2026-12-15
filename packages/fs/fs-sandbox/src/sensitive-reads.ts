@@ -41,6 +41,7 @@ const SENSITIVE_SUFFIXES = ['.pem', '.p12', '.pfx', '.kdbx']
 /**
  * Whether the sensitive-read fence is active. Default ON; an explicit
  * `XLAUNCH_REDACT_SENSITIVE_READS=0` (or `false`) opts the deployment out.
+ * @returns `true` when sensitive path reads should be redacted or blocked.
  */
 export function sensitiveReadsEnabled(): boolean {
   const value = process.env.XLAUNCH_REDACT_SENSITIVE_READS
@@ -50,6 +51,7 @@ export function sensitiveReadsEnabled(): boolean {
 /**
  * Decide whether a canonical filesystem path targets credential material.
  * @param targetKey - the canonical absolute path (a `resolve()`d target key).
+ * @returns `true` if `targetKey` points to protected key or credential material.
  */
 export function isSensitivePath(targetKey: string): boolean {
   // targetKey is a realpath, so its separators are native to the host

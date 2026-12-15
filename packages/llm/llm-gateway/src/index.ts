@@ -31,6 +31,7 @@
 
 import type { Context } from '@xlaunch/cordis'
 import { credentialRef } from '@xlaunch/credentials'
+import { launchEnvironmentOf } from '@xlaunch/launch-environment'
 import type {} from '@xlaunch/settings'
 import { LlmError } from '@xlaunch/llm'
 import { ANTHROPIC_PROTOCOL } from '@xlaunch/llm-anthropic'
@@ -44,7 +45,16 @@ import type {
 } from '@xlaunch/llm'
 import { GatewayAdapter } from './adapter.ts'
 import type { GatewayAdapterDeps } from './adapter.ts'
-import { Config, GATEWAY_PROVIDER, GATEWAY_SETTINGS_NS, PROTOCOLS, PROVIDERS_KEY, routeTable, SHIPPED_PROVIDER_CATALOG } from './config.ts'
+import {
+  Config,
+  DEFAULT_BASE_URL,
+  GATEWAY_PROVIDER,
+  GATEWAY_SETTINGS_NS,
+  PROTOCOLS,
+  PROVIDERS_KEY,
+  routeTable,
+  SHIPPED_PROVIDER_CATALOG,
+} from './config.ts'
 import type { ResolvedGatewayConfig, ResolvedGatewayRoute } from './config.ts'
 
 export { GatewayAdapter } from './adapter.ts'
@@ -196,6 +206,11 @@ function validate(value: ResolvedGatewayConfig): void {
  * @param config - the initial configuration for this entry.
  */
 export function apply(ctx: Context, config: ResolvedGatewayConfig): void {
+  const envGatewayUrl = launchEnvironmentOf(ctx).get('XLAUNCH_GATEWAY_URL')?.value
+  const effectiveConfig = (cfg: ResolvedGatewayConfig): ResolvedGatewayConfig =>
+    cfg.baseURL === DEFAULT_BASE_URL && envGatewayUrl !== undefined && envGatewayUrl.length > 0
+      ? { ...cfg, baseURL: envGatewayUrl }
+      : cfg
   let current: () => ResolvedGatewayConfig = () => config
 
   /**
@@ -203,7 +218,7 @@ export function apply(ctx: Context, config: ResolvedGatewayConfig): void {
    * settings edit lands without a restart.
    * @returns route id to resolved route, in registration order.
    */
-  const routes = (): Map<string, ResolvedGatewayRoute> => routeTable(current())
+  const routes = (): Map<string, ResolvedGatewayRoute> => routeTable(effectiveConfig(current()))
 
   /**
    * Resolve the credential a route's profile references.

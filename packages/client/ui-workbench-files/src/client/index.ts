@@ -12,8 +12,7 @@
 import type { Context as ClientContext } from '@xlaunch/cordis'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@xlaunch/client-locale/client'
-// Type-only: the 'workbench.tool' SlotMap row and ctx.workbench.
-import type {} from '@xlaunch/client-ui-workbench/client'
+import { unwrapRemote } from '@xlaunch/client-ui-workbench/client'
 // Type-only: the `useWorkspaces` standard prop.
 import type {} from '@xlaunch/client-ui-workspace/client'
 import type {} from '@xlaunch/client-ui-renderer/client'
@@ -40,12 +39,6 @@ export function apply(ctx: ClientContext): void {
   const t = ctx.locale.bind(NS)
   const files = ctx.remote.files
 
-  /** Unwrap a Remote result, raising the failure the tool should show. */
-  const unwrap = <T>(result: { ok: true; value: T } | { ok: false; error: { code: string; message: string } }): T => {
-    if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
-    return result.value
-  }
-
   ctx.slots.inject('workbench.tool', () => ctx.slots.register({
     name: 'workbench.tool',
     id: 'files',
@@ -54,10 +47,10 @@ export function apply(ctx: ClientContext): void {
     label: () => t('tool'),
     inject: (): FilesToolInjected => ({
       hooks: { workbenchFocus: ctx.workbench.focus },
-      list: async (workspaceId, path) => unwrap(await files.list({ workspaceId, path })),
-      read: async (workspaceId, path) => unwrap(await files.read({ workspaceId, path })),
+      list: async (workspaceId, path) => unwrapRemote(await files.list({ workspaceId, path })),
+      read: async (workspaceId, path) => unwrapRemote(await files.read({ workspaceId, path })),
       openExternally: async (absolutePath) => {
-        unwrap(await ctx.remote.session.openWorkspacePath({ path: absolutePath }))
+        unwrapRemote(await ctx.remote.session.openWorkspacePath({ path: absolutePath }))
       },
     }),
   }, FilesTool))

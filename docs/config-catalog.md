@@ -183,6 +183,22 @@ Depends on: [`ToolPresentationMode`](subsystems/tools.md)
 
 Source: [`packages/core/agent-tool-presentation/src/index.ts:38`](../packages/core/agent-tool-presentation/src/index.ts)
 
+<a id="xlaunchapi-arena-controller"></a>
+
+## `@xlaunch/api-arena-controller`
+
+Requires: `typert`
+
+```ts config-catalog
+/** Deployment configuration for the Arena controller. */
+export interface ArenaControllerConfig {
+  /** Wall-clock budget per child run in ms; clamped to 30s–15min. Default 180s. */
+  readonly roundTimeoutMs?: number
+}
+```
+
+Source: [`packages/api/arena-controller/src/index.ts:130`](../packages/api/arena-controller/src/index.ts)
+
 <a id="xlaunchapi-capabilities-controller"></a>
 
 ## `@xlaunch/api-capabilities-controller`
@@ -593,7 +609,7 @@ export type Config = LocalConfig
 
 Depends on: [`LocalConfig`](#xlaunchfs-local)
 
-Source: [`packages/fs/fs-sandbox/src/index.ts:45`](../packages/fs/fs-sandbox/src/index.ts)
+Source: [`packages/fs/fs-sandbox/src/index.ts:48`](../packages/fs/fs-sandbox/src/index.ts)
 
 <a id="xlaunchgoal"></a>
 
@@ -651,10 +667,12 @@ export interface Config {
   defaultTimeoutMs?: number
   /** Character cap for the `hook/result` event's persisted stderr summary. */
   stderrSummaryMaxChars?: number
+  /** Maximum consecutive forced continuations from blocking `Stop` hooks before stopping. */
+  maxStopContinuations?: number
 }
 ```
 
-Source: [`packages/hooks/hooks-claude-code/src/index.ts:47`](../packages/hooks/hooks-claude-code/src/index.ts)
+Source: [`packages/hooks/hooks-claude-code/src/index.ts:51`](../packages/hooks/hooks-claude-code/src/index.ts)
 
 <a id="xlaunchhooks-codex"></a>
 
@@ -678,10 +696,12 @@ export interface Config {
   defaultTimeoutMs?: number
   /** Character cap for the `hook/result` event's persisted stderr summary. */
   stderrSummaryMaxChars?: number
+  /** Maximum consecutive forced continuations from blocking `Stop` hooks before stopping. */
+  maxStopContinuations?: number
 }
 ```
 
-Source: [`packages/hooks/hooks-codex/src/index.ts:43`](../packages/hooks/hooks-codex/src/index.ts)
+Source: [`packages/hooks/hooks-codex/src/index.ts:47`](../packages/hooks/hooks-codex/src/index.ts)
 
 <a id="xlaunchhost-directory-picker-browse"></a>
 
@@ -803,10 +823,18 @@ export interface Config {
    * omission defaults to 10.
    */
   maxConcurrentJobsPerOwner?: number
+  /**
+   * How long a terminal (reported) job record — including its retained
+   * output — stays in the registry before reaping, in milliseconds
+   * (audit S4/R4: the store previously never deleted terminal records, so a
+   * long-lived host accumulated every historical job for its lifetime).
+   * Defaults to 1 hour; 0 disables reaping.
+   */
+  terminalRetentionMs?: number
 }
 ```
 
-Source: [`packages/jobs/jobs-local/src/index.ts:31`](../packages/jobs/jobs-local/src/index.ts)
+Source: [`packages/jobs/jobs-local/src/index.ts:33`](../packages/jobs/jobs-local/src/index.ts)
 
 <a id="xlaunchllm-gateway"></a>
 
@@ -831,6 +859,8 @@ export interface ResolvedGatewayConfig {
   models: GatewayModelProfile[]
   /** Retry policy this route owns; the registry captures it at registration. */
   retryPolicy: RetryPolicyConfig
+  /** Prompt-cache breakpoint policy carried by the shipped route. */
+  cachePolicy: 'auto' | 'off'
   /** Routes declared by hand, keyed by route id. */
   providers: Record<string, ResolvedGatewayRoute>
 }
@@ -873,6 +903,8 @@ export interface ResolvedGatewayRoute {
   models: GatewayModelProfile[]
   /** Retry policy this route owns; the registry captures it at registration. */
   retryPolicy: RetryPolicyConfig
+  /** Prompt-cache breakpoint policy; protocols without explicit markers ignore it. */
+  cachePolicy: 'auto' | 'off'
 }
 
 /** One wire protocol this adapter speaks. */
@@ -881,7 +913,7 @@ export type GatewayProtocol = typeof PROTOCOLS[number]
 
 Depends on: [`RetryPolicyConfig`](../packages/llm/llm/src/index.ts)
 
-Source: [`packages/llm/llm-gateway/src/config.ts:205`](../packages/llm/llm-gateway/src/config.ts)
+Source: [`packages/llm/llm-gateway/src/config.ts:211`](../packages/llm/llm-gateway/src/config.ts)
 
 <a id="xlaunchllm-replay"></a>
 
@@ -1087,6 +1119,24 @@ export interface ReconnectConfig {
 ```
 
 Source: [`packages/mcp/mcp-client/src/index.ts:98`](../packages/mcp/mcp-client/src/index.ts)
+
+<a id="xlaunchmemory"></a>
+
+## `@xlaunch/memory`
+
+```ts config-catalog
+/** Plugin config: the byte budget over the whole store. */
+export interface MemoryConfig {
+  /**
+   * Maximum total bytes across index plus entries. Writing past it evicts
+   * oldest-indexed entries until the write fits, so memory stays bounded by
+   * construction — memory that grows unbounded is a token leak with extra steps.
+   */
+  readonly maxTotalBytes?: number
+}
+```
+
+Source: [`packages/memory/memory/src/index.ts:29`](../packages/memory/memory/src/index.ts)
 
 <a id="xlaunchmessage-feedback"></a>
 
@@ -1420,7 +1470,7 @@ export interface Config {
 export type JsonlCompression = 'zstd' | 'none'
 ```
 
-Source: [`packages/session/session-persistence-jsonl/src/index.ts:88`](../packages/session/session-persistence-jsonl/src/index.ts)
+Source: [`packages/session/session-persistence-jsonl/src/index.ts:91`](../packages/session/session-persistence-jsonl/src/index.ts)
 
 <a id="xlaunchsession-projection-cache"></a>
 
@@ -1969,7 +2019,7 @@ export interface Config {
 }
 ```
 
-Source: [`packages/core/system-prompt/src/index.ts:242`](../packages/core/system-prompt/src/index.ts)
+Source: [`packages/core/system-prompt/src/index.ts:244`](../packages/core/system-prompt/src/index.ts)
 
 <a id="xlaunchterminal-bash"></a>
 
@@ -2293,6 +2343,24 @@ export interface Config {
 
 Source: [`packages/workflow/tool-ralph/src/index.ts:21`](../packages/workflow/tool-ralph/src/index.ts)
 
+<a id="xlaunchtool-repo-map"></a>
+
+## `@xlaunch/tool-repo-map`
+
+Requires: `tools` · `fs`
+
+```ts config-catalog
+/** Tool config: byte budget over the rendered map. */
+export interface Config {
+  /** Maximum rendered bytes; the walk stops expanding at the cap. Default 8 KB. */
+  readonly maxBytes?: number
+  /** Maximum directory depth. Default 6. */
+  readonly maxDepth?: number
+}
+```
+
+Source: [`packages/fs/tool-repo-map/src/index.ts:30`](../packages/fs/tool-repo-map/src/index.ts)
+
 <a id="xlaunchtool-session-query"></a>
 
 ## `@xlaunch/tool-session-query`
@@ -2541,7 +2609,7 @@ export interface Config {
 export type ToolPresentationMode = 'native' | 'ptc' | 'both'
 ```
 
-Source: [`packages/core/tools/src/index.ts:647`](../packages/core/tools/src/index.ts)
+Source: [`packages/core/tools/src/index.ts:649`](../packages/core/tools/src/index.ts)
 
 <a id="xlaunchtypert-loader"></a>
 
@@ -2859,10 +2927,12 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@xlaunch/client-ui-trajectory` ([`packages/client/ui-trajectory/src/index.ts`](../packages/client/ui-trajectory/src/index.ts))
 - `@xlaunch/client-ui-user-questions` ([`packages/client/ui-user-questions/src/index.ts`](../packages/client/ui-user-questions/src/index.ts))
 - `@xlaunch/client-ui-workbench` ([`packages/client/ui-workbench/src/index.ts`](../packages/client/ui-workbench/src/index.ts))
+- `@xlaunch/client-ui-workbench-arena` ([`packages/client/ui-workbench-arena/src/index.ts`](../packages/client/ui-workbench-arena/src/index.ts))
 - `@xlaunch/client-ui-workbench-files` ([`packages/client/ui-workbench-files/src/index.ts`](../packages/client/ui-workbench-files/src/index.ts))
 - `@xlaunch/client-ui-workflow-run` ([`packages/client/ui-workflow-run/src/index.ts`](../packages/client/ui-workflow-run/src/index.ts))
 - `@xlaunch/client-ui-workspace` ([`packages/client/ui-workspace/src/index.ts`](../packages/client/ui-workspace/src/index.ts))
 - `@xlaunch/command-compact` — requires `commands` · `compaction` ([`packages/compaction/command-compact/src/index.ts`](../packages/compaction/command-compact/src/index.ts))
+- `@xlaunch/command-cost` — requires `commands` · `sessionProjections` ([`packages/llm/command-cost/src/index.ts`](../packages/llm/command-cost/src/index.ts))
 - `@xlaunch/command-goal` — requires `commands` · `goals` ([`packages/goal/command-goal/src/index.ts`](../packages/goal/command-goal/src/index.ts))
 - `@xlaunch/commands` ([`packages/interaction/commands/src/index.ts`](../packages/interaction/commands/src/index.ts))
 - `@xlaunch/cordis-client-runner` ([`packages/extensions/cordis-client-runner/src/index.ts`](../packages/extensions/cordis-client-runner/src/index.ts))
@@ -2888,6 +2958,7 @@ These load from a `cordis.yml` entry with no `config:` block; they declare no co
 - `@xlaunch/tool-ask-user` — requires `tools` · `userQuestions` ([`packages/interaction/tool-ask-user/src/index.ts`](../packages/interaction/tool-ask-user/src/index.ts))
 - `@xlaunch/tool-call-timeout-policy` — requires `tools` ([`packages/guard/timeout-policy/src/index.ts`](../packages/guard/timeout-policy/src/index.ts))
 - `@xlaunch/tool-cordis` — requires `tools` · `systemPrompt` · `dynamicCordisRunner` · `cordisInspect` ([`packages/extensions/tool-cordis/src/index.ts`](../packages/extensions/tool-cordis/src/index.ts))
+- `@xlaunch/tool-memory` — requires `tools` · `memory` ([`packages/memory/tool-memory/src/index.ts`](../packages/memory/tool-memory/src/index.ts))
 - `@xlaunch/tool-subagent-control` — requires `tools` · `subagents` ([`packages/subagent/tool-subagent-control/src/index.ts`](../packages/subagent/tool-subagent-control/src/index.ts))
 - `@xlaunch/user-questions` ([`packages/interaction/user-questions/src/index.ts`](../packages/interaction/user-questions/src/index.ts))
 - `@xlaunch/webhook` — requires `agents` · `agentDefaultModel` · `agentPresets` · `permissionPresets` · `sessionTitle` · `workspaceRegistry` ([`packages/webhook/webhook/src/index.ts`](../packages/webhook/webhook/src/index.ts))
@@ -2920,6 +2991,7 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 
 - `@xlaunch/agent-loop-testkit` ([`packages/test-support/agent-loop-testkit/src/index.ts`](../packages/test-support/agent-loop-testkit/src/index.ts))
 - `@xlaunch/app-boot` ([`packages/boot/app-boot/src/index.ts`](../packages/boot/app-boot/src/index.ts))
+- `@xlaunch/arena` ([`packages/subagent/arena/src/index.ts`](../packages/subagent/arena/src/index.ts))
 - `@xlaunch/atomic-write` ([`packages/util/atomic-write/src/index.ts`](../packages/util/atomic-write/src/index.ts))
 - `@xlaunch/base` ([`packages/bundle/base/src/index.ts`](../packages/bundle/base/src/index.ts))
 - `@xlaunch/brand` ([`packages/util/brand/src/index.ts`](../packages/util/brand/src/index.ts))
@@ -2956,6 +3028,7 @@ Imported as libraries by other packages; a `cordis.yml` cannot load them.
 - `@xlaunch/session-snapshot` ([`packages/test-support/session-snapshot/src/index.ts`](../packages/test-support/session-snapshot/src/index.ts))
 - `@xlaunch/session-telemetry` ([`packages/session/session-telemetry/src/index.ts`](../packages/session/session-telemetry/src/index.ts))
 - `@xlaunch/session-title-llm` ([`packages/session/session-title-llm/src/index.ts`](../packages/session/session-title-llm/src/index.ts))
+- `@xlaunch/spend-guard` ([`packages/guard/spend-guard/src/index.ts`](../packages/guard/spend-guard/src/index.ts))
 - `@xlaunch/subagent-in-process-driver` ([`packages/subagent/subagent-in-process-driver/src/index.ts`](../packages/subagent/subagent-in-process-driver/src/index.ts))
 - `@xlaunch/timeout` ([`packages/util/timeout/src/index.ts`](../packages/util/timeout/src/index.ts))
 - `@xlaunch/typert-generator` ([`packages/typert/generator/src/index.ts`](../packages/typert/generator/src/index.ts))

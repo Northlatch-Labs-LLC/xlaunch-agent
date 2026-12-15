@@ -16,7 +16,9 @@ import { Journal } from './journal.js'
 
 type StepRecord = { readonly state: 'begun' } | { readonly state: 'completed'; readonly outcome: unknown }
 
+/** Outcome returned by {@link Checkpointer.runOnce}. */
 export interface StepResult<T> {
+  /** Resolved step output value. */
   readonly value: T
   /** True when the outcome came from the journal and execute was not called. */
   readonly replayed: boolean
@@ -24,9 +26,15 @@ export interface StepResult<T> {
 
 const MAX_STEP_KEY_LENGTH = 512
 
+/** Crash-safe per-step execution checkpointer backed by a {@link Journal}. */
 export class Checkpointer {
   private constructor(private readonly journal: Journal, private readonly steps: Map<string, StepRecord>) {}
 
+  /**
+   * Open (or resume) a step checkpointer in `dir`.
+   * @param dir - directory containing the checkpoint journal.
+   * @returns {@link Checkpointer} populated with replayed step states.
+   */
   static open(dir: string): Checkpointer {
     const steps = new Map<string, StepRecord>()
     const journal = Journal.open(dir, (entry) => {
@@ -40,6 +48,11 @@ export class Checkpointer {
     return new Checkpointer(journal, steps)
   }
 
+  /**
+   * Query the persisted lifecycle state of `stepKey`.
+   * @param stepKey - unique step identifier.
+   * @returns current state (`fresh`, `begun`, or `completed`).
+   */
   state(stepKey: string): 'fresh' | 'begun' | 'completed' {
     const record = this.steps.get(stepKey)
     if (record === undefined) {
@@ -48,7 +61,11 @@ export class Checkpointer {
     return record.state
   }
 
-  /** The recorded outcome for a completed step, or undefined. */
+  /**
+   * Read the recorded outcome for a completed step, or undefined.
+   * @param stepKey - unique step identifier.
+   * @returns persisted JSON outcome if completed, otherwise `undefined`.
+   */
   completedOutcome(stepKey: string): unknown {
     const record = this.steps.get(stepKey)
     return record !== undefined && record.state === 'completed' ? record.outcome : undefined
@@ -61,6 +78,9 @@ export class Checkpointer {
    * returning. If `execute` throws, the step stays begun and the next call
    * re-executes it. Guard the body's side effects with `ExactlyOnceLog`
    * admission keyed on the step to make the side effect itself exactly-once.
+   * @param stepKey - unique identifier for this checkpoint step.
+   * @param execute - synchronous unit of work returning a JSON-serializable value.
+   * @returns step value together with whether it was replayed from disk.
    */
   runOnce<T>(stepKey: string, execute: () => T): StepResult<T> {
     if (typeof stepKey !== 'string' || stepKey.length === 0 || stepKey.length > MAX_STEP_KEY_LENGTH) {
@@ -85,6 +105,7 @@ export class Checkpointer {
     return { value, replayed: false }
   }
 
+  /** Close the underlying journal file descriptor. */
   close(): void {
     this.journal.close()
   }

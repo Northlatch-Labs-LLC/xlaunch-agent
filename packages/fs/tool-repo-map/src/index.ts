@@ -15,7 +15,7 @@
 import type { Context } from '@xlaunch/cordis'
 import z from '@xlaunch/schemastery'
 import type { FileSystem, FsDirEntry } from '@xlaunch/fs'
-import { defineTool } from '@xlaunch/tools'
+import { defineTool, requireSessionCwd, textToolOutput } from '@xlaunch/tools'
 
 declare module '@xlaunch/cordis' {
   interface Context {
@@ -24,7 +24,7 @@ declare module '@xlaunch/cordis' {
 }
 
 export const name = 'tool-repo-map'
-export const inject = ['tools', 'fs'] as const
+export const inject = ['tools', 'fs']
 
 /** Tool config: byte budget over the rendered map. */
 export interface Config {
@@ -86,17 +86,9 @@ export function apply(ctx: Context, config: Config = {}): void {
     parameters: {
       subdirectory: { type: 'string', description: 'Optional subdirectory to map instead of the workspace root.' },
     },
-    output: {
-      schema: {
-        type: 'object',
-        additionalProperties: false,
-        properties: { text: { type: 'string', required: true } },
-      },
-      render: (_args, value) => [{ type: 'text', text: value.text }],
-    },
+    output: textToolOutput(),
     async execute(args, exec) {
-      const cwd = exec.agent?.session.header.cwd
-      if (cwd === undefined) throw new Error('repo_map requires a session with a workspace cwd')
+      const cwd = requireSessionCwd(exec, 'repo_map')
       const fs = ctx.fs
       const base = typeof args.subdirectory === 'string' && args.subdirectory.length > 0
         ? args.subdirectory

@@ -67,6 +67,9 @@ function redactDeep(value: unknown, depth: number): unknown {
  * return (stacks with other rules), masking credential-shaped spans in the
  * record body and string attributes. The record handed in is never mutated.
  *
+ * @param _record - incoming telemetry record before downstream rules run.
+ * @param next - downstream rule continuation returning the materialized record.
+ * @returns telemetry record with secret-shaped tokens redacted.
  * @example
  * ctx.on('session-telemetry/record', secretShapeRule)
  */
