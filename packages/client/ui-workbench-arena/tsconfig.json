@@ -16,6 +16,7 @@
     { "path": "../ui-session" },
     { "path": "../ui-slots" },
     { "path": "../ui-workbench" },
-    { "path": "../../api/arena-controller" }
+    { "path": "../../api/arena-controller" },
+    { "path": "../../typert/protocol" }
   ]
 }

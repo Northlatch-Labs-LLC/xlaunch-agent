@@ -12,7 +12,7 @@
 import type { Context as ClientContext } from '@xlaunch/cordis'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@xlaunch/client-locale/client'
-import { unwrapRemote } from '@xlaunch/client-ui-workbench/client'
+import { unwrapRemote } from '@xlaunch/typert-protocol'
 // Type-only: the `useWorkspaces` standard prop.
 import type {} from '@xlaunch/client-ui-workspace/client'
 import type {} from '@xlaunch/client-ui-renderer/client'

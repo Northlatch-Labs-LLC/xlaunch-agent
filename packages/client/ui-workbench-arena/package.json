@@ -54,6 +54,7 @@
     "@xlaunch/client-ui-slots": "workspace:^",
     "@xlaunch/client-ui-workbench": "workspace:^",
     "@xlaunch/cordis": "workspace:^",
+    "@xlaunch/typert-protocol": "workspace:^",
     "react": "^18.2.0"
   },
   "files": [

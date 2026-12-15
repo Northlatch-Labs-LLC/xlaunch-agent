@@ -42,18 +42,10 @@ describe('xlaunch-base bundle', () => {
     expect(rows.find(row => row.id === 'llm-gateway')?.config).toMatchObject({ apiKeyEnv: 'XLAUNCH_API_KEY' })
     expect(rows.find(row => row.id === 'llm-gateway')?.config).not.toHaveProperty('api')
 
-    // The address a fresh install reaches with nothing configured. It is
-    // written twice — here as the composition's fallback and in the adapter as
-    // its schema default — so the two are compared rather than trusted: a
-    // bundle that falls back somewhere the adapter does not know about is how
-    // an agent ends up talking to the wrong gateway with no error anywhere.
-    const baseURL = rows.find(row => row.id === 'llm-gateway')?.config?.['baseURL']
-    const fallback = /\?\?\s*'([^']+)'/.exec(
-      typeof baseURL === 'object' && baseURL !== null && '__jsExpr' in baseURL
-        ? String((baseURL).__jsExpr)
-        : '',
-    )?.[1]
-    expect(fallback).toBe(DEFAULT_BASE_URL)
+    // The address a fresh install reaches with nothing configured is owned by
+    // `@xlaunch/llm-gateway` (DEFAULT_BASE_URL + XLAUNCH_GATEWAY_URL snapshot),
+    // never injected via a YAML `!!js` expression in the bundle patch.
+    expect(rows.find(row => row.id === 'llm-gateway')?.config).not.toHaveProperty('baseURL')
     expect(new URL(DEFAULT_BASE_URL).protocol).toBe('https:')
     expect(rows.find(row => row.id === 'agent-default-model')?.config).toEqual({ provider: 'xlaunch', model: 'auto' })
     expect(rows.find(row => row.id === 'hmr')).toMatchObject({

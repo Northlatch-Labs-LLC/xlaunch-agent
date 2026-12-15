@@ -4144,6 +4144,9 @@ importers:
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
+      '@xlaunch/typert-protocol':
+        specifier: workspace:^
+        version: link:../../typert/protocol
       react:
         specifier: ^18.2.0
         version: 18.3.1
@@ -4186,6 +4189,9 @@ importers:
       '@xlaunch/cordis':
         specifier: workspace:^
         version: link:../../../vendor/cordis
+      '@xlaunch/typert-protocol':
+        specifier: workspace:^
+        version: link:../../typert/protocol
       react:
         specifier: ^18.2.0
         version: 18.3.1

@@ -1,6 +1,6 @@
 /** The one Remote failure class shared by owners, the Gateway, and consumers. */
 
-import type { RemoteErrorCode, RemoteErrorDetailsMap, RemoteFailure } from './types.ts'
+import type { RemoteErrorCode, RemoteErrorDetailsMap, RemoteFailure, RemoteResult } from './types.ts'
 
 /**
  * One Remote call failure: a real Error carrying its stable code and typed
@@ -46,4 +46,14 @@ export function remoteErrorOf(value: unknown): RemoteFailure | undefined {
     return value as unknown as RemoteFailure
   }
   return undefined
+}
+
+/**
+ * Unwrap a Typert Remote call result, throwing a structured `code: message` error on failure.
+ * @param result - ok/error envelope returned by a Typert Remote stub method.
+ * @returns the unwrapped success value.
+ */
+export function unwrapRemote<T>(result: RemoteResult<T>): T {
+  if (!result.ok) throw new Error(`${result.error.code}: ${result.error.message}`)
+  return result.value
 }

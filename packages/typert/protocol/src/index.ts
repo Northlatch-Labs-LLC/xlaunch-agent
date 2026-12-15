@@ -8,7 +8,7 @@
 import { Service, type Context } from '@xlaunch/cordis'
 import type { TypertContextMap } from './types.ts'
 
-export { RemoteError, remoteErrorOf } from './remote-error.ts'
+export { RemoteError, remoteErrorOf, unwrapRemote } from './remote-error.ts'
 
 const TYPERT_REMOTE_SEGMENT_PATTERN = /^[A-Za-z0-9_$.-]+$/
 

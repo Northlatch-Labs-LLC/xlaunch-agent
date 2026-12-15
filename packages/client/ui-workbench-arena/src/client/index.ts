@@ -12,7 +12,7 @@
 import type { Context as ClientContext } from '@xlaunch/cordis'
 // Type-only: pulls the locale plugin's Context merge (ctx.locale).
 import type {} from '@xlaunch/client-locale/client'
-import { unwrapRemote } from '@xlaunch/client-ui-workbench/client'
+import { unwrapRemote } from '@xlaunch/typert-protocol'
 // Type-only: the slots service Context merge (ctx.slots) and the SlotMap rows.
 import type {} from '@xlaunch/client-ui-slots'
 // Type-only: the renderer's Context merges.

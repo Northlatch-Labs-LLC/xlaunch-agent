@@ -18,6 +18,7 @@
     { "path": "../ui-workbench" },
     { "path": "../ui-workspace" },
     { "path": "../../api/files-controller/tsconfig.client.json" },
-    { "path": "../../api/session-controller/tsconfig.client.json" }
+    { "path": "../../api/session-controller/tsconfig.client.json" },
+    { "path": "../../typert/protocol" }
   ]
 }
