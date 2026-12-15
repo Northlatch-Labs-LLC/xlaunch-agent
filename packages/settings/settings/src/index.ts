@@ -501,9 +501,16 @@ export abstract class SettingsProvider extends Service {
     }
     this.ctx.effect(() => {
       this.registrations.set(parsedNs, registration)
-      // TODO(settings-registration-quiescence): Deactivate every watcher and await
-      // its tail on disposal so callbacks cannot outlive the registrant fiber.
-      return () => this.registrations.delete(parsedNs)
+      return async () => {
+        this.registrations.delete(parsedNs)
+        const tails: Promise<void>[] = []
+        for (const watcher of registration.watchers) {
+          watcher.active = false
+          tails.push(watcher.tail)
+        }
+        registration.watchers.clear()
+        await Promise.allSettled(tails)
+      }
     }, `settings.register(${JSON.stringify(String(parsedNs))})`)
     return {
       get: () => registration.resolved as T,
@@ -743,14 +750,24 @@ export abstract class SettingsProvider extends Service {
       const next = deepFreeze(this.resolve(registration.schema, registration.base, section, registration.validate))
       await this.persist(ns, section)
       // The write reached storage either way; the cache must say so. Commit
-      // only when this registration is still the namespace owner — a fiber
-      // disposed (or replaced) mid-persist must not receive the notification.
+      // to whichever registration now owns the namespace — if replaced
+      // mid-persist, re-resolve the replacement so the write never leaves it stale.
       this.document[ns] = section
-      // TODO(settings-replacement-resync): Re-resolve any replacement registration
-      // from this persisted section so an old in-flight write cannot leave it stale.
-      if (this.registrations.get(ns) === registration && !this.isStopped()) {
+      const owner = this.registrations.get(ns)
+      if (owner === registration && !this.isStopped()) {
         this.bumpRevision(registration, current, section)
         this.commit(registration, next, 'update')
+      } else if (owner !== undefined && !this.isStopped()) {
+        let replacementNext: unknown
+        try {
+          replacementNext = deepFreeze(this.resolve(owner.schema, owner.base, section, owner.validate))
+        } catch (error) {
+          this.ctx.logger.warn('settings: keeping last good "%s" after invalid stored section', owner.ns)
+          this.ctx.logger.warn(error)
+          return
+        }
+        this.bumpRevision(owner, current, section)
+        this.commit(owner, replacementNext, 'update')
       }
     })
     this.writeQueues.set(ns, run)

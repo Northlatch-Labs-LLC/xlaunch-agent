@@ -10,6 +10,7 @@
 
 import { DEFAULT_STDERR_SUMMARY_MAX_CHARS } from './events.ts'
 import { DEFAULT_HOOK_TIMEOUT_MS } from './runner.ts'
+import type { CancellableHookAgent } from './session-start-gate.ts'
 
 /** Default maximum consecutive forced continuations allowed per turn/burst. */
 export const DEFAULT_MAX_STOP_CONTINUATIONS = 3
@@ -91,11 +92,19 @@ export function createStopLoopGuard(maxContinuations = DEFAULT_MAX_STOP_CONTINUA
 export function applyStopHookDecision(
   guard: StopLoopGuard,
   owner: object,
-  outcome: { decision: string; reason?: string },
+  outcome: { decision: string; reason?: string; stop?: boolean; stopReason?: string },
   pluginName: string,
   steer: (text: string) => void,
   warn: (message: string) => void,
 ): void {
+  if (outcome.stop) {
+    guard.reset(owner)
+    const cancellable = owner as Partial<CancellableHookAgent>
+    if (typeof cancellable.cancel === 'function') {
+      cancellable.cancel({ kind: 'hook', reason: outcome.stopReason ?? 'halted by Stop hook' })
+    }
+    return
+  }
   if (outcome.decision !== 'deny') {
     guard.reset(owner)
     return

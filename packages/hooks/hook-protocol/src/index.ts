@@ -24,6 +24,19 @@ export type { HookInvocation, HookResultRecord } from './events.ts'
 export { createDetachedRuns } from './detached.ts'
 export type { DetachedRuns } from './detached.ts'
 export {
+  awaitPreStepGate,
+  createSessionStartGate,
+  haltAgentIfRequested,
+  runPreStepBridge,
+  trackSessionStart,
+} from './session-start-gate.ts'
+export type {
+  CancellableHookAgent,
+  HookPreStepDecision,
+  PreStepGateResult,
+  SessionStartGate,
+} from './session-start-gate.ts'
+export {
   applyStopHookDecision,
   assertPositiveInteger,
   createStopLoopGuard,

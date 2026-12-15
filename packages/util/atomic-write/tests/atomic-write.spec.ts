@@ -2,7 +2,7 @@ import { lstat, mkdtemp, readFile, readdir, rm, stat, symlink, writeFile } from 
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { withFileLock, writeFileAtomic } from '../src/index.ts'
+import { withFileLock, writeFileAtomic, buildWindowsOwnerOnlyAclArgs } from '../src/index.ts'
 
 const state = vi.hoisted(() => ({
   failLockCreateWithEPERM: false,
@@ -12,7 +12,32 @@ const state = vi.hoisted(() => ({
   trace: [] as string[],
   /** Refuse to open the parent directory, as some mounts do. */
   failDirectoryOpen: false,
+  /** Recorded Windows icacls invocations when platform is win32. */
+  icaclsCalls: [] as string[][],
 }))
+
+vi.mock('node:child_process', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('node:child_process')>()
+  return {
+    ...actual,
+    execFile: ((file: string, argsOrOpts?: unknown, optsOrCb?: unknown, maybeCb?: unknown) => {
+      if (file === 'icacls') {
+        const args = Array.isArray(argsOrOpts) ? argsOrOpts.map(String) : []
+        state.icaclsCalls.push(args)
+        const callback = (typeof argsOrOpts === 'function'
+          ? argsOrOpts
+          : typeof optsOrCb === 'function'
+            ? optsOrCb
+            : maybeCb) as ((err: Error | null, stdout: string, stderr: string) => void) | undefined
+        callback?.(null, '', '')
+        return {} as ReturnType<typeof actual.execFile>
+      }
+      return (actual.execFile as (...callArgs: unknown[]) => ReturnType<typeof actual.execFile>)(
+        file, argsOrOpts, optsOrCb, maybeCb,
+      )
+    }) as typeof actual.execFile,
+  }
+})
 
 vi.mock('node:fs/promises', async (importOriginal) => {
   const actual = await importOriginal<typeof import('node:fs/promises')>()
@@ -69,6 +94,7 @@ afterEach(async () => {
   state.renameFailures.length = 0
   state.trace.length = 0
   state.failDirectoryOpen = false
+  state.icaclsCalls.length = 0
   await Promise.all(scratchDirs.splice(0).map(dir => rm(dir, {
     force: true,
     maxRetries: 10,
@@ -279,5 +305,36 @@ describe('withFileLock', () => {
     release()
     await holder
     expect(await patient).toBe('patient')
+  })
+
+  it('builds owner-only Windows DACL icacls arguments without inherited ACEs', () => {
+    expect(buildWindowsOwnerOnlyAclArgs('C:\\data\\settings.tmp', 'DOMAIN\\alice')).toEqual([
+      'C:\\data\\settings.tmp',
+      '/inheritance:r',
+      '/grant:r',
+      'DOMAIN\\alice:(F)',
+      '*S-1-5-18:(F)',
+    ])
+  })
+
+  it.skipIf(process.platform === 'win32')('preserves 0o600 permissions on POSIX atomic replacement', async () => {
+    const dir = await scratch()
+    const target = join(dir, 'secret.yaml')
+    await writeFileAtomic(target, 'token: 1\n', { mode: 0o600, dirMode: 0o700 })
+    const fileStats = await lstat(target)
+    expect(fileStats.mode & 0o777).toBe(0o600)
+    expect(await readFile(target, 'utf8')).toBe('token: 1\n')
+    expect(state.icaclsCalls).toEqual([])
+  })
+
+  it('applies owner-only NTFS ACLs on Windows only when mode restricts group and other bits', async () => {
+    vi.spyOn(process, 'platform', 'get').mockReturnValue('win32')
+    const dir = await scratch()
+    await writeFileAtomic(join(dir, 'public.yaml'), 'ok: 1\n', { mode: 0o644 })
+    expect(state.icaclsCalls).toEqual([])
+
+    await writeFileAtomic(join(dir, 'private.yaml'), 'secret: 1\n', { mode: 0o600 })
+    expect(state.icaclsCalls).toHaveLength(1)
+    expect(state.icaclsCalls[0]).toEqual(expect.arrayContaining(['/inheritance:r', '/grant:r', '*S-1-5-18:(F)']))
   })
 })

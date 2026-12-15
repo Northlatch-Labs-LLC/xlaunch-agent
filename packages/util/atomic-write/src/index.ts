@@ -10,9 +10,14 @@
  * @module @xlaunch/atomic-write
  */
 
+import { execFile } from 'node:child_process'
 import { randomBytes } from 'node:crypto'
 import { lstat, mkdir, open, rename, rm, writeFile } from 'node:fs/promises'
+import { userInfo } from 'node:os'
 import { dirname } from 'node:path'
+import { promisify } from 'node:util'
+
+const execFileAsync = promisify(execFile)
 
 const WINDOWS_TRANSIENT_RENAME_ERRORS: ReadonlySet<string> = new Set(['EACCES', 'EBUSY', 'EPERM'])
 const WINDOWS_RENAME_RETRY_INITIAL_MS = 20
@@ -110,6 +115,30 @@ export interface WriteFileAtomicOptions {
 }
 
 /**
+ * Build the `icacls` argument list that replaces a Windows temp file's DACL
+ * with inheritance disabled and full-control grants limited to `owner` and `SYSTEM`.
+ * @param targetPath - temp file path prior to atomic rename.
+ * @param owner - qualified or local Windows username receiving full control.
+ * @returns argument vector passed directly to `icacls` without a shell.
+ */
+export function buildWindowsOwnerOnlyAclArgs(targetPath: string, owner: string): string[] {
+  return [targetPath, '/inheritance:r', '/grant:r', `${owner}:(F)`, '*S-1-5-18:(F)']
+}
+
+/**
+ * Strip inherited ACLs and restrict access to the current user and `SYSTEM` on
+ * Windows when `mode` denies group/other permissions (such as `0o600`).
+ * @param temp - freshly written temp file before rename.
+ * @param mode - POSIX mode requested by the caller.
+ */
+async function applyWindowsOwnerOnlyAcl(temp: string, mode: number): Promise<void> {
+  if (process.platform !== 'win32' || (mode & 0o077) !== 0) return
+  const username = userInfo().username
+  const owner = process.env.USERDOMAIN ? `${process.env.USERDOMAIN}\\${username}` : username
+  await execFileAsync('icacls', buildWindowsOwnerOnlyAclArgs(temp, owner), { windowsHide: true })
+}
+
+/**
  * Replace `filename` with `content` in one atomic step, creating parent
  * directories. The content is first written to a random-suffix sibling opened
  * with exclusive create (`wx`): the open refuses to follow a symlink planted
@@ -135,11 +164,10 @@ export async function writeFileAtomic(filename: string, content: string, options
     recursive: true,
     ...options.dirMode === undefined ? {} : { mode: options.dirMode },
   })
-  // TODO(settings-atomic-durability): preserve owner-only permissions on
-  // Windows, where the mode carried by the fresh inode has no effect.
   const temp = `${filename}.${randomBytes(6).toString('hex')}.tmp`
   try {
     await writeDurableTemp(temp, content, options.mode)
+    await applyWindowsOwnerOnlyAcl(temp, options.mode)
     await renameAtomicTemp(temp, filename)
   } catch (error) {
     await rm(temp, { force: true })

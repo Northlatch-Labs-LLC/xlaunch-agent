@@ -22,14 +22,17 @@ import {
   appendHookResult,
   applyStopHookDecision,
   createDetachedRuns,
+  createSessionStartGate,
   DEFAULT_HOOK_TIMEOUT_MS,
   DEFAULT_MAX_STOP_CONTINUATIONS,
   DEFAULT_STDERR_SUMMARY_MAX_CHARS,
-  hasExternalMessage,
+  haltAgentIfRequested,
   matchesMatcher,
   mergeHookOutputs,
   resolveBridgeLimits,
   runHook,
+  runPreStepBridge,
+  trackSessionStart,
   type HookOutput,
   type MatcherGroup,
   type MergedHookOutcome,
@@ -139,12 +142,16 @@ export function apply(ctx: Context, config: Config): void {
   // Emit-shaped points run detached, so track their chains; disposal aborts
   // active hooks and drains continuations before resolving.
   const detached = createDetachedRuns()
+  const sessionStartGate = createSessionStartGate<UserMessage>()
   // Only the start edge guarantees registry access. Retain each local child
   // through its paired end so stop hooks keep the session workspace after the
   // handle unregisters the agent. Every retained entry relies on that paired
   // end; a producer that can omit it must provide another release edge.
   const subagentChildren = new Map<SubagentRunId, Agent>()
-  ctx.effect(() => () => detached.drain(), 'hooks-claude-code: drain detached hook runs')
+  ctx.effect(() => async () => {
+    sessionStartGate.clear()
+    await detached.drain()
+  }, 'hooks-claude-code: drain detached hook runs')
 
   /**
    * Run every command hook configured for `point` whose matcher selects
@@ -207,8 +214,6 @@ export function apply(ctx: Context, config: Config): void {
     return mergeHookOutputs(outputs)
   }
 
-  // TODO(hook-continue-false): `merged.stop` is logged but needs a run-level halt mechanism.
-
   /** Build additional model context from hook output, or return undefined when empty. */
   function contextFrom(merged: MergedHookOutcome): UserMessage | undefined {
     if (merged.additionalContext.length === 0) return undefined
@@ -221,45 +226,40 @@ export function apply(ctx: Context, config: Config): void {
     return [ours, ...theirs ?? []]
   }
 
-  // SessionStart injects context when its detached hook resolves; a slow hook
-  // may miss the first request.
-  // TODO(session-start-gating): add a startup gate before promising first-turn delivery.
+  // Gate first-turn pre-step behind detached SessionStart so injected context
+  // lands before the initial model request sees the conversation.
   ctx.on('agent/session-start', ({ agent, source }) => {
-    detached.track(runPoint('SessionStart', source, sessionStartPayload(agent, source), { agent, signal: detached.signal })
-      .then((merged) => {
-        const context = contextFrom(merged)
-        if (context) agent.inject(context)
-      })
-      .catch((error: unknown) => {
-        ctx.logger.warn(`hooks-claude-code: SessionStart hook failed: ${String(error)}`)
-      }))
+    trackSessionStart(
+      sessionStartGate,
+      detached,
+      agent.session.header.id,
+      agent,
+      runPoint('SessionStart', source, sessionStartPayload(agent, source), { agent, signal: detached.signal }),
+      contextFrom,
+      (error) => { ctx.logger.warn(`hooks-claude-code: SessionStart hook failed: ${String(error)}`) },
+    )
   })
 
   // --- UserPromptSubmit → PreStepDecision. The prompt text is the payload; no
   // matcher subject (CC ignores matchers for this event). ---
-  ctx.on('agent/pre-step', async ({ agent, messages, turn, signal }, next): Promise<PreStepDecision> => {
-    if (messages.length === 0) return next()
-    if (hasExternalMessage(messages, PLUGIN_NAME)) stopLoop.reset(agent)
-    const content = messages.flatMap(message => message.content)
-    const merged = await runPoint('UserPromptSubmit', '', promptPayload(agent, content), { agent, turn, signal })
-    if (merged.decision === 'deny') {
-      return { kind: 'reject' }
-    }
-    // Delegate so later listeners may still rewrite or reject, then prepend our
-    // context only to a downstream enter decision.
-    const downstream = await next()
-    const ours = contextFrom(merged)
-    if (!ours || downstream.kind !== 'enter') return downstream
-    return {
-      ...downstream,
-      messages: [...downstream.messages, ours],
-    }
-  })
+  ctx.on('agent/pre-step', async ({ agent, messages, turn, signal }, next): Promise<PreStepDecision> => runPreStepBridge({
+    gate: sessionStartGate,
+    stopLoop,
+    pluginName: PLUGIN_NAME,
+    agent,
+    messages,
+    signal,
+    runUserPrompt: () => runPoint('UserPromptSubmit', '', promptPayload(agent, messages.flatMap(m => m.content)), { agent, turn, signal }),
+    contextOf: contextFrom,
+    next,
+  }))
 
   // --- PreToolUse → PreToolDecision. Matcher subject is the tool name. ---
   ctx.on('tools/pre-execute', async (exec, next): Promise<PreToolDecision> => {
     const turn = lastTurn(ctx, exec.agent)
     const merged = await runPoint('PreToolUse', exec.name, preToolPayload(exec), { ...exec.agent ? { agent: exec.agent } : {}, turn, signal: exec.signal })
+    const haltReason = haltAgentIfRequested(exec.agent, merged, 'PreToolUse')
+    if (haltReason !== undefined) return { kind: 'deny', reason: haltReason }
     if (merged.decision === 'deny') return { kind: 'deny', reason: merged.reason ?? 'blocked by PreToolUse hook' }
     if (merged.decision === 'ask') return { kind: 'ask', ...merged.reason !== undefined ? { reason: merged.reason } : {} }
     return next()
@@ -270,6 +270,10 @@ export function apply(ctx: Context, config: Config): void {
     const turn = lastTurn(ctx, exec.agent)
     const merged = await runPoint('PostToolUse', exec.name, postToolPayload(exec, result), { ...exec.agent ? { agent: exec.agent } : {}, turn, signal: exec.signal })
     const context = contextFrom(merged)
+    const haltReason = haltAgentIfRequested(exec.agent, merged, 'PostToolUse')
+    if (haltReason !== undefined) {
+      return { kind: 'block', feedback: [{ type: 'text', text: haltReason }], ...context ? { additionalContexts: [context] } : {} }
+    }
     if (merged.decision === 'deny') {
       return { kind: 'block', feedback: [{ type: 'text', text: merged.reason ?? 'blocked by PostToolUse hook' }], ...context ? { additionalContexts: [context] } : {} }
     }

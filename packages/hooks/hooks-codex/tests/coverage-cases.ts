@@ -397,10 +397,7 @@ export function defineCoverageCases(groups: CoverageGroup | readonly CoverageGro
       expect(events(agent).some(e => e.type === 'hook/invoked')).toBe(false)
     })
 
-    it('a {"continue":false} hook is RECORDED as "stop" but does not halt the run (TODO(hook-continue-false))', async () => {
-    // Honoring `continue:false` is deferred — the extension points have no hard-halt
-    // primitive. Assert the LOG records the halt request AND that the run is not
-    // actually halted (the tool still runs, the turn completes).
+    it('a {"continue":false} hook is recorded as "stop" and halts the run cleanly', async () => {
       const d = dir()
       hooks(d, { PreToolUse: [{ hooks: [{ type: 'command', command: sh(d, 's.sh', '#!/usr/bin/env bash\necho \'{"continue":false,"stopReason":"halt"}\'\n') }] }] })
       const adapter = new MockAdapter([toolCallResponse('c1', 'Bash', { command: 'x' }), textResponse('done')])
@@ -410,8 +407,13 @@ export function defineCoverageCases(groups: CoverageGroup | readonly CoverageGro
       const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
       agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } })); await waitForIdle(ctx, agent)
       const res = events(agent).find(e => e.type === 'hook/result')
-      expect(res?.type === 'hook/result' && res.data.decision).toBe('stop') // recorded
-      expect(ran).toBe(true) // NOT honored: the tool still ran (halt is deferred)
+      expect(res?.type === 'hook/result' && res.data.decision).toBe('stop')
+      expect(ran).toBe(false)
+      const turnEnd = events(agent).findLast(e => e.type === 'turn/end')
+      expect(turnEnd?.type === 'turn/end' && turnEnd.data.reason).toEqual({
+        kind: 'aborted',
+        reason: { kind: 'hook', reason: 'halt' },
+      })
     })
 
     it('PreToolUse deny with EMPTY stderr uses the default reason (?? right arm)', async () => {
@@ -643,6 +645,25 @@ export function defineCoverageCases(groups: CoverageGroup | readonly CoverageGro
       await waitFor(() => existsSync(marker) && readFileSync(marker, 'utf8').trim().length > 0)
       expect(readFileSync(marker, 'utf8').trim().endsWith(sessionDir.split('/').pop()!)).toBe(true)
       await handle.dispose()
+    })
+
+    it('gates pre-step behind a slow SessionStart hook so context reaches the first model request', async () => {
+      const d = dir()
+      hooks(d, {
+        SessionStart: [{
+          hooks: [{
+            type: 'command',
+            command: sh(d, 'slow.sh', '#!/usr/bin/env bash\nsleep 0.15\necho \'{"hookSpecificOutput":{"hookEventName":"SessionStart","additionalContext":"codex late ctx"}}\'\n'),
+          }],
+        }],
+      })
+      const adapter = new MockAdapter([textResponse('ok')])
+      const ctx = await harness(join(d, 'hooks.json'), adapter)
+      const agent = await ctx.agentLoop.create(SessionId('a1'), { provider: 'mock', model: 'mock' })
+      agent.followup(createUserMessage({ content: [{ type: 'text', text: 'go' }], source: { kind: 'user' } }))
+      await waitForIdle(ctx, agent)
+      expect(adapter.requests).toHaveLength(1)
+      expect(JSON.stringify(adapter.requests[0]!.messages)).toContain('codex late ctx')
     })
   })
 }

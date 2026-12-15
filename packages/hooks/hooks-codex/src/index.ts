@@ -25,14 +25,17 @@ import {
   appendHookResult,
   applyStopHookDecision,
   createDetachedRuns,
+  createSessionStartGate,
   DEFAULT_HOOK_TIMEOUT_MS,
   DEFAULT_MAX_STOP_CONTINUATIONS,
   DEFAULT_STDERR_SUMMARY_MAX_CHARS,
-  hasExternalMessage,
+  haltAgentIfRequested,
   matchesMatcher,
   mergeHookOutputs,
   resolveBridgeLimits,
   runHook,
+  runPreStepBridge,
+  trackSessionStart,
   type HookOutput,
   type MatcherGroup,
   type MergedHookOutcome,
@@ -100,7 +103,11 @@ export function apply(ctx: Context, config: Config): void {
   // run chains so disposal aborts a still-running hook process and drains the
   // continuation (docs/defensive-patterns.md: dispose must reach quiescence).
   const detached = createDetachedRuns()
-  ctx.effect(() => () => detached.drain(), 'hooks-codex: drain detached hook runs')
+  const sessionStartGate = createSessionStartGate<UserMessage>()
+  ctx.effect(() => async () => {
+    sessionStartGate.clear()
+    await detached.drain()
+  }, 'hooks-codex: drain detached hook runs')
 
   /**
    * Run and fold one configured Codex hook point.
@@ -167,8 +174,6 @@ export function apply(ctx: Context, config: Config): void {
     return mergeHookOutputs(outputs)
   }
 
-  // TODO(hook-continue-false): `merged.stop` is logged but needs a run-level halt mechanism.
-
   function contextFrom(merged: MergedHookOutcome): UserMessage | undefined {
     if (merged.additionalContext.length === 0) return undefined
     const content: ContentBlock[] = merged.additionalContext.map(text => ({ type: 'text', text }))
@@ -180,51 +185,46 @@ export function apply(ctx: Context, config: Config): void {
     return [ours, ...theirs ?? []]
   }
 
-  // SessionStart injects plain stdout when its detached hook resolves; a slow
-  // hook may miss the first request.
-  // TODO(session-start-gating): add a startup gate before promising first-turn delivery.
+  // Gate first-turn pre-step behind detached SessionStart so injected context
+  // lands before the initial model request sees the conversation.
   ctx.on('agent/session-start', ({ agent, source }) => {
-    detached.track(runPoint('SessionStart', source, { ...base(agent, 'SessionStart', model), source }, { agent, plainStdoutAsContext: true, signal: detached.signal })
-      .then((merged) => {
-        const context = contextFrom(merged)
-        if (context) agent.inject(context)
-      })
-      .catch((error: unknown) => { ctx.logger.warn(`hooks-codex: SessionStart hook failed: ${String(error)}`) }))
+    trackSessionStart(
+      sessionStartGate,
+      detached,
+      agent.session.header.id,
+      agent,
+      runPoint('SessionStart', source, { ...base(agent, 'SessionStart', model), source }, { agent, plainStdoutAsContext: true, signal: detached.signal }),
+      contextFrom,
+      (error) => { ctx.logger.warn(`hooks-codex: SessionStart hook failed: ${String(error)}`) },
+    )
     /* jscpd:ignore-end */
   })
 
   // UserPromptSubmit → PreStepDecision. Codex supports reject, not rewrite or ask.
-  ctx.on('agent/pre-step', async ({ agent, messages, turn, signal }, next): Promise<PreStepDecision> => {
-    if (messages.length === 0) return next()
-    if (hasExternalMessage(messages, PLUGIN_NAME)) stopLoop.reset(agent)
-    const payload = {
+  ctx.on('agent/pre-step', async ({ agent, messages, turn, signal }, next): Promise<PreStepDecision> => runPreStepBridge({
+    gate: sessionStartGate,
+    stopLoop,
+    pluginName: PLUGIN_NAME,
+    agent,
+    messages,
+    signal,
+    runUserPrompt: () => runPoint('UserPromptSubmit', '', {
       ...base(agent, 'UserPromptSubmit', model),
       turn_id: String(turn),
       prompt: blocksToText(messages.flatMap(message => message.content)),
-    }
-    const merged = await runPoint('UserPromptSubmit', '', payload, {
-      agent, turn, plainStdoutAsContext: true, signal,
-    })
-    /* jscpd:ignore-start */
-    if (merged.decision === 'deny') {
-      return { kind: 'reject' }
-    }
-    // Context alone is not a veto: DELEGATE so a later pre-step listener can
-    // still reject/rewrite, then fold our context onto its decision.
-    const downstream = await next()
-    const ours = contextFrom(merged)
-    if (!ours || downstream.kind !== 'enter') return downstream
-    return {
-      ...downstream,
-      messages: [...downstream.messages, ours],
-    }
-  })
+    }, { agent, turn, plainStdoutAsContext: true, signal }),
+    contextOf: contextFrom,
+    next,
+  }))
+  /* jscpd:ignore-start */
 
   // PreToolUse → PreToolDecision. Codex blocks only (no allow/ask honored).
   ctx.on('tools/pre-execute', async (exec, next): Promise<PreToolDecision> => {
     const turn = lastTurn(ctx, exec.agent)
     const merged = await runPoint('PreToolUse', exec.name, preToolPayload(ctx, exec, model), { ...exec.agent ? { agent: exec.agent } : {}, turn, signal: exec.signal })
     /* jscpd:ignore-end */
+    const haltReason = haltAgentIfRequested(exec.agent, merged, 'PreToolUse')
+    if (haltReason !== undefined) return { kind: 'deny', reason: haltReason }
     if (merged.decision === 'deny') return { kind: 'deny', reason: merged.reason ?? 'blocked by PreToolUse hook' }
     return next()
   })
@@ -235,6 +235,10 @@ export function apply(ctx: Context, config: Config): void {
     /* jscpd:ignore-start */
     const merged = await runPoint('PostToolUse', exec.name, postToolPayload(ctx, exec, result, model), { ...exec.agent ? { agent: exec.agent } : {}, turn, signal: exec.signal })
     const context = contextFrom(merged)
+    const haltReason = haltAgentIfRequested(exec.agent, merged, 'PostToolUse')
+    if (haltReason !== undefined) {
+      return { kind: 'block', feedback: [{ type: 'text', text: haltReason }], ...context ? { additionalContexts: [context] } : {} }
+    }
     if (merged.decision === 'deny') {
       return { kind: 'block', feedback: [{ type: 'text', text: merged.reason ?? 'blocked by PostToolUse hook' }], ...context ? { additionalContexts: [context] } : {} }
     }

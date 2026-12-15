@@ -1153,4 +1153,69 @@ describe('revision and conflict detection', () => {
         .publish({ rev: { b: 'edited on disk' } })
     }).toThrow(/forged revision/)
   })
+
+  it('awaits active watcher tails when the registrant fiber disposes and suppresses queued watchers', async () => {
+    const { ctx, provider } = await boot()
+    let release!: () => void
+    let enteredResolve!: () => void
+    const entered = new Promise<void>((resolve) => { enteredResolve = resolve })
+    const log: string[] = []
+    const fiber = ctx.plugin({
+      inject: ['settings'],
+      apply: (child: Context) => {
+        const scope = child.settings.register('ui-theme', ThemeSchema)
+        scope.watch(async (next) => {
+          log.push(`start:${next.theme}`)
+          if (next.theme === 'light') {
+            enteredResolve()
+            await new Promise<void>((done) => { release = done })
+          }
+          log.push(`end:${next.theme}`)
+        })
+      },
+    })
+    await fiber
+    provider.pushExternal({ 'ui-theme': { theme: 'light' } })
+    await entered
+    // Queue a second commit while the first watcher invocation is still in flight.
+    provider.pushExternal({ 'ui-theme': { theme: 'dark', fontSize: 16 } })
+
+    let disposed = false
+    const disposing = fiber.dispose().then(() => { disposed = true })
+    await Promise.resolve()
+    expect(disposed).toBe(false)
+
+    release()
+    await disposing
+    expect(disposed).toBe(true)
+    expect(log).toEqual(['start:light', 'end:light'])
+  })
+
+  it('resyncs a replacement registration when an earlier write persists mid-swap', async () => {
+    const { ctx, provider } = await boot()
+    provider.persistDelayMs = 40
+    const fiberA = ctx.plugin({
+      inject: ['settings'],
+      apply: (child: Context) => { child.settings.register('ui-theme', ThemeSchema) },
+    })
+    await fiberA
+    const inflightWrite = ctx.settings.update('ui-theme', { theme: 'light', fontSize: 22 })
+    // Let write() enter persist() before disposing registrant A and mounting replacement B.
+    await new Promise(resolve => setTimeout(resolve, 10))
+    await fiberA.dispose()
+    const seenByB: Array<ThemeConfig> = []
+    const fiberB = ctx.plugin({
+      inject: ['settings'],
+      apply: (child: Context) => {
+        const scopeB = child.settings.register('ui-theme', ThemeSchema)
+        scopeB.watch((next) => { seenByB.push(next) })
+      },
+    })
+    await fiberB
+    await inflightWrite
+    await vi.waitFor(() => {
+      expect(seenByB).toEqual([{ theme: 'light', fontSize: 22 }])
+    })
+    expect(ctx.settings.get('ui-theme')).toEqual({ theme: 'light', fontSize: 22 })
+  })
 })
