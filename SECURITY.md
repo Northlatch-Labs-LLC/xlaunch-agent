@@ -4,7 +4,7 @@ Xlaunch is commercial software of Northlatch Labs LLC. A full internal security 
 
 ## Reporting a vulnerability
 
-Report suspected vulnerabilities privately to **security@northlatch.dev** (Northlatch Labs LLC). Do not open a public GitHub issue for a vulnerability.
+Report suspected vulnerabilities privately to **contact@northlatch.tech** (Northlatch Labs LLC). Do not open a public GitHub issue for a vulnerability.
 
 Include what you ran, the version or commit, the platform, and the minimal steps or proof-of-concept. Please do not test against accounts, data, or machines you do not own.
 
